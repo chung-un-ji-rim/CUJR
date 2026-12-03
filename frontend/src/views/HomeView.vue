@@ -102,6 +102,12 @@ function openWanjang() {
   router.push('/wanjang')
 }
 
+// 큐레이터 페이지 이동: 템플릿 @click 안에 여러 줄 문장을 쓰면 Vue가 파싱하지 못해서 함수로 분리함
+function openCurator() {
+  settingsOpen.value = false
+  router.push('/curator')
+}
+
 async function logout() {
   await fetch(`${API_URL}/auth/logout`, {
     method: 'POST',
@@ -168,13 +174,8 @@ onMounted(async () => {
             완장
           </button>
 
-          <button
-            v-if="isCurator"
-            @click="
-              settingsOpen = false
-              router.push('/curator')
-            "
-          >
+          <!-- 핸들러를 인라인 여러 줄 대신 openCurator 함수로 호출 (파싱 오류 수정) -->
+          <button v-if="isCurator" @click="openCurator">
             <Shield :size="16" />
             큐레이터 페이지
           </button>
