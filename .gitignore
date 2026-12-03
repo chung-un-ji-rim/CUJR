@@ -1,1 +1,29 @@
-backend/.env
+# 환경변수 / 비밀값
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 로컬 DB (회원 이메일·세션 포함)
+backend/*.db
+backend/*.db-journal
+backend/*.db-wal
+backend/*.db-shm
+
+# 에디터 / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# 로그
+*.log
+
+# 개인 메모
+PROJECT_STATUS.md
