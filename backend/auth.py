@@ -1,0 +1,677 @@
+import secrets
+import requests
+
+from flask import (
+    Blueprint, request, jsonify, redirect,
+    current_app, url_for
+)
+
+from database import (
+    create_session, get_session, delete_session,
+    is_allowed_email, get_address_list, add_address,
+    delete_address, get_address, create_user,
+    get_user_profile, update_user_profile,
+    generate_user_hash, POST_TOPICS,
+    create_post, get_posts, get_post, update_post,
+    delete_post, create_comment, get_comments,
+    get_comment, update_comment, delete_comment,
+    replace_post_tags, report_post, clear_post_report,
+    get_reported_posts, rate_post, toggle_recommendation,
+    get_post_user_actions, get_appendages, create_appendage,
+    update_appendage, delete_appendage, get_appendage,
+    set_curator, is_curator, get_curator_candidates
+)
+
+auth = Blueprint("auth", __name__)
+
+ADMIN_EMAIL = "jirimdev@gmail.com"
+SESSION_COOKIE = "cj_session"
+
+
+def get_current_email():
+    token = request.cookies.get(SESSION_COOKIE)
+    return get_session(token) if token else None
+
+
+def require_admin():
+    email = get_current_email()
+
+    if not email:
+        return None, (jsonify({"error": "로그인이 필요합니다."}), 401)
+
+    if email.lower() != ADMIN_EMAIL:
+        return None, (jsonify({"error": "관리자 권한이 필요합니다."}), 403)
+
+    return email, None
+
+
+def require_login():
+    email = get_current_email()
+
+    if not email:
+        return None, (jsonify({"error": "로그인이 필요합니다."}), 401)
+
+    return email, None
+
+
+def validate_text(value, max_length):
+    return (
+        isinstance(value, str)
+        and bool(value.strip())
+        and len(value.strip()) <= max_length
+    )
+
+
+# Google 로그인
+
+@auth.route("/auth/google")
+def google_login():
+    google = current_app.extensions["google"]
+    redirect_uri = url_for("auth.google_callback", _external=True)
+    return google.authorize_redirect(redirect_uri)
+
+
+@auth.route("/auth/google/callback")
+def google_callback():
+    google = current_app.extensions["google"]
+
+    try:
+        token = google.authorize_access_token()
+        userinfo = token.get("userinfo")
+
+        if not userinfo:
+            userinfo = google.get("userinfo").json()
+
+        email = userinfo.get("email", "").strip().lower()
+        verified = userinfo.get("email_verified", False)
+
+        if not email or verified not in (True, "true", "True", 1):
+            return redirect(current_app.config["FRONTEND_URL"] + "/?error=invalid_email")
+
+        if not is_allowed_email(email):
+            return redirect(current_app.config["FRONTEND_URL"] + "/?error=not_allowed")
+
+        create_user(email)
+
+        session_token = secrets.token_urlsafe(32)
+        create_session(session_token, email)
+
+        response = redirect(current_app.config["FRONTEND_URL"] + "/home")
+        response.set_cookie(
+            SESSION_COOKIE,
+            session_token,
+            httponly=True,
+            secure=current_app.config["COOKIE_SECURE"],
+            samesite="Lax",
+            max_age=60 * 60 * 24 * 7,
+            path="/"
+        )
+        return response
+
+    except Exception:
+        current_app.logger.exception("Google 로그인 오류")
+        return redirect(current_app.config["FRONTEND_URL"] + "/?error=login_failed")
+
+
+# 현재 사용자
+
+@auth.route("/api/me")
+def get_me():
+    email, error = require_login()
+    if error:
+        return error
+
+    profile = get_user_profile(email)
+
+    if not profile:
+        create_user(email)
+        profile = get_user_profile(email)
+
+    return jsonify({
+        "email": email,
+        "user_hash": profile["user_hash"],
+        "name": profile["name"],
+        "profile_image": profile["profile_image"],
+        "joined_at": profile["joined_at"],
+        "member_status": profile["member_status"],
+        "is_admin": email.lower() == ADMIN_EMAIL,
+        "is_curator": is_curator(email)
+    })
+
+
+# 계정 설정
+
+@auth.route("/api/account", methods=["PUT"])
+def update_account():
+    email, error = require_login()
+    if error:
+        return error
+
+    data = request.get_json(silent=True) or {}
+    name = data.get("name")
+    profile_image = data.get("profile_image", "")
+
+    if not validate_text(name, 30):
+        return jsonify({"error": "이름은 1~30자로 입력해주세요."}), 400
+
+    if not isinstance(profile_image, str):
+        return jsonify({"error": "사진 형식이 올바르지 않습니다."}), 400
+
+    if len(profile_image) > 7 * 1024 * 1024:
+        return jsonify({"error": "사진 용량이 너무 큽니다."}), 413
+
+    if profile_image and not profile_image.startswith((
+        "data:image/jpeg;base64,",
+        "data:image/png;base64,",
+        "data:image/webp;base64,",
+        "data:image/gif;base64,"
+    )):
+        return jsonify({"error": "지원하지 않는 이미지 형식입니다."}), 400
+
+    create_user(email)
+    update_user_profile(email, name.strip(), profile_image)
+
+    return jsonify({"message": "프로필이 저장되었습니다."})
+
+
+# 로그아웃
+
+@auth.route("/auth/logout", methods=["POST"])
+def logout():
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        delete_session(token)
+
+    response = jsonify({"message": "로그아웃되었습니다."})
+    response.delete_cookie(SESSION_COOKIE, path="/", samesite="Lax")
+    return response
+
+
+# 관리자 주소록
+
+@auth.route("/api/admin/address-list", methods=["GET"])
+def admin_get_address_list():
+    _, error = require_admin()
+    if error:
+        return error
+    return jsonify({"address_list": get_address_list()})
+
+
+@auth.route("/api/admin/address-list", methods=["POST"])
+def admin_add_address():
+    _, error = require_admin()
+    if error:
+        return error
+
+    data = request.get_json(silent=True) or {}
+    values = [
+        data.get("email"),
+        data.get("hcu_generation"),
+        data.get("jirim_generation")
+    ]
+
+    if not all(isinstance(v, str) and v.strip() for v in values):
+        return jsonify({"error": "모든 항목을 입력해주세요."}), 400
+
+    try:
+        address_id = add_address(*values)
+        return jsonify({"message": "등록되었습니다.", "id": address_id}), 201
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 409
+
+
+@auth.route("/api/admin/address-list/<int:address_id>", methods=["DELETE"])
+def admin_delete_address(address_id):
+    _, error = require_admin()
+    if error:
+        return error
+
+    admin = get_address(ADMIN_EMAIL)
+    if admin and admin["id"] == address_id:
+        return jsonify({"error": "관리자 계정은 삭제할 수 없습니다."}), 403
+
+    if not delete_address(address_id):
+        return jsonify({"error": "계정을 찾을 수 없습니다."}), 404
+
+    return jsonify({"message": "삭제되었습니다."})
+
+
+# 게시글 목록
+
+@auth.route("/api/posts", methods=["GET"])
+def api_get_posts():
+    _, error = require_login()
+    if error:
+        return error
+
+    topic = request.args.get("topic")
+
+    if topic and topic not in POST_TOPICS:
+        return jsonify({"error": "잘못된 주제입니다."}), 400
+
+    posts = get_posts()
+
+    if topic:
+        posts = [post for post in posts if post["topic"] == topic]
+
+    return jsonify({"posts": posts, "topics": POST_TOPICS})
+
+
+# 게시글 작성
+
+@auth.route("/api/posts", methods=["POST"])
+def api_create_post():
+    email, error = require_login()
+    if error:
+        return error
+
+    data = request.get_json(silent=True) or {}
+    title = data.get("title")
+    content = data.get("content")
+    topic = data.get("topic")
+    source_info = data.get("source_info", "")
+    tags = data.get("tags", [])
+
+    if not validate_text(title, 100):
+        return jsonify({"error": "제목은 1~100자로 입력해주세요."}), 400
+
+    if not validate_text(content, 20000):
+        return jsonify({"error": "내용을 확인해주세요."}), 400
+
+    if topic not in POST_TOPICS:
+        return jsonify({"error": "올바른 주제를 선택해주세요."}), 400
+
+    if not isinstance(source_info, str) or len(source_info) > 5000:
+        return jsonify({"error": "출처 정보는 5000자 이하로 입력해주세요."}), 400
+
+    if not isinstance(tags, list) or len(tags) > 10:
+        return jsonify({"error": "태그는 최대 10개까지 입력할 수 있습니다."}), 400
+
+    if any(not isinstance(tag, str) or len(tag.strip()) > 30 for tag in tags):
+        return jsonify({"error": "각 태그는 1~30자로 입력해주세요."}), 400
+
+    user_hash = generate_user_hash(email)
+    post_id = create_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash)
+
+    return jsonify({"message": "게시글이 작성되었습니다.", "id": post_id}), 201
+
+
+# 게시글 상세
+
+@auth.route("/api/posts/<int:post_id>", methods=["GET"])
+def api_get_post(post_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    post = get_post(post_id)
+    if not post:
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    actions = get_post_user_actions(post_id, generate_user_hash(email))
+    return jsonify({"post": post, "actions": actions})
+
+
+# 게시글 수정
+
+@auth.route("/api/posts/<int:post_id>", methods=["PUT"])
+def api_update_post(post_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    post = get_post(post_id)
+    if not post:
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    if post["author_hash"] != generate_user_hash(email):
+        return jsonify({"error": "작성자만 수정할 수 있습니다."}), 403
+
+    data = request.get_json(silent=True) or {}
+    title = data.get("title")
+    content = data.get("content")
+    topic = data.get("topic")
+    source_info = data.get("source_info", "")
+    tags = data.get("tags", [])
+
+    if not validate_text(title, 100):
+        return jsonify({"error": "제목은 1~100자로 입력해주세요."}), 400
+
+    if not validate_text(content, 20000):
+        return jsonify({"error": "내용을 확인해주세요."}), 400
+
+    if topic not in POST_TOPICS:
+        return jsonify({"error": "올바른 주제를 선택해주세요."}), 400
+
+    if not isinstance(source_info, str) or len(source_info) > 5000:
+        return jsonify({"error": "출처 정보는 5000자 이하로 입력해주세요."}), 400
+
+    if not isinstance(tags, list) or len(tags) > 10:
+        return jsonify({"error": "태그는 최대 10개까지 입력할 수 있습니다."}), 400
+
+    if any(not isinstance(tag, str) or len(tag.strip()) > 30 for tag in tags):
+        return jsonify({"error": "각 태그는 1~30자로 입력해주세요."}), 400
+
+    update_post(post_id, title.strip(), content.strip(), topic, source_info.strip(), tags)
+    return jsonify({"message": "게시글이 수정되었습니다."})
+
+
+# 게시글 삭제
+
+@auth.route("/api/posts/<int:post_id>", methods=["DELETE"])
+def api_delete_post(post_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    post = get_post(post_id)
+    if not post:
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    if post["author_hash"] != generate_user_hash(email):
+        return jsonify({"error": "작성자만 삭제할 수 있습니다."}), 403
+
+    delete_post(post_id)
+    return jsonify({"message": "게시글이 삭제되었습니다."})
+
+
+# 댓글 목록
+
+@auth.route("/api/posts/<int:post_id>/comments", methods=["GET"])
+def api_get_comments(post_id):
+    _, error = require_login()
+    if error:
+        return error
+
+    if not get_post(post_id):
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    return jsonify({"comments": get_comments(post_id)})
+
+
+# 댓글 및 대댓글 작성
+
+@auth.route("/api/posts/<int:post_id>/comments", methods=["POST"])
+def api_create_comment(post_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    if not get_post(post_id):
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    data = request.get_json(silent=True) or {}
+    content = data.get("content")
+    parent_id = data.get("parent_id")
+
+    if not validate_text(content, 5000):
+        return jsonify({"error": "댓글은 1~5000자로 입력해주세요."}), 400
+
+    if parent_id is not None:
+        parent = get_comment(parent_id)
+
+        if not parent or parent["post_id"] != post_id:
+            return jsonify({"error": "대상 댓글을 찾을 수 없습니다."}), 404
+
+        if parent["parent_id"] is not None:
+            return jsonify({"error": "대댓글에는 다시 답글을 달 수 없습니다."}), 400
+
+    comment_id = create_comment(
+        post_id,
+        parent_id,
+        content.strip(),
+        generate_user_hash(email)
+    )
+
+    return jsonify({"message": "댓글이 작성되었습니다.", "id": comment_id}), 201
+
+
+# 댓글 수정
+
+@auth.route("/api/comments/<int:comment_id>", methods=["PUT"])
+def api_update_comment(comment_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    comment = get_comment(comment_id)
+    if not comment:
+        return jsonify({"error": "댓글을 찾을 수 없습니다."}), 404
+
+    if comment["author_hash"] != generate_user_hash(email):
+        return jsonify({"error": "작성자만 수정할 수 있습니다."}), 403
+
+    data = request.get_json(silent=True) or {}
+    content = data.get("content")
+
+    if not validate_text(content, 5000):
+        return jsonify({"error": "댓글 내용을 확인해주세요."}), 400
+
+    update_comment(comment_id, content.strip())
+    return jsonify({"message": "댓글이 수정되었습니다."})
+
+
+# 댓글 삭제
+
+@auth.route("/api/comments/<int:comment_id>", methods=["DELETE"])
+def api_delete_comment(comment_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    comment = get_comment(comment_id)
+    if not comment:
+        return jsonify({"error": "댓글을 찾을 수 없습니다."}), 404
+
+    if comment["author_hash"] != generate_user_hash(email):
+        return jsonify({"error": "작성자만 삭제할 수 있습니다."}), 403
+
+    delete_comment(comment_id)
+    return jsonify({"message": "댓글이 삭제되었습니다."})
+
+
+# 게시글 신고
+@auth.route("/api/posts/<int:post_id>/report", methods=["POST"])
+def api_report_post(post_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    post = get_post(post_id)
+    if not post:
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    data = request.get_json(silent=True) or {}
+    reason = data.get("reason", "부적절한 게시글")
+    if not isinstance(reason, str) or len(reason.strip()) > 500:
+        return jsonify({"error": "신고 사유는 500자 이하로 입력해주세요."}), 400
+
+    reported, report_error = report_post(post_id, generate_user_hash(email), reason.strip())
+    if not reported:
+        return jsonify({"error": report_error}), 409
+
+    return jsonify({"message": "신고가 접수되었습니다."})
+
+
+# 퀄리티 평점
+@auth.route("/api/posts/<int:post_id>/rating", methods=["POST"])
+def api_rate_post(post_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    if not get_post(post_id):
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    data = request.get_json(silent=True) or {}
+    try:
+        score = float(data.get("score"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "올바른 별점을 선택해주세요."}), 400
+
+    if score not in [i / 2 for i in range(11)]:
+        return jsonify({"error": "별점은 0~5점 사이 0.5점 단위로 입력해주세요."}), 400
+
+    rated = rate_post(post_id, generate_user_hash(email), score)
+    if not rated:
+        return jsonify({"error": "평가를 저장하지 못했습니다."}), 400
+
+    updated_post = get_post(post_id)
+    return jsonify({
+        "message": "평가가 저장되었습니다.",
+        "rating": score,
+        "rating_count": updated_post["rating_count"],
+        "rating_average": updated_post["rating_average"],
+    })
+
+
+# 추천
+@auth.route("/api/posts/<int:post_id>/recommend", methods=["POST"])
+def api_toggle_recommend(post_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    if not get_post(post_id):
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    recommended = toggle_recommendation(post_id, generate_user_hash(email))
+    return jsonify({"recommended": recommended})
+
+
+# 첨언
+@auth.route("/api/posts/<int:post_id>/appendages", methods=["GET"])
+def api_get_appendages(post_id):
+    _, error = require_login()
+    if error:
+        return error
+
+    if not get_post(post_id):
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    return jsonify({"appendages": get_appendages(post_id)})
+
+
+@auth.route("/api/posts/<int:post_id>/appendages", methods=["POST"])
+def api_create_appendage(post_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    if not get_post(post_id):
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    data = request.get_json(silent=True) or {}
+    content = data.get("content")
+    if not validate_text(content, 5000):
+        return jsonify({"error": "첨언은 1~5000자로 입력해주세요."}), 400
+
+    appendage_id = create_appendage(post_id, content.strip(), generate_user_hash(email))
+    return jsonify({"message": "첨언이 작성되었습니다.", "id": appendage_id}), 201
+
+
+@auth.route("/api/appendages/<int:appendage_id>", methods=["PUT"])
+def api_update_appendage(appendage_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    appendage = get_appendage(appendage_id)
+    if not appendage:
+        return jsonify({"error": "첨언을 찾을 수 없습니다."}), 404
+
+    if appendage["author_hash"] != generate_user_hash(email):
+        return jsonify({"error": "작성자만 수정할 수 있습니다."}), 403
+
+    data = request.get_json(silent=True) or {}
+    content = data.get("content")
+    if not validate_text(content, 5000):
+        return jsonify({"error": "첨언 내용을 확인해주세요."}), 400
+
+    update_appendage(appendage_id, content.strip())
+    return jsonify({"message": "첨언이 수정되었습니다."})
+
+
+@auth.route("/api/appendages/<int:appendage_id>", methods=["DELETE"])
+def api_delete_appendage(appendage_id):
+    email, error = require_login()
+    if error:
+        return error
+
+    appendage = get_appendage(appendage_id)
+    if not appendage:
+        return jsonify({"error": "첨언을 찾을 수 없습니다."}), 404
+
+    if appendage["author_hash"] != generate_user_hash(email):
+        return jsonify({"error": "작성자만 삭제할 수 있습니다."}), 403
+
+    delete_appendage(appendage_id)
+    return jsonify({"message": "첨언이 삭제되었습니다."})
+
+
+# 큐레이터 권한 및 심사
+@auth.route("/api/admin/curators", methods=["GET"])
+def api_get_curators():
+    _, error = require_admin()
+    if error:
+        return error
+    return jsonify({"users": get_curator_candidates()})
+
+
+@auth.route("/api/admin/curators/<path:email>", methods=["PUT"])
+def api_set_curator(email):
+    _, error = require_admin()
+    if error:
+        return error
+
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data.get("enabled"), bool):
+        return jsonify({"error": "권한 설정이 올바르지 않습니다."}), 400
+
+    if not set_curator(email, data["enabled"]):
+        return jsonify({"error": "사용자를 찾을 수 없습니다."}), 404
+
+    return jsonify({"message": "큐레이터 권한이 변경되었습니다."})
+
+
+def require_curator():
+    email = get_current_email()
+    if not email:
+        return None, (jsonify({"error": "로그인이 필요합니다."}), 401)
+    if not is_curator(email):
+        return None, (jsonify({"error": "큐레이터 권한이 필요합니다."}), 403)
+    return email, None
+
+
+@auth.route("/api/curator/reports", methods=["GET"])
+def api_get_reported_posts():
+    _, error = require_curator()
+    if error:
+        return error
+    return jsonify({"posts": get_reported_posts()})
+
+
+@auth.route("/api/curator/posts/<int:post_id>/clear", methods=["POST"])
+def api_clear_post_report(post_id):
+    _, error = require_curator()
+    if error:
+        return error
+
+    if not get_post(post_id):
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    clear_post_report(post_id)
+    return jsonify({"message": "신고 처리가 해제되었습니다."})
+
+
+@auth.route("/api/curator/posts/<int:post_id>", methods=["DELETE"])
+def api_force_delete_post(post_id):
+    _, error = require_curator()
+    if error:
+        return error
+
+    if not get_post(post_id):
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+
+    delete_post(post_id)
+    return jsonify({"message": "게시글을 강제 삭제했습니다."})

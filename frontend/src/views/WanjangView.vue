@@ -1,0 +1,591 @@
+<script setup>
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { ArrowLeft, Plus, Trash2, Shield, Users } from 'lucide-vue-next'
+
+const router = useRouter()
+const API_URL = 'http://localhost:5000'
+
+const addressList = ref([])
+const curators = ref([])
+const loading = ref(true)
+const saving = ref(false)
+
+const newEmail = ref('')
+const newHcuGeneration = ref('')
+const newJirimGeneration = ref('')
+
+const errorMessage = ref('')
+
+async function loadAddressList() {
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    const response = await fetch(`${API_URL}/api/admin/address-list`, { credentials: 'include' })
+
+    if (response.status === 403) {
+      router.replace('/home')
+      return
+    }
+
+    if (!response.ok) {
+      throw new Error('목록을 불러오지 못했습니다.')
+    }
+
+    const data = await response.json()
+    addressList.value = data.address_list
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    loading.value = false
+  }
+}
+
+async function addAddress() {
+  const email = newEmail.value.trim().toLowerCase()
+  const hcu = newHcuGeneration.value.trim()
+  const jirim = newJirimGeneration.value.trim()
+
+  if (!email || !hcu || !jirim) {
+    errorMessage.value = '모든 항목을 입력해주세요.'
+    return
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errorMessage.value = '올바른 이메일 주소를 입력해주세요.'
+    return
+  }
+
+  saving.value = true
+  errorMessage.value = ''
+
+  try {
+    const response = await fetch(`${API_URL}/api/admin/address-list`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email,
+        hcu_generation: hcu,
+        jirim_generation: jirim,
+      }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || '추가에 실패했습니다.')
+    }
+
+    newEmail.value = ''
+    newHcuGeneration.value = ''
+    newJirimGeneration.value = ''
+
+    await loadAddressList()
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    saving.value = false
+  }
+}
+
+async function deleteAddress(id) {
+  if (!confirm('정말 이 항목을 삭제하시겠습니까?')) {
+    return
+  }
+
+  errorMessage.value = ''
+
+  try {
+    const response = await fetch(`${API_URL}/api/admin/address-list/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || '삭제에 실패했습니다.')
+    }
+
+    await loadAddressList()
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
+async function loadCurators() {
+  try {
+    const response = await fetch(`${API_URL}/api/admin/curators`, { credentials: 'include' })
+    if (!response.ok) return
+    const data = await response.json()
+    curators.value = data.users
+  } catch {
+    curators.value = []
+  }
+}
+
+async function setCurator(user, enabled) {
+  try {
+    const response = await fetch(
+      `${API_URL}/api/admin/curators/${encodeURIComponent(user.email)}`,
+      {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled }),
+      },
+    )
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '권한 변경에 실패했습니다.')
+    await loadCurators()
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
+onMounted(() => {
+  loadAddressList()
+  loadCurators()
+})
+</script>
+
+<template>
+  <main class="wanjang-page">
+    <header class="header">
+      <button class="back-button" @click="router.push('/home')">
+        <ArrowLeft :size="21" />
+      </button>
+
+      <div class="header-title">
+        <Shield :size="19" />
+        <h1>완장</h1>
+      </div>
+    </header>
+
+    <section class="content">
+      <div class="page-heading">
+        <h2>주소록 관리</h2>
+        <p>청운지림에 가입할 수 있는 계정을 관리합니다.</p>
+      </div>
+
+      <!-- 새 항목 추가 -->
+      <section class="add-section">
+        <div class="section-title">
+          <Plus :size="18" />
+          <h3>새 계정 추가</h3>
+        </div>
+
+        <form @submit.prevent="addAddress">
+          <div class="input-group">
+            <label for="email">이메일</label>
+            <input
+              id="email"
+              v-model="newEmail"
+              type="email"
+              placeholder="example@gmail.com"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="generation-row">
+            <div class="input-group">
+              <label for="hcu">청운고 기수</label>
+              <input id="hcu" v-model="newHcuGeneration" type="text" placeholder="예: 20" />
+            </div>
+
+            <div class="input-group">
+              <label for="jirim">청운지림 기수</label>
+              <input id="jirim" v-model="newJirimGeneration" type="text" placeholder="예: 1" />
+            </div>
+          </div>
+
+          <button class="add-button" type="submit" :disabled="saving">
+            <Plus :size="17" />
+            {{ saving ? '추가 중...' : '계정 추가' }}
+          </button>
+        </form>
+      </section>
+
+      <!-- 오류 메시지 -->
+      <p v-if="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </p>
+
+      <!-- 목록 -->
+      <section class="list-section">
+        <div class="list-heading">
+          <div class="section-title">
+            <Users :size="18" />
+            <h3>등록된 계정</h3>
+          </div>
+
+          <span class="count"> {{ addressList.length }}개 </span>
+        </div>
+
+        <div v-if="loading" class="empty-state">목록을 불러오는 중입니다.</div>
+
+        <div v-else-if="addressList.length === 0" class="empty-state">등록된 계정이 없습니다.</div>
+
+        <div v-else class="account-list">
+          <article v-for="account in addressList" :key="account.id" class="account-card">
+            <div class="account-info">
+              <strong>{{ account.email }}</strong>
+
+              <div class="generation-info">
+                <span>청운고 {{ account.hcu_generation }}기</span>
+                <span>청운지림 {{ account.jirim_generation }}기</span>
+              </div>
+            </div>
+
+            <button class="delete-button" @click="deleteAddress(account.id)" aria-label="계정 삭제">
+              <Trash2 :size="18" />
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <!-- 큐레이터 권한 목록 -->
+      <section class="list-section curator-section">
+        <div class="list-heading">
+          <div class="section-title">
+            <Shield :size="18" />
+            <h3>큐레이터 권한</h3>
+          </div>
+          <span class="count">{{ curators.filter((user) => user.is_curator).length }}명</span>
+        </div>
+
+        <div v-if="curators.length === 0" class="empty-state">큐레이터 후보가 없습니다.</div>
+
+        <div v-else class="account-list">
+          <article v-for="user in curators" :key="user.user_hash" class="account-card">
+            <div class="account-info">
+              <strong>{{ user.name || user.email }}</strong>
+              <div class="generation-info">
+                <span>{{ user.email }}</span>
+              </div>
+            </div>
+            <button
+              class="curator-toggle"
+              :class="{ active: user.is_curator }"
+              @click="setCurator(user, !user.is_curator)"
+            >
+              {{ user.is_curator ? '권한 해제' : '큐레이터 지정' }}
+            </button>
+          </article>
+        </div>
+      </section>
+    </section>
+  </main>
+</template>
+
+<style scoped>
+.wanjang-page {
+  min-height: 100dvh;
+  background: #fafafa;
+  color: #222;
+}
+
+.header {
+  height: 64px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: white;
+  border-bottom: 1px solid #eee;
+}
+
+.back-button {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #333;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.back-button:hover {
+  background: #f5f5f5;
+}
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.header-title h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.content {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 30px 20px 60px;
+}
+
+.page-heading {
+  margin-bottom: 28px;
+}
+
+.page-heading h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.page-heading p {
+  margin: 0;
+  font-size: 13px;
+  color: #888;
+}
+
+.add-section,
+.list-section {
+  padding: 20px;
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.curator-section {
+  margin-top: 20px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.add-section form {
+  margin-top: 20px;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+
+.input-group label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #555;
+}
+
+.input-group input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  outline: none;
+  font-size: 13px;
+  background: white;
+}
+
+.input-group input:focus {
+  border-color: #555;
+}
+
+.generation-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.add-button {
+  width: 100%;
+  height: 45px;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 7px;
+  background: #222;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-button:disabled {
+  opacity: 0.5;
+}
+
+.error-message {
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #d93025;
+  font-size: 13px;
+}
+
+.list-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.count {
+  font-size: 12px;
+  color: #999;
+}
+
+.account-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid #eee;
+}
+
+.account-info {
+  min-width: 0;
+}
+
+.account-info strong {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.generation-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.generation-info span {
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: #f4f4f4;
+  color: #666;
+  font-size: 11px;
+}
+
+.delete-button {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #d93025;
+  cursor: pointer;
+}
+
+.delete-button:hover {
+  background: #fff1f0;
+}
+
+.empty-state {
+  padding: 35px 10px;
+  text-align: center;
+  color: #aaa;
+  font-size: 13px;
+}
+
+.curator-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid #eee;
+}
+
+.curator-info {
+  min-width: 0;
+}
+
+.curator-info strong {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status.enabled {
+  background: #e1f5e9;
+  color: #2e7d32;
+}
+
+.toggle-button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 4px;
+  background: #2196f3;
+  color: white;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.toggle-button:hover {
+  background: #1976d2;
+}
+
+.curator-toggle {
+  border: 0;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #2563eb;
+  padding: 8px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.curator-toggle.active {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+@media (max-width: 380px) {
+  .generation-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+</style>

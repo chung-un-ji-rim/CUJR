@@ -1,0 +1,122 @@
+<script setup>
+import { ref, onMounted } from 'vue'
+
+const API_URL = 'http://localhost:5000'
+
+const loading = ref(false)
+const errorMessage = ref('')
+
+function loginWithGoogle() {
+  loading.value = true
+  errorMessage.value = ''
+
+  window.location.href = `${API_URL}/auth/google`
+}
+
+onMounted(() => {
+  const params = new URLSearchParams(window.location.search)
+  const error = params.get('error')
+
+  if (error === 'not_allowed') {
+    errorMessage.value = '등록되지 않은 이메일 주소입니다.'
+  } else if (error === 'email_not_verified') {
+    errorMessage.value = 'Google 이메일 인증이 필요합니다.'
+  } else if (error === 'login_failed') {
+    errorMessage.value = '로그인 중 오류가 발생했습니다.'
+  }
+
+  // URL의 오류 파라미터 제거
+  if (error) {
+    window.history.replaceState({}, '', window.location.pathname)
+  }
+})
+</script>
+
+<template>
+  <main class="home">
+    <div class="content">
+      <h1 class="logo">청운지림</h1>
+
+      <p v-if="errorMessage" class="error">
+        {{ errorMessage }}
+      </p>
+
+      <button class="google-login" :disabled="loading" @click="loginWithGoogle">
+        <img
+          src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+          alt="Google"
+        />
+        <span>
+          {{ loading ? '로그인 페이지로 이동 중...' : 'Google로 로그인' }}
+        </span>
+      </button>
+    </div>
+  </main>
+</template>
+
+<style scoped>
+.home {
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #ffffff;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.content {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+}
+
+.logo {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  color: #222222;
+  margin: 0;
+}
+
+.google-login {
+  width: 100%;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  color: #3c4043;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.google-login:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.google-login img {
+  width: 20px;
+  height: 20px;
+}
+
+.google-login:active {
+  background: #f5f5f5;
+}
+
+.error {
+  color: #d93025;
+  font-size: 14px;
+  text-align: center;
+  margin: -12px 0;
+}
+</style>

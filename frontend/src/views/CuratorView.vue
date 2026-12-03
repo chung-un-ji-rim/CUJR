@@ -1,0 +1,197 @@
+<script setup>
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { ArrowLeft, Shield, Trash2, CheckCircle } from 'lucide-vue-next'
+
+const router = useRouter()
+const API_URL = 'http://localhost:5000'
+const posts = ref([])
+const loading = ref(true)
+const errorMessage = ref('')
+
+async function loadPosts() {
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    const response = await fetch(`${API_URL}/api/curator/reports`, { credentials: 'include' })
+
+    if (response.status === 403) {
+      router.replace('/home')
+      return
+    }
+
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '신고 목록을 불러오지 못했습니다.')
+    posts.value = data.posts
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    loading.value = false
+  }
+}
+
+async function clearReport(postId) {
+  try {
+    const response = await fetch(`${API_URL}/api/curator/posts/${postId}/clear`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '신고 해제에 실패했습니다.')
+    await loadPosts()
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
+async function forceDelete(postId) {
+  if (!confirm('이 게시글을 강제 삭제할까요?')) return
+
+  try {
+    const response = await fetch(`${API_URL}/api/curator/posts/${postId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '게시글 삭제에 실패했습니다.')
+    await loadPosts()
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
+onMounted(loadPosts)
+</script>
+
+<template>
+  <main class="curator-page">
+    <header class="topbar">
+      <button class="back-button" @click="router.push('/home')">
+        <ArrowLeft :size="20" />
+      </button>
+      <Shield :size="20" />
+      <h1>큐레이터 심사</h1>
+    </header>
+
+    <section class="content">
+      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+      <p v-if="loading" class="state">신고 목록을 불러오는 중...</p>
+      <p v-else-if="posts.length === 0" class="state">심사할 신고 게시글이 없습니다.</p>
+
+      <article v-for="post in posts" :key="post.id" class="report-card">
+        <div>
+          <span class="topic">{{ post.topic }}</span>
+          <h2>{{ post.title }}</h2>
+          <p>{{ post.author_name }} · 신고 {{ post.report_count }}회</p>
+        </div>
+
+        <div class="actions">
+          <button class="clear" @click="clearReport(post.id)">
+            <CheckCircle :size="16" /> 신고 해제
+          </button>
+          <button class="delete" @click="forceDelete(post.id)">
+            <Trash2 :size="16" /> 강제 삭제
+          </button>
+        </div>
+      </article>
+    </section>
+  </main>
+</template>
+
+<style scoped>
+.curator-page {
+  min-height: 100dvh;
+  background: #f8fafc;
+  color: #172033;
+}
+.topbar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 760px;
+  margin: auto;
+  padding: 0 18px;
+}
+.topbar h1 {
+  font-size: 18px;
+}
+.back-button {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: white;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.content {
+  max-width: 760px;
+  margin: 20px auto;
+  padding: 0 18px 40px;
+}
+.report-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.topic {
+  color: #2563eb;
+  font-size: 12px;
+}
+.report-card h2 {
+  font-size: 16px;
+  margin: 8px 0 5px;
+}
+.report-card p {
+  color: #64748b;
+  font-size: 12px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.actions button {
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.clear {
+  background: #ecfdf5;
+  color: #15803d;
+}
+.delete {
+  background: #fff1f2;
+  color: #dc2626;
+}
+.state,
+.error-message {
+  text-align: center;
+  padding: 40px 0;
+  color: #64748b;
+}
+.error-message {
+  color: #dc2626;
+}
+@media (max-width: 600px) {
+  .report-card {
+    flex-direction: column;
+  }
+  .actions {
+    justify-content: flex-end;
+  }
+}
+</style>
