@@ -1,0 +1,896 @@
+﻿지식공동체 시스템 전체 기능명세서 v1.0
+기준 규범: 지식공동체 전체 운영규칙 v1.6
+문서 상태: 통합 최종초안
+주요 독자: System Admin 및 시스템 개발 참여자
+목적: 지식공동체 자체 시스템의 기능·권한·자동화·데이터·예외처리·보안 요구사항 정의
+________________
+
+
+PART 0. 문서 개요
+0-1. 목적
+본 문서는 지식공동체 자체 시스템을 구현하기 위한 전체 기능 요구사항과 시스템 동작기준을 정의한다.
+전체 운영규칙이 공동체가 어떻게 운영되어야 하는가를 규정한다면, 본 명세서는 이를 시스템이 어떻게 지원하고 구현해야 하는가를 구체화한다.
+본 문서는 다음을 정의한다.
+* 필요한 시스템 기능
+* 기능별 이용 가능 사용자
+* 자동처리와 인간판단의 경계
+* 권한과 접근제어
+* 기능 간 연결관계
+* 예외·장애 상황
+* 필요한 데이터와 기록
+* 운영규칙과 시스템 Requirement의 대응관계
+0-2. 문서 우선순위
+다음 순서를 따른다.
+적법한 공식 의결 → 전체 운영규칙 → 본 시스템 기능명세서 → 기타 기술문서
+본 명세서와 운영규칙이 충돌하면 운영규칙을 우선한다.
+코드의 현재 동작이 운영규칙과 다르다는 이유로 코드의 동작을 새로운 규칙으로 간주하지 않는다.
+0-3. 요구수준
+MUST — 반드시 구현해야 함
+SHOULD — 구현을 강하게 권장하나 동등한 대안 허용
+MAY — 선택적으로 구현 가능
+구현이 어려운 MUST 요구사항을 System Admin이 임의로 삭제하거나 완화해서는 안 된다.
+0-4. 기술 독립성
+본 명세서는 원칙적으로 다음을 강제하지 않는다.
+* 프로그래밍 언어
+* 프레임워크
+* DB 제품
+* 서버·클라우드
+* 인증 서비스
+* API 구조
+* 코드 디렉터리
+* 내부 변수명
+* 구체적인 UI 디자인
+기술적 구현방법은 System Admin이 결정한다.
+단, 구현방법이 회원의 기본권·활동의무·거버넌스·개인정보·System Admin 핵심권한을 실질적으로 변경해서는 안 된다.
+0-5. 핵심 설계철학
+Automation, not Surveillance
+반복적·기계적인 계산은 시스템이 담당한다.
+예:
+* 활동일 계산
+* PASS
+* 3일·3분야
+* 활동률
+* Curator Pool
+* 정족수
+* Monthly·Annual
+반대로 지식의 질, 회원의 의도, 예외사유의 정당성처럼 맥락적 판단이 필요한 사항은 불필요하게 자동판정하지 않는다. 운영규칙도 큐레이터에게 출석·PASS·활동률·통계를 수동 관리시키지 않는다.
+0-6. Source of Truth
+자체 시스템 DB를 공식 활동기록의 Source of Truth로 한다.
+카카오톡 활동만으로 공식 시스템 기록이 발생하지 않는다.
+Telegram은 원본이 아니라 Archive Mirror다.
+0-7. 공식 시간
+모든 공식 판정은 Asia/Seoul(KST) 기준으로 한다.
+0-8. Mobile-first
+핵심 회원·큐레이터 기능은 모바일에서 정상적으로 사용할 수 있어야 한다.
+0-9. Requirement ID
+각 요구사항에는 영역별 고유 ID를 부여한다.
+예:
+ACT-001 / CUR-003 / GOV-014
+이를 개발·테스트·버그관리·규칙개정 영향분석에 사용한다.
+________________
+
+
+PART 1. 시스템 전체 구조
+SYS-001 [MUST] 자체 시스템은 공식 회원정보·Knowledge·Response·Recommend·Save·활동·큐레이터·거버넌스·운영기록의 Source of Truth가 되어야 한다.
+SYS-002 [MUST] 카카오톡은 실시간 Conversation 공간으로 취급한다.
+SYS-003 [SHOULD] Telegram을 Knowledge의 Archive Mirror로 사용할 수 있다.
+SYS-004 [MUST] Telegram·외부 알림 등 보조서비스 장애가 핵심 DB 기능을 실패시켜서는 안 된다.
+SYS-005 [MUST] 시스템 장애로 회원에게 운영규칙상 불이익이 발생하지 않도록 기간·기록 보정을 지원한다.
+SYS-006 [MUST] 중복처리가 중요한 작업은 네트워크 재시도·버튼 연타·Job 재실행 등에 의해 중복 실행되지 않도록 설계한다.
+특히 PASS, Recommend, Quality Flag, 투표, Knowledge 등록, 큐레이터 추첨, 상태전환, Monthly·Annual 생성에 적용한다.
+________________
+
+
+PART 2. 사용자·계정·권한
+2-1. Identity
+IDN-001 [MUST] 모든 회원은 영구 고유 Member ID를 가진다.
+IDN-002 [MUST] 최소 다음 정보를 관리한다.
+* Member ID
+* 이름
+* HCU Cohort
+* 가입일
+* ACTIVE 전환일
+* 회원상태
+* 상태변경 이력
+* Founding Member 여부
+* 큐레이터 이력
+* 휴면 이력
+IDN-003 [MUST] 한 사람이 복수 정상계정을 갖는 것을 방지할 수 있어야 한다.
+IDN-004 [MUST] 탈퇴 후 재가입 시 가능한 범위에서 기존 회원기록과 연결한다.
+2-2. 상태
+최소 논리상 다음 상태를 구분한다.
+ADAPTING / ACTIVE / DORMANT / EXITED / 강제탈퇴
+실제 내부 enum 이름은 기술설계에서 정한다.
+2-3. 역할
+회원상태와 역할을 분리한다.
+예:
+ACTIVE + CURATOR
+ ACTIVE + SYSTEM_ADMIN
+IDN-005 [MUST] RBAC를 적용한다.
+System Admin의 기술권한은 운영상 판단권을 자동으로 발생시키지 않는다.
+2-4. 보안
+IDN-006 [MUST] 계정탈취 의심 시 접근을 임시 제한할 수 있다.
+IDN-007 [MUST] Admin 계정은 2FA를 사용한다.
+IDN-008 [MUST] Admin 공용계정을 사용하지 않는다.
+________________
+
+
+PART 3. Knowledge · Search · Sensitive Content
+3-1. Knowledge
+KNW-001 [MUST] 회원은 신규 Knowledge를 공식 등록할 수 있다.
+KNW-002 [MUST] 최소 다음 데이터를 연결한다.
+* Knowledge ID
+* 작성자 Member ID
+* 공식 등록시각
+* 대분야
+* 자유태그
+* 본문
+* 출처정보
+* 민감 콘텐츠 정보
+* Response
+* Recommend
+* Quality 상태
+* 신고상태
+* 공개상태
+3-2. 분류
+KNW-003 [MUST] 14개 공식 대분야를 지원한다.
+KNW-004 [MUST] 복수 자유태그를 지원한다.
+KNW-005 [SHOULD] 기존 태그 자동완성을 제공한다.
+KNW-006 [MAY] 연관·인기 태그 기능을 제공할 수 있다.
+과거 Knowledge의 당시 분류정보는 보존한다.
+3-3. 수정
+KNW-007 [MUST] 작성자는 자신의 Knowledge를 수정할 수 있다.
+수정으로 공식 활동 발생시각을 소급 변경할 수 없다.
+KNW-008 [SHOULD] 주요 수정이력을 보존한다.
+KNW-009 [MUST] 신고·Quality Review 등 공식 운영사건에 연결된 콘텐츠는 사건처리에 필요한 당시 상태를 보존할 수 있어야 한다.
+3-4. 검색
+SRC-001 [MUST] Knowledge 검색을 제공한다.
+SRC-002 [MUST] 대분야 필터를 제공한다.
+SRC-003 [MUST] 태그 필터를 제공한다.
+SRC-004 [MUST] 연도 등 시간필터를 제공한다.
+SRC-005 [SHOULD] 태그 자동완성을 제공한다.
+SRC-006 [SHOULD] Saved Knowledge에서도 검색·필터를 제공한다.
+3-5. 민감 콘텐츠
+운영규칙 v1.6은 정치만 별도 취급하지 않고 정치·성·폭력·범죄·의학·건강 등 일부 회원이 노출을 원하지 않을 수 있는 콘텐츠를 민감 콘텐츠라는 하나의 체계로 관리한다. 이 기능은 검열이나 품질판정이 아니라 개인의 노출 선택권을 위한 기능이다.
+SEN-001 [MUST] Knowledge에 민감 콘텐츠 유형을 표시할 수 있다.
+SEN-002 [MUST] 시스템은 복수의 민감 콘텐츠 유형을 구분할 수 있어야 한다.
+구체 카테고리 목록은 운영규칙의 예시를 바탕으로 초기 기술설계에서 확정한다.
+SEN-003 [MUST] 회원은 유형별 표시 여부를 개인적으로 설정할 수 있다.
+SEN-004 [MUST] 숨김 설정은 해당 회원의 노출만 변경하며 Knowledge의 공개상태나 다른 회원의 접근권한을 변경하지 않는다.
+SEN-005 [SHOULD] 필요한 경우 실제 콘텐츠 노출 전에 Content Warning을 제공한다.
+SEN-006 [MUST] 민감 콘텐츠라는 이유만으로 Quality 문제·Rule Violation·제재대상으로 자동판정하지 않는다.
+SEN-007 [SHOULD] 하나의 Knowledge가 필요한 경우 복수 민감 콘텐츠 유형과 연결될 수 있도록 한다.
+SEN-008 [MUST] 민감 콘텐츠 숨김은 Feed·검색 등 일반 탐색환경의 기본노출을 제어하는 기능이지 접근권한 제거 기능이 아니다.
+SEN-009 [SHOULD] 숨김 설정된 콘텐츠에 직접 접근할 경우 Warning 후 열람 여부를 선택하게 할 수 있다.
+SEN-010 [SHOULD] 복수 민감유형 중 하나 이상을 회원이 숨긴 경우 해당 Knowledge를 기본 탐색화면에서 숨기는 UX를 권장한다.
+________________
+
+
+PART 4. Response · Recommend · Save
+4-1. Response
+RSP-001 [MUST] Response는 대상 Knowledge와 연결한다.
+RSP-002 [MUST] 작성자·내용·공식 등록시각을 저장한다.
+RSP-003 [MUST] 정상 접근권한 회원에게 공개한다.
+RSP-004 [MUST] Response는 일일 활동으로 인정할 수 있다.
+RSP-005 [MUST] Response의 질을 AI가 자동판정하지 않는다.
+4-2. Recommend
+REC-001 [MUST] Knowledge 상세화면에서 Recommend를 등록할 수 있다.
+REC-002 [MUST] 동일 회원의 동일 Knowledge 중복 Recommend를 금지한다.
+REC-003 [MUST] 자신의 Recommend를 취소할 수 있다.
+REC-004 [MUST] 작성자는 자기 Knowledge를 Recommend할 수 없다.
+REC-005 [MUST] 개인 경쟁랭킹에 사용하지 않는다.
+REC-006 [SHOULD] Weekly 후보·좋은 지식 발견·장기 재발견 등에 활용한다.
+카카오톡 Reaction은 공식 Recommend로 자동 반영하지 않는다.
+4-3. Save
+SAV-001 [MUST] Knowledge Save/Unsave를 제공한다.
+SAV-002 [MUST] Save는 개인영역으로 취급한다.
+SAV-003 [SHOULD] Saved Knowledge 검색·필터를 지원한다.
+________________
+
+
+PART 5. Activity Engine
+운영규칙은 최근 28일 활동률, 저활동 지속기간, 개선기간 등을 시스템이 관리하도록 요구한다.
+5-1. 일일 활동
+ACT-001 [MUST] KST 기준 일별 공식 활동여부를 계산한다.
+ACTIVE 일반회원은 원칙적으로 해당일:
+신규 Knowledge / Response / PASS
+중 하나로 활동을 완료한다.
+ACT-002 [MUST] Reaction·Recommend·Save는 활동완료로 계산하지 않는다.
+5-2. 3일·3분야
+ACT-003 [MUST] 공식 주간 내 서로 다른 Knowledge 작성일 수를 계산한다.
+ACT-004 [MUST] 서로 다른 대분야 수를 계산한다.
+ACT-005 [MUST] 진행도를 회원에게 표시한다.
+예:
+작성일 2/3 · 분야 2/3
+ACT-006 [MUST] 남은 날짜를 고려해 주간조건 달성을 물리적으로 불가능하게 만드는 PASS 등의 선택을 제한할 수 있어야 한다.
+5-3. 활동률
+ACT-007 [MUST] 최근 28일 이동 활동률을 계산한다.
+* 70% 이상: 정상
+* 50~69%: 관심
+* 50% 미만: 저활동
+ACT-008 [MUST] 저활동 지속기간을 추적한다.
+ACT-009 [MUST] 저활동 2주 지속 시 Curator Inbox에 검토사안을 생성한다.
+자동 제재하지 않는다.
+5-4. 개선
+ACT-010 [MUST] ACTIVE 유지 선택 시 14일 개선기간을 관리한다.
+ACT-011 [MUST] 첫 개선 실패 후 공식 경고가 이루어지면 다시 14일 최종 개선기간을 관리한다.
+ACT-012 [MUST] 최종 개선 실패 시 회원자격 검토 대상으로 회부할 수 있다.
+________________
+
+
+PART 6. PASS · 휴면 · 활동예외 · 공식 경고
+6-1. PASS
+PAS-001 [MUST] 매주 월요일 00:00 ACTIVE 일반회원에게 PASS 1개를 지급한다.
+PAS-002 [MUST] 이월하지 않는다.
+PAS-003 [MUST] 사용기록을 저장한다.
+PAS-004 [MUST] DORMANT 및 해당 주 큐레이터에게 지급하지 않는다.
+PAS-005 [MUST] 3일·3분야 달성 가능성을 검사한다.
+PAS-006 [MUST] 사용할 수 없는 경우 이유를 표시한다.
+6-2. 휴면
+DRM-001 [MUST] 회원이 휴면을 요청할 수 있다.
+DRM-002 [MUST] 최소 휴면기간 7일을 적용한다.
+DRM-003 [MUST] DORMANT 전환 시 활동의무·PASS·Curator Pool을 정지한다.
+DRM-004 [MUST] DORMANT는 Knowledge Feed 등 정상 지식 활동영역 접근을 제한한다.
+단, 계정·휴면상태 확인·복귀 요청·필요한 공지에는 접근할 수 있어야 한다.
+DRM-005 [MUST] 최소기간 후 복귀요청을 지원한다.
+6-3. 활동예외
+EXC-001 [MUST] 예측하기 어려운 사정에 대한 단기 활동예외 신청을 제공한다.
+EXC-002 [MUST] Curator Inbox로 전달한다.
+EXC-003 [MUST] 시스템이 예외사유의 정당성을 자동판정하지 않는다.
+6-4. 공식 경고
+WRN-001 [MUST] 공식 경고를 회원 운영기록으로 생성·보존할 수 있다.
+최소한:
+* 발생시각
+* 대상 회원
+* 결정주체
+* 근거
+* 유형
+* 현재 효력상태
+를 기록한다.
+WRN-002 [MUST] 활동 관련 공식 경고는 정상활동 복귀 후 3개월간 추가 공식 경고가 없으면 규칙에 따라 효력을 소멸시킬 수 있어야 한다. 역사적 기록 자체와 현재 효력을 구분한다.
+다른 유형의 경고에 이 규칙을 자동 적용하지 않는다.
+________________
+
+
+PART 7. 가입·적응
+7-1. 가입
+JON-001 [MAY] 가입신청 양식은 외부 서비스를 사용할 수 있다.
+JON-002 [MUST] 가입 자격확인 절차를 지원한다.
+정상 운영기 큐레이터는 규칙상 필요한 가입자격·정상 신청·가이드 확인만 검토한다.
+JON-003 [MUST] 확인결과를 기록한다.
+JON-004 [MUST] 승인자를 Member ID와 연결하여 ADAPTING으로 등록한다.
+JON-005 [MUST] 공식적으로 가입이 개방된 HCU Cohort를 식별할 수 있어야 한다.
+JON-006 [MUST] 신규 Cohort 개방·폐쇄는 적법한 Governance 결과에 따라 반영한다.
+7-2. 가입 이해확인
+JON-007 [MUST — 가입절차 전체] 가입절차는 자체 시스템 또는 승인된 외부도구에서 핵심 가이드 이해 확인, 오답 피드백 및 최종 확인 동의를 제공해야 한다.
+JON-008 [MUST — 가입절차 전체] 가입 과정에서 AI 사용원칙을 고지한다.
+외부 가입도구에서 충족하면 자체 시스템에 중복 구현할 필요는 없다.
+7-3. 적응
+JON-009 [MUST] ADAPTING 시작부터 14일을 독립 계산한다.
+통과조건:
+* 14일 중 10일 이상 활동
+* 신규지식 3일·3분야
+* Response 2회 이상
+JON-010 [MUST] 조건 충족 시 ACTIVE로 자동 전환한다.
+JON-011 [MUST] 실패 시 7일 추가 적응 / 가입 철회를 제공한다.
+추가 적응 통과조건:
+* 7일 중 5일 이상 활동
+* 신규지식 2일·2분야
+* Response 1회 이상
+JON-012 [MUST] 추가 적응은 1회만 허용한다.
+JON-013 [MUST] 재실패 또는 철회 시 가입절차를 종료한다.
+JON-014 [MUST] 정상 ACTIVE 전환 시 규칙상 필요한 전체 알림을 생성한다.
+________________
+
+
+PART 7A. Founding Phase
+운영규칙은 ACTIVE 10명 이상 확보 후 Founding Phase를 종료하고 정상 자치체계를 활성화한다.
+FND-001 [MUST] 시스템은 Founding Phase 여부를 관리한다.
+FND-002 [MUST] Founder가 최초 회원등록·자격확인을 수행할 수 있다.
+FND-003 [MUST] 정상 Curator 체계 전 Founder의 임시 운영업무를 지원한다.
+FND-004 [MUST] Founding Adaptation을 별도로 처리할 수 있다.
+FND-005 [MUST] 통과자는 ACTIVE와 별도로 Founding Member 역사적 속성을 가진다.
+FND-006 [MUST] 공식출범 조건을 감지한다.
+FND-007 [MUST] ACTIVE 10명 이상 확보 시 정상 Curator Pool과 최초 추첨을 활성화할 수 있다.
+FND-008 [MUST] 정상 Governance를 활성화한다.
+FND-009 [MUST] Founder의 임시 운영권한을 종료한다.
+별도로 적법하게 보유한 일반회원·System Admin 권한은 제거하지 않는다.
+FND-010 [MUST] Founding Phase 종료를 하나의 명확한 상태전환으로 처리하고, 종료 후 새로운 Founder 임시 운영행위를 시작할 수 없게 한다.
+FND-011 [MUST] 종료 당시 미완료 운영사건을 정상 운영체계에 인계한다.
+________________
+
+
+PART 8. Curator Engine
+8-1. Pool
+CUR-001 [MUST] ACTIVE 대상 Curator Pool을 관리한다.
+CUR-002 [MUST] 현재 Round에서 정상 수행한 회원을 Pool에서 제외한다.
+CUR-003 [MUST] 대상자 전체가 수행하면 Round Complete 후 새 Pool을 만든다.
+8-2. 추첨
+CUR-004 [MUST] 매주 일요일 18:00 차주 큐레이터 2인을 무작위 추첨한다.
+CUR-005 [MUST] ADAPTING·DORMANT 등 비대상자를 제외한다.
+CUR-006 [MUST] 선정 결과를 통보한다.
+8-3. 교체
+CUR-007 [MUST] 공식 사전교체를 지원한다.
+CUR-008 [MUST] 회원이 후임을 직접 지명할 수 없게 한다.
+CUR-009 [MUST] 적격 Pool에서 대체자를 무작위 선정한다.
+CUR-010 [MUST] 교체자에게 규칙상 2주 쿨다운을 적용한다.
+8-4. 수행상태
+시스템은 논리적으로:
+COMPLETE / WITHDRAWN / INCOMPLETE
+를 구분할 수 있어야 한다.
+구체적인 COMPLETE 기계적 판정조건은 별도 운영·기술설계에서 확정한다. 운영규칙은 각 상태의 효과를 규정하고 있다.
+CUR-011 [MUST] 최근 3회 선정 중 2회 이상 INCOMPLETE이면 운영검토 대상으로 표시한다.
+8-5. 이해충돌
+CUR-012 [MUST] 사건별 회피를 기록한다.
+CUR-013 [MUST] 적격 ACTIVE 회원 중 사건 대체 검토자를 무작위 선정할 수 있다.
+CUR-014 [MUST] 선정·회피·대체 이력을 보존한다.
+8-6. 비상교체
+CUR-015 [MUST] 운영규칙상 공동요청에 따른 비상교체를 지원한다.
+System Admin이 임의로 후임을 지명해서는 안 된다.
+________________
+
+
+PART 9. Curator Workspace & Inbox
+CIN-001 [MUST] 현직 큐레이터에게 전용 Workspace를 제공한다.
+최소 Case 유형:
+* 가입 자격확인
+* 활동예외
+* 저활동 검토
+* Quality Review
+* Rule Violation
+* 회원 문의
+* 기타 운영사건
+CIN-002 [MUST] Case의 현재 처리상태를 구분할 수 있어야 한다. 구체 상태명은 기술설계에서 정한다.
+CIN-003 [MUST] 담당자·처리이력·판단근거·임시조치를 기록할 수 있다.
+CIN-004 [MUST] 회원에게 불이익을 주는 최종조치는 규칙상 필요한 2인 합의를 확인한다.
+운영규칙은 공식 경고·최종 비공개·활동예외 거부 등에 두 큐레이터의 합의를 원칙으로 한다.
+CIN-005 [MUST] 미완료 사건을 다음 큐레이터에게 인계한다.
+CIN-006 [MUST] 2인 판단이 필요한 사건에서는 두 큐레이터의 판단을 독립적으로 저장한다.
+CIN-007 [MUST] 판단이 충돌하면 마지막 입력으로 덮어쓰거나 자동 결론을 내리지 않는다.
+CIN-008 [MUST] 필요한 합의가 성립한 뒤에만 해당 최종조치를 집행한다.
+________________
+
+
+PART 10. Quality · 신고 · 콘텐츠 집행
+10-1. Quality
+QLT-001 [MUST] Knowledge에 Quality Flag 기능을 제공한다.
+QLT-002 [MUST] 동일 회원의 동일 Knowledge 중복 Flag를 방지한다.
+QLT-003 [MUST] 운영규칙의 max(3명, ACTIVE 회원 10%), 10% 올림, 작성자 산정 제외 원칙을 적용한다.
+단, 작성자 산정 제외가 임계치 분모에서도 작성자를 제외한다는 의미인지 여부는 상위규범 해석이 확정되기 전 시스템이 임의로 결정하지 않는다.
+QLT-004 [MUST] 임계치 충족 시 Curator Inbox에 Review Case를 생성한다.
+10-2. 신고
+RPT-001 [MUST] Rule Violation Report 한 건만으로 Inbox에 전달한다.
+RPT-002 [MUST] 신고자 Member ID를 내부적으로 저장한다.
+RPT-003 [MUST] 신고자 신원을 피신고자에게 기본 공개하지 않는다.
+10-3. 집행
+최소 다음 결과를 표현할 수 있어야 한다.
+조치 없음 / 복구 / 수정·보완 요청 / 비공개 / 주의·안내 / 공식 경고 / 상위절차 회부
+정확한 내부 상태명은 강제하지 않는다.
+RPT-004 [MUST] 임시 비공개와 최종 비공개를 구분한다.
+RPT-005 [MUST] 집행이력을 보존한다.
+________________
+
+
+PART 11. Weekly
+WKL-001 [MUST] 해당 주 Knowledge를 조회하며 Weekly를 작성할 수 있다.
+WKL-002 [SHOULD] Recommend 등 참고정보를 제공한다.
+WKL-003 [MUST] 후보 임시저장을 지원한다.
+WKL-004 [SHOULD] 두 큐레이터 공동편집을 지원한다.
+WKL-005 [MUST] Draft와 Published 상태를 구분한다.
+WKL-006 [MUST] 발행본에 해당 주 큐레이터 이름을 영구 기록한다.
+WKL-007 [MUST] 과거 Weekly를 Archive한다.
+WKL-008 [MUST] 전주 큐레이터에게 다음 월요일 23:59까지 해당 Weekly에 한정된 편집권한을 유지한다.
+________________
+
+
+PART 12. Monthly · Annual · Knowledge Tree
+12-1. Monthly
+MTH-001 [MUST] 매월 1일 00:00 전월 달력 월 데이터를 마감한다.
+MTH-002 [MUST] Community Monthly를 자동 생성한다.
+MTH-003 [MUST] 개인 Monthly는 본인에게만 제공한다.
+12-2. Annual
+ANL-001 [MUST] 매년 1월 1일 전년도 데이터를 마감한다.
+ANL-002 [MUST] Annual Report용 통계를 집계한다.
+12-3. Knowledge Tree
+TRE-001 [MUST] 연도별 Knowledge Tree를 제공한다.
+개념적으로:
+대분야 → 큰 가지
+ 태그 → 세부 구조
+ Knowledge → 개별 요소
+TRE-002 [MUST] 연말 Tree를 Complete 상태로 동결한다.
+TRE-003 [MUST] 후대의 분류체계 변경으로 과거 Tree를 재계산하여 덮어쓰지 않는다.
+구체 시각화 방식은 기술설계 사항이다.
+________________
+
+
+PART 13. Governance Engine
+13-1. 안건
+GOV-001 [MUST] ACTIVE 회원만 안건을 제안한다.
+GOV-002 [MUST] 발의자 포함 ACTIVE 3명의 동의로 정식 안건을 성립시킨다.
+13-2. 등급
+GOV-003 [MUST] GENERAL / MAJOR를 구분한다.
+GOV-004 [MUST] 자동 중대안건을 일반안건으로 하향할 수 없게 한다.
+GOV-005 [MUST] 애매한 경우 규칙에 따른 상향판정을 지원한다.
+13-3. 수정
+GOV-006 [MUST] 수정이력을 보존한다.
+GOV-007 [MUST] 실질적 수정 시 기존 발의동의를 무효화하고 재동의를 요구할 수 있다.
+GOV-008 [MUST] 실질적 수정 후 등급·최소 토론기간을 다시 계산한다.
+GOV-009 [MUST] 투표 시작 후 최종 안건본문을 잠근다.
+13-4. 투표
+GOV-010 [MUST] 투표 시작 순간 Electoral Roll Snapshot을 생성한다.
+GOV-011 [MUST] Snapshot 이후 회원상태 변경으로 해당 투표의 선거인명부를 재계산하지 않는다.
+GOV-012 [MUST] 선거인 한 명의 최종 선택 하나만 집계한다.
+선택:
+찬성 / 반대 / 기권
+GOV-013 [MUST] 개별 투표 선택은 일반회원·큐레이터에게 공개하지 않는다.
+13-5. 결과
+일반안건:
+* 선거인명부 50% 이상 참여
+* 참여표 과반 찬성
+중대안건:
+* 선거인명부 70% 이상 참여
+* 참여표 2/3 이상 찬성
+기권은 참여에는 포함하지만 찬성표는 아니다.
+GOV-014 [MUST] 종료 시 결과를 규칙에 따라 자동 계산한다.
+결과는 논리적으로:
+APPROVED / REJECTED / NO QUORUM
+을 구분한다.
+13-6. 토론·Archive
+GOV-015 [MUST] 안건별 토론공간 또는 이에 준하는 토론기록 구조를 제공한다.
+GOV-016 [MUST] 제안·동의·토론·수정·최종안·투표·결과·시행일을 장기 보존한다.
+GOV-017 [MUST] 승인안건의 시행일을 기록한다.
+GOV-018 [MUST] 관련 Rule ID와 연결할 수 있다.
+GOV-019 [MUST] 과거 공식 안건을 열람할 수 있다.
+GOV-020 [MUST] 안건 성립·투표개시 등 주요 Event를 대상 회원에게 알린다.
+________________
+
+
+PART 14. 회원자격 심의
+MEM-001 [MUST] 일반 Governance와 분리된 제한적 심의공간을 제공한다.
+MEM-002 [MUST] 필요한 ACTIVE 회원만 민감 심의자료에 접근할 수 있다.
+MEM-003 [MUST] 심의 대상자를 해당 선거인명부에서 제외한다.
+MEM-004 [MUST] 제외 후 선거인명부가 3명 미만이면 최종투표를 Hold한다.
+MEM-005 [MUST] 3명 이상 회복 시 규칙상 필요한 검토기간을 보장한 뒤 재개한다.
+MEM-006 [MUST] 대상자가 심의 도중 자발적으로 탈퇴해도 필요한 심의를 계속할 수 있다.
+MEM-007 [MUST] 일반 Governance Archive에 민감정보를 최소화한다.
+________________
+
+
+PART 15. Notification
+NTF-001 [MUST] 시스템 내부 알림을 지원한다.
+알림대상에는 최소한 다음 Event가 포함될 수 있어야 한다.
+* 가입·적응
+* ACTIVE 전환
+* 활동상태
+* 3일·3분야 위험
+* PASS
+* 휴면·복귀
+* 큐레이터 선정·교체
+* Weekly
+* Monthly
+* Governance
+* 투표
+* 운영사건
+* 정기모임
+* 시스템 장애
+NTF-002 [SHOULD] 읽음/읽지 않음 상태를 제공한다.
+NTF-003 [MUST] 외부 알림 전달 실패가 원본 Event나 공식 상태전환을 Rollback해서는 안 된다.
+NTF-004 [SHOULD] 중요한 외부 알림 실패를 기록하고 재시도할 수 있다.
+________________
+
+
+PART 16. 공식 정기모임
+MTG-001 [MUST] ACTIVE 회원이 공식 정기모임을 제안할 수 있다.
+MTG-002 [MUST] 3~5개 후보 날짜를 등록할 수 있다.
+MTG-003 [MUST] 회원은 가능한 날짜를 복수선택한다.
+MTG-004 [MUST] 날짜별 가능인원을 계산한다.
+MTG-005 [MUST] 제안자가 최종 날짜를 확정한다.
+MTG-006 [MUST] RSVP를 관리한다.
+참석 / 미정 / 불참
+MTG-007 [SHOULD] 종료 후 날짜·장소·참석인원·기록·선택적 사진을 남길 수 있다.
+MTG-008 [MUST] 공식 모임 횟수를 Annual에 반영할 수 있다.
+MTG-009 [MUST] 해당 분기에 공식 정기모임이 예정되어 있지 않으면 제안을 유도하는 알림 또는 표시를 제공한다.
+________________
+
+
+PART 17. Administration
+17-1. Admin
+ADM-001 [MUST] Primary / Secondary Admin을 별도 계정으로 관리한다.
+ADM-002 [MUST] Admin 권한 부여·회수를 지원한다.
+ADM-003 [MUST] 기술권한만으로 투표결과·PASS·회원 제재 등을 임의 변경하는 정상 UI를 제공하지 않는다.
+17-2. Maintenance
+ADM-004 [MUST] Maintenance Mode를 제공한다.
+ADM-005 [SHOULD] 특정 문제기능만 선택적으로 중지할 수 있다.
+ADM-006 [MUST] 비상조치를 Audit한다.
+17-3. Backup
+ADM-007 [MUST] 공식 DB 자동 Backup 체계를 마련한다.
+일일 자동백업을 기본 목표로 한다.
+ADM-008 [MUST] 장기보존 Snapshot을 둘 수 있어야 한다.
+ADM-009 [MUST] Backup Restore 절차를 마련한다.
+ADM-010 [MUST] 실제 복구 가능 여부를 검증하는 절차를 마련한다.
+17-4. Succession & Recovery
+ADM-011 [MUST] Admin 교체 시 핵심 기술정보와 접근권한을 이전할 수 있다.
+ADM-012 [MUST] Secondary Admin의 Emergency Recovery 절차를 마련한다.
+ADM-013 [MUST] 안전한 2FA 복구수단을 마련한다.
+ADM-014 [MUST] 호스팅·DB·Backup·도메인 등 핵심 인프라가 특정 개인에게 영구 종속되지 않도록 이전경로를 마련한다.
+ADM-015 [MUST] Emergency Recovery 사용을 Audit한다.
+ADM-016 [MUST] 교체 후 전임 Admin의 불필요한 권한을 회수한다.
+17-5. Restore 사고
+ADM-017 [MUST] Restore 전에 복구시점과 예상 데이터 손실범위를 확인할 수 있어야 한다.
+ADM-018 [MUST] Restore로 공식 기록 손실·불일치가 발생하면 시스템 장애로 취급하고 필요한 기록복원·기간보전·운영판단을 지원한다.
+ADM-019 [SHOULD] 기술설계에서 RPO와 RTO를 고려한다.
+________________
+
+
+PART 18. Audit Log
+AUD-001 [MUST] 민감 작업에 최소 다음을 기록한다.
+Time / Actor / Action / Target / Reason
+대상:
+* 회원상태 수동변경
+* 활동기록 수정
+* 데이터 삭제·복원
+* Admin 권한 변경
+* 시스템 설정
+* Backup Restore
+* 운영사건 처리
+* 임시·최종 비공개
+* 장애기간 보정
+* Emergency Recovery
+AUD-002 [MUST] 일반적인 Admin 권한만으로 Audit Log를 임의 삭제할 수 없는 구조를 목표로 한다.
+AUD-003 [MUST] Audit Log 접근 자체에도 최소권한을 적용한다.
+________________
+
+
+PART 19. Archive · Telegram
+ARC-001 [MUST] 자체 DB를 원본으로 유지한다.
+ARC-002 [SHOULD] 공식 Knowledge를 Telegram에 자동 Mirror할 수 있다.
+ARC-003 [MUST] Telegram 실패로 원본 Knowledge 등록을 Rollback하지 않는다.
+ARC-004 [SHOULD] 실패한 Mirror를 기록·재시도할 수 있다.
+ARC-005 [MUST] DB와 Telegram이 충돌하면 DB를 공식기록으로 본다.
+________________
+
+
+PART 20. Capacity · Continuity
+CAP-001 [MUST] ACTIVE 회원 수가 처음 50명에 도달하면 Capacity Review를 발동한다.
+검토에 필요한 다음 정보를 제공할 수 있어야 한다.
+* 회원 수
+* Knowledge·Response량
+* Curator 업무량
+* 시스템 사용량
+* 저장용량
+* 비용
+CON-001 [MUST] ACTIVE < 3이면 Community Continuity Alert를 발생시킨다.
+CON-002 [MUST] 최소인원을 충족하지 못하는 Governance 절차를 규칙에 따라 Hold한다.
+CON-003 [MUST] 2인 큐레이터 구성이 불가능하면 신규 추첨을 Hold한다.
+CON-004 [MUST] 이 상황에서 Founder/System Admin에게 운영권한을 자동 부여하지 않는다.
+CON-005 [MUST] 정상 최소인원 회복 시 보류절차를 규칙에 따라 재개할 수 있다.
+CON-006 [SHOULD] DORMANT 회원에게 자발적 ACTIVE 복귀 가능성을 안내할 수 있다.
+CON-007 [MUST] ACTIVE 3명 미만 발생 시 진행 중 절차의 처리는 해당 절차의 선거인명부 고정규칙과 Community Continuity 규칙을 함께 적용한다.
+상위규범상 처리방법이 명확하지 않은 경우 시스템이 임의로 계속·종료하지 않고 운영판단을 요구한다.
+________________
+
+
+PART 21. 화면 구조
+구체적인 디자인은 강제하지 않는다.
+기능적으로 최소 다음 화면 또는 동등한 접근구조가 필요하다.
+UI-001 Home
+* 오늘의 활동
+* 3일·3분야
+* PASS
+* 알림
+* 주요 Knowledge
+UI-002 Knowledge Feed
+* 목록
+* 검색
+* 분야·태그·시간 필터
+* 민감 콘텐츠 개인설정 반영
+UI-003 Knowledge Detail
+* 본문
+* 작성자
+* 분류·태그·출처
+* 민감 콘텐츠 표시/Warning
+* Response
+* Recommend
+* Save
+* Quality Flag
+* 신고
+UI-004 New Knowledge
+UI-005 Response 등록
+UI-006 My Activity
+UI-007 Saved
+UI-008 Weekly Archive
+UI-009 Reports
+UI-010 Knowledge Tree
+UI-011 Governance
+UI-012 Meetings
+UI-013 Profile / Settings
+* 계정
+* 민감 콘텐츠 표시 설정
+UI-014 Curator Workspace
+UI-015 Administration
+________________
+
+
+PART 22. 시간·자동작업·동시성
+22-1. 공식 등록시각
+TIM-001 [MUST] 공식 등록시각은 유효한 등록 요청을 서버가 정상 접수한 시각을 기준으로 한다.
+사용자 기기의 로컬 시각은 공식판정에 사용하지 않는다.
+TIM-002 [MUST] 공식 등록시각은 회원 또는 일반적인 Admin 기능으로 사후 임의변경할 수 없다.
+TIM-003 [MUST] 특정 시점 회원상태를 기준으로 실행되는 자동작업은 공식 실행시점에 시스템에 확정된 상태를 사용한다.
+추첨 완료 후 상태가 바뀌었다고 과거 추첨을 소급 재계산하지 않는다.
+22-2. 주요 자동작업
+시점/조건
+	작업
+	매일
+	일별 활동 계산
+	일요일 18:00
+	차주 큐레이터 추첨
+	일요일 23:59
+	주간 일반활동 마감
+	월요일 00:00
+	새 공식 주간·PASS 갱신
+	월요일 23:59
+	전주 Weekly 마감
+	매월 1일 00:00
+	Monthly
+	매년 1월 1일
+	Annual·Tree Complete
+	저활동 2주
+	운영검토 생성
+	Quality 임계치
+	Quality Review
+	Rule Report
+	즉시 Inbox 전달
+	ACTIVE 최초 50
+	Capacity Review
+	ACTIVE < 3
+	Continuity Alert
+	AUT-001 [MUST] 자동작업은 재실행되어도 같은 사건을 중복 발생시키지 않도록 설계한다.
+________________
+
+
+PART 23. 데이터 요구사항
+실제 DB 스키마나 테이블명은 강제하지 않는다.
+최소 다음 논리적 데이터 개념을 표현할 수 있어야 한다.
+Member
+ Member Status History
+ Knowledge
+ Tag
+ Sensitive Content Type
+ Member Sensitive Preference
+ Response
+ Recommend
+ Save
+ Daily Activity
+ PASS
+ Dormancy
+ Activity Exception
+ Official Warning
+ Improvement Period
+ Curator Round
+ Curator Assignment
+ Operational Case
+ Quality Flag
+ Rule Report
+ Weekly
+ Monthly
+ Annual
+ Governance Proposal
+ Proposal Revision
+ Proposal Support
+ Governance Discussion
+ Electoral Roll Snapshot
+ Vote
+ Rule Link
+ Membership Review
+ Meeting
+ Notification
+ Audit Log
+ System Incident
+ Founding Phase
+ Founding Member
+ Backup Record
+ Admin Succession Record
+DAT-001 [MUST] 역사적 상태가 필요한 정보는 현재값만 덮어써 과거를 복구할 수 없게 해서는 안 된다.
+DAT-002 [MUST] 중요한 데이터 연결에는 변경 가능한 이름보다 영구 식별자를 사용한다.
+DAT-003 [MUST] 공식 발생시각과 수정시각을 구분할 수 있다.
+DAT-004 [MUST] 다른 공식기록과 연결된 데이터 삭제는 참조무결성과 역사적 기록을 훼손하지 않아야 한다.
+DAT-005 [MUST] 일반 사용자 비노출과 데이터 영구삭제를 구분할 수 있어야 한다.
+________________
+
+
+PART 24. 장애·예외·복구
+ERR-001 [MUST] 장애 시작·종료·영향기능을 기록할 수 있다.
+ERR-002 [MUST] 확인된 자체 시스템 장애시간을 회원에게 불리하게 활동·적응·토론·투표 등의 기간으로 계산하지 않는다.
+ERR-003 [MUST] 복구 후 필요한 기간연장·기록보정을 수행할 수 있다.
+ERR-004 [MUST] 보정내역을 Audit한다.
+ERR-005 [SHOULD] 오류 발생 시 사용자가 다음을 알 수 있도록 한다.
+* 무엇이 실패했는가
+* 데이터가 저장되었는가
+* 재시도가 필요한가
+특히 투표·Knowledge 등록 등 중복제출 위험기능에서 중요하다.
+________________
+
+
+PART 25. 보안·개인정보
+SEC-001 [MUST] 최소권한 원칙을 적용한다.
+SEC-002 [MUST] Admin 2FA를 적용한다.
+SEC-003 [MUST] 신고자 신원을 기본적으로 피신고자에게 공개하지 않는다.
+SEC-004 [MUST] 개별 투표내용을 일반회원·큐레이터에게 공개하지 않는다.
+SEC-005 [MUST] 회원자격 심의 민감자료의 접근을 제한한다.
+SEC-006 [MUST] 가입신청 비공개정보를 일반회원에게 노출하지 않는다.
+SEC-007 [MUST] 비밀번호 등 인증정보를 평문 저장하지 않는다.
+SEC-008 [MUST] System Admin도 업무상 필요 없는 비공개 데이터를 자유롭게 열람할 수 있는 구조를 지양한다.
+SEC-009 [MUST] Backup에도 원본 데이터에 준하는 접근통제를 적용한다.
+________________
+
+
+PART 26. 미확정 기술사항
+다음은 운영정책이 아니라 실제 개발 착수 전 System Admin과 Founder Team이 정할 기술설계 사항이다.
+* TEC-001 기술스택
+* TEC-002 인증방식
+* TEC-003 DB·호스팅
+* TEC-004 도메인
+* TEC-005 Telegram Bot/API
+* TEC-006 카카오톡과 시스템의 연결 수준
+* TEC-007 Response 등록 UX
+* TEC-008 Knowledge Tree 시각화
+* TEC-009 웹 외 알림채널
+* TEC-010 이미지·첨부파일 저장
+* TEC-011 Backup 보존주기·위치
+* TEC-012 장애 UX
+* TEC-013 비용·무료구간
+* TEC-014 UI Design System
+* TEC-015 민감 콘텐츠 초기 유형목록
+* TEC-016 Curator COMPLETE의 구체적인 기계적 판정조건
+* TEC-017 Quality Flag의 ‘작성자 산정 제외’ 세부 계산방식
+기술설계 결정이 운영규칙의 실질적 내용을 변경한다면 단순 기술결정으로 처리할 수 없다.
+________________
+
+
+PART 27. Requirement Traceability · 개발검수
+27-1. 추적표
+영역
+	ID
+	주요 운영규칙
+	System
+	SYS
+	PART 4, 16, 17, 20
+	Identity
+	IDN
+	PART 7, 9, 16
+	Knowledge
+	KNW
+	PART 1~3, 11~13, 20
+	Search
+	SRC
+	PART 3, 20
+	Sensitive Content
+	SEN
+	PART 12, 20
+	Response
+	RSP
+	PART 2, 20
+	Recommend
+	REC
+	PART 2, 20
+	Save
+	SAV
+	PART 2, 20
+	Activity
+	ACT
+	PART 1, 6, 20
+	PASS
+	PAS
+	PART 6, 20
+	Dormancy
+	DRM
+	PART 6, 20
+	Exception
+	EXC
+	PART 6
+	Warning
+	WRN
+	PART 6, 7, 13
+	Join/Adaptation
+	JON
+	PART 9, 20
+	Founding Phase
+	FND
+	PART 10
+	Curator
+	CUR
+	PART 5, 20
+	Curator Inbox
+	CIN
+	PART 5, 13, 20
+	Quality
+	QLT
+	PART 11, 20
+	Report
+	RPT
+	PART 13, 20
+	Weekly
+	WKL
+	PART 8, 20
+	Monthly
+	MTH
+	PART 8, 20
+	Annual
+	ANL
+	PART 8, 20
+	Knowledge Tree
+	TRE
+	PART 8, 20
+	Governance
+	GOV
+	PART 14, 20
+	Membership Review
+	MEM
+	PART 14
+	Meeting
+	MTG
+	PART 15, 20
+	Notification
+	NTF
+	PART 20
+	Administration
+	ADM
+	PART 16, 20
+	Audit
+	AUD
+	PART 16, 20
+	Archive
+	ARC
+	PART 17, 20
+	Capacity
+	CAP
+	PART 9, 18
+	Continuity
+	CON
+	PART 18
+	Time
+	TIM
+	PART 0, 20
+	Automation
+	AUT
+	PART 20
+	Data
+	DAT
+	PART 17, 20
+	Incident
+	ERR
+	PART 16
+	Security
+	SEC
+	PART 12, 14, 16, 17
+	UI
+	UI
+	PART 20
+	27-2. 개발상태
+각 Requirement는 최소 다음 상태로 관리하는 것을 권장한다.
+NOT STARTED → IN DEVELOPMENT → TESTING → COMPLETE
+필요하면 BLOCKED를 추가한다.
+27-3. 테스트
+TST-001 [MUST] MUST Requirement는 정식 출범 전 정상경로와 주요 예외경로를 테스트한다.
+특히 우선순위가 높은 영역:
+* Activity
+* PASS
+* Adaptation
+* Curator Engine
+* Governance
+* Membership Review
+* RBAC
+* Audit
+* 장애기간 보전
+* Founding Phase 종료
+* Backup Restore
+27-4. 규칙개정 대응
+운영규칙이 변경되면:
+변경 Rule 확인 → 영향 Requirement 검색 → 명세 수정 → 기능 수정 → 테스트 → 배포
+순으로 관리한다.
+27-5. 최종 개발원칙
+구현 편의를 이유로 운영규칙의 의미를 바꾸지 않는다.
+반대로 운영규칙의 MUST 요구사항이 현실적으로 안전하게 구현하기 어렵다면 임의로 흉내 내거나 생략하지 않는다.
+기술적 한계 확인 → Founder Team/공동체 공유 → 대안 검토 → 필요한 경우 규칙 변경 → 구현
+순으로 처리한다.
