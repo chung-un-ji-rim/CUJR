@@ -46,7 +46,7 @@ Google OAuth 설정의 "승인된 리디렉션 URI"에는 `http://localhost:5000
 
 ```bash
 cd backend
-pip install flask flask-cors authlib python-dotenv requests
+pip install -r requirements.txt
 python onetime.py    # 처음 한 번만: 관리자 이메일을 가입 허용 명단에 등록
 python app.py        # http://localhost:5000
 ```

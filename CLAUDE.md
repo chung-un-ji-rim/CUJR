@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 # Backend (Flask, http://localhost:5000) — run from inside backend/, imports are flat (`from database import ...`)
 cd backend
-pip install flask flask-cors authlib python-dotenv requests   # no requirements.txt exists
+pip install -r requirements.txt
 python app.py                # debug mode, auto-reloads on change
 python onetime.py            # one-off: seeds the admin email into the address_list allowlist
 
