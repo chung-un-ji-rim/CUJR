@@ -1,3 +1,4 @@
 backend/.env
 
 PROJECT_STATUS.md
+backend/sessions.db
