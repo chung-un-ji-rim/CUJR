@@ -2,3 +2,4 @@ backend/.env
 
 PROJECT_STATUS.md
 backend/sessions.db
+__pycache__/
