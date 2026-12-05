@@ -7,6 +7,8 @@ import WanjangView from '../views/WanjangView.vue'
 import PostView from '../views/PostView.vue'
 import PostWriteView from '../views/PostWriteView.vue'
 import CuratorView from '../views/CuratorView.vue'
+import MyView from '../views/MyView.vue'
+import ProfileView from '../views/ProfileView.vue'
 
 const routes = [
   {
@@ -48,6 +50,16 @@ const routes = [
     path: '/curator',
     name: 'curator',
     component: CuratorView,
+  },
+  {
+    path: '/my',
+    name: 'my',
+    component: MyView,
+  },
+  {
+    path: '/profile/:profileSlug',
+    name: 'profile',
+    component: ProfileView,
   },
 ]
 

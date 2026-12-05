@@ -1,7 +1,19 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ArrowLeft } from 'lucide-vue-next'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
+import {
+  ArrowLeft,
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  Link,
+  Image,
+  Eye,
+  Trash2,
+} from 'lucide-vue-next'
 
 const router = useRouter()
 const route = useRoute()
@@ -30,12 +42,35 @@ const topic = ref('')
 const sourceInfo = ref('')
 const tags = ref([])
 const tagInput = ref('')
+const previewMode = ref(false)
+const imagePanelOpen = ref(false)
+const uploadedImages = ref([])
+const imageFile = ref(null)
+const imageUniqueName = ref('')
+const imageUploading = ref(false)
+const imageFileInput = ref(null)
+const contentInput = ref(null)
 const loading = ref(false)
 const errorMessage = ref('')
+const imageUploadError = ref('')
+const deletingImageName = ref('')
+const draftKey = ref(route.params.id ? `edit-${route.params.id}` : `draft-${crypto.randomUUID()}`)
+const isAdmin = ref(false)
+const isNotice = ref(false)
 
 const isEdit = computed(() => Boolean(route.params.id))
 
 async function loadPost() {
+  try {
+    const meResponse = await fetch(`${API_URL}/api/me`, { credentials: 'include' })
+    if (meResponse.ok) {
+      const me = await meResponse.json()
+      isAdmin.value = Boolean(me.is_admin)
+    }
+  } catch {
+    isAdmin.value = false
+  }
+
   if (!isEdit.value) return
 
   loading.value = true
@@ -56,6 +91,7 @@ async function loadPost() {
     topic.value = data.post.topic
     sourceInfo.value = data.post.source_info || ''
     tags.value = data.post.tags || []
+    isNotice.value = Boolean(data.post.is_notice)
   } catch (error) {
     errorMessage.value = error.message
   } finally {
@@ -98,6 +134,8 @@ async function submitPost() {
         topic: topic.value,
         source_info: sourceInfo.value,
         tags: tags.value,
+        is_notice: isNotice.value,
+        draft_key: draftKey.value,
       }),
     })
 
@@ -136,6 +174,136 @@ function removeTag(tag) {
   tags.value = tags.value.filter((item) => item !== tag)
 }
 
+const renderedContent = computed(() => {
+  if (!content.value) return ''
+
+  marked.setOptions({ breaks: true, gfm: true })
+  const resolvedContent = content.value.replace(
+    /!\[([^\]]*)\]\(([A-Za-z0-9_-]+)\)/g,
+    (_match, description, uniqueName) => `![${description}](${API_URL}/api/post-images/${uniqueName})`
+  )
+  return DOMPurify.sanitize(marked.parse(resolvedContent), {
+    ADD_TAGS: ['u'],
+  })
+})
+
+function wrapSelection(before, after = before, placeholder = '텍스트') {
+  const textarea = contentInput.value
+  if (!textarea) return
+
+  const start = textarea.selectionStart
+  const end = textarea.selectionEnd
+  const selected = content.value.slice(start, end) || placeholder
+  const replacement = `${before}${selected}${after}`
+
+  content.value = content.value.slice(0, start) + replacement + content.value.slice(end)
+
+  requestAnimationFrame(() => {
+    textarea.focus()
+    textarea.setSelectionRange(start + before.length, start + before.length + selected.length)
+  })
+}
+
+function toggleImagePanel() {
+  imagePanelOpen.value = !imagePanelOpen.value
+  if (imagePanelOpen.value) {
+    loadUploadedImages()
+  }
+}
+
+async function loadUploadedImages() {
+  try {
+    const query = isEdit.value
+      ? `post_id=${encodeURIComponent(route.params.id)}`
+      : `draft_key=${encodeURIComponent(draftKey.value)}`
+    const response = await fetch(`${API_URL}/api/post-images?${query}`, { credentials: 'include' })
+    const data = await response.json()
+    if (response.ok) uploadedImages.value = data.images || []
+  } catch {
+    uploadedImages.value = []
+  }
+}
+
+function handleImageFile(event) {
+  imageFile.value = event.target.files?.[0] || null
+}
+
+async function uploadPostImage() {
+  imageUploadError.value = ''
+
+  if (!imageFile.value) {
+    imageUploadError.value = '업로드할 이미지를 선택해주세요.'
+    return
+  }
+
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(imageUniqueName.value.trim())) {
+    imageUploadError.value = '고유 이름은 영문, 숫자, -, _만 사용하고 80자 이하로 입력해주세요.'
+    return
+  }
+
+  imageUploading.value = true
+
+  try {
+    const formData = new FormData()
+    formData.append('image', imageFile.value)
+    formData.append('unique_name', imageUniqueName.value.trim())
+    formData.append('draft_key', draftKey.value)
+    if (isEdit.value) formData.append('post_id', String(route.params.id))
+
+    const response = await fetch(`${API_URL}/api/post-images`, {
+      method: 'POST', credentials: 'include', body: formData,
+    })
+    const data = await response.json()
+
+    if (!response.ok) throw new Error(data.error || '이미지 업로드에 실패했습니다.')
+
+    imageUniqueName.value = ''
+    imageFile.value = null
+    if (imageFileInput.value) imageFileInput.value.value = ''
+    await loadUploadedImages()
+  } catch (error) {
+    imageUploadError.value = error.message
+  } finally {
+    imageUploading.value = false
+  }
+}
+
+function insertUploadedImage(uniqueName) {
+  const textarea = contentInput.value
+  if (!textarea) {
+    content.value += `\n![이미지 설명](${uniqueName})\n`
+    return
+  }
+
+  const start = textarea.selectionStart
+  const end = textarea.selectionEnd
+  const replacement = `\n![이미지 설명](${uniqueName})\n`
+  content.value = content.value.slice(0, start) + replacement + content.value.slice(end)
+
+  requestAnimationFrame(() => {
+    textarea.focus()
+    textarea.setSelectionRange(start + replacement.length, start + replacement.length)
+  })
+}
+
+async function deleteUploadedImage(uniqueName) {
+  if (!confirm('업로드한 이미지를 삭제할까요?')) return
+
+  deletingImageName.value = uniqueName
+  try {
+    const response = await fetch(`${API_URL}/api/post-images/${encodeURIComponent(uniqueName)}`, {
+      method: 'DELETE', credentials: 'include',
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '이미지 삭제에 실패했습니다.')
+    await loadUploadedImages()
+  } catch (error) {
+    imageUploadError.value = error.message
+  } finally {
+    deletingImageName.value = ''
+  }
+}
+
 onMounted(loadPost)
 </script>
 
@@ -161,12 +329,124 @@ onMounted(loadPost)
       <input id="title" v-model="title" maxlength="100" placeholder="제목을 입력해주세요" />
 
       <label for="content">내용</label>
+
+      <div class="markdown-toolbar">
+        <button type="button" title="굵게" aria-label="굵게" @click="wrapSelection('**', '**', '굵은 텍스트')">
+          <Bold :size="17" />
+        </button>
+        <button type="button" title="이탤릭" aria-label="이탤릭" @click="wrapSelection('*', '*', '이탤릭 텍스트')">
+          <Italic :size="17" />
+        </button>
+        <button type="button" title="밑줄" aria-label="밑줄" @click="wrapSelection('<u>', '</u>', '밑줄 텍스트')">
+          <Underline :size="17" />
+        </button>
+        <button type="button" title="취소선" aria-label="취소선" @click="wrapSelection('~~', '~~', '취소선 텍스트')">
+          <Strikethrough :size="17" />
+        </button>
+        <button type="button" title="링크" aria-label="링크" @click="insertLink">
+          <Link :size="17" />
+        </button>
+        <button
+          type="button"
+          :class="['image-panel-button', { active: imagePanelOpen }]"
+          :title="imagePanelOpen ? '이미지 추가 숨기기' : '이미지 추가'"
+          :aria-label="imagePanelOpen ? '이미지 추가 숨기기' : '이미지 추가'"
+          @click="toggleImagePanel"
+        >
+          <Image :size="17" />
+          {{ imagePanelOpen ? '숨기기' : '이미지 추가' }}
+        </button>
+        <button
+          type="button"
+          class="preview-button"
+          :class="{ active: previewMode }"
+          @click="previewMode = !previewMode"
+        >
+          <Eye :size="17" />
+          {{ previewMode ? '편집' : '미리보기' }}
+        </button>
+      </div>
+
+      <section v-if="imagePanelOpen" class="image-upload-panel">
+        <div class="image-upload-fields">
+          <label class="image-file-field">
+            <span class="file-button"><Image :size="16" /> 이미지 파일 선택</span>
+            <span class="file-name">{{ imageFile ? imageFile.name : '선택된 파일 없음' }}</span>
+            <input
+              ref="imageFileInput"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              @change="handleImageFile"
+            />
+          </label>
+
+          <input
+            v-model="imageUniqueName"
+            maxlength="80"
+            placeholder="이미지 고유 이름 (예: diagram-1)"
+          />
+
+          <div class="image-upload-action">
+            <button
+              type="button"
+              class="image-upload-button"
+              :disabled="imageUploading"
+              @click="uploadPostImage"
+            >
+              {{ imageUploading ? '업로드 중...' : '업로드' }}
+            </button>
+            <p v-if="imageUploadError" class="image-upload-error">
+              {{ imageUploadError }}
+            </p>
+          </div>
+        </div>
+
+        <div v-if="uploadedImages.length" class="uploaded-image-table">
+          <div class="uploaded-image-header">
+            <span>이미지</span>
+            <span>고유 이름</span>
+            <span>삭제</span>
+          </div>
+
+          <div
+            v-for="image in uploadedImages"
+            :key="image.unique_name"
+            class="uploaded-image-row"
+            role="button"
+            tabindex="0"
+            title="클릭하면 본문에 이미지가 삽입됩니다"
+            @click="insertUploadedImage(image.unique_name)"
+            @keydown.enter="insertUploadedImage(image.unique_name)"
+            @keydown.space.prevent="insertUploadedImage(image.unique_name)"
+          >
+            <img :src="`${API_URL}/api/post-images/${image.unique_name}`" alt="" />
+            <strong>{{ image.unique_name }}</strong>
+            <button
+              type="button"
+              class="delete-image-button"
+              :disabled="deletingImageName === image.unique_name"
+              @click.stop="deleteUploadedImage(image.unique_name)"
+            >
+              <Trash2 :size="15" />
+              {{ deletingImageName === image.unique_name ? '삭제 중' : '삭제' }}
+            </button>
+          </div>
+        </div>
+      </section>
+
       <textarea
+        v-if="!previewMode"
         id="content"
+        ref="contentInput"
         v-model="content"
         maxlength="20000"
-        placeholder="내용을 입력해주세요."
+        placeholder="내용을 Markdown 문법으로 입력해주세요."
       ></textarea>
+
+      <div v-else class="markdown-preview">
+        <div v-if="content" class="rendered-markdown" v-html="renderedContent"></div>
+        <p v-else class="preview-empty">아직 작성한 내용이 없습니다.</p>
+      </div>
 
       <label for="source-info">출처 정보</label>
       <textarea
@@ -177,9 +457,7 @@ onMounted(loadPost)
         class="source-input"
       ></textarea>
 
-      <label for="tag-input"
-        >자유 태그 <span class="tag-count">{{ tags.length }}/10</span></label
-      >
+      <label for="tag-input">자유 태그 <span class="tag-count">{{ tags.length }}/10</span></label>
       <div class="tag-input-row">
         <input
           id="tag-input"
@@ -202,13 +480,18 @@ onMounted(loadPost)
         </button>
       </div>
 
-      <p v-if="errorMessage" class="error">
-        {{ errorMessage }}
-      </p>
+      <label v-if="isAdmin" class="notice-checkbox">
+        <input v-model="isNotice" type="checkbox" />
+        <span>이 글을 공지로 등록</span>
+      </label>
 
       <button class="submit-button" :disabled="loading" @click="submitPost">
         {{ loading ? '저장 중...' : isEdit ? '수정 완료' : '게시글 작성' }}
       </button>
+
+      <p v-if="errorMessage" class="error">
+        {{ errorMessage }}
+      </p>
     </section>
   </main>
 </template>
@@ -364,13 +647,343 @@ onMounted(loadPost)
   font-size: 13px;
 }
 
-@media (max-width: 480px) {
-  .form {
-    padding: 18px;
+.editor-container {
+  position: relative;
+}
+
+.toolbar {
+  position: absolute;
+  top: -8px;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.preview {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #dce3ec;
+  border-radius: 10px;
+  background: #f9f9f9;
+}
+
+.markdown-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px;
+  border: 1px solid #dce3ec;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: #f8fafc;
+}
+
+.markdown-toolbar + textarea,
+.markdown-toolbar + .markdown-preview {
+  border-radius: 0 0 10px 10px;
+}
+
+.markdown-toolbar button {
+  height: 34px;
+  min-width: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: white;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.markdown-toolbar button:hover,
+.markdown-toolbar button.active {
+  background: #e8efff;
+  color: #2563eb;
+}
+
+.markdown-toolbar .image-panel-button {
+  width: 98px;
+  flex: 0 0 98px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.markdown-toolbar .preview-button {
+  margin-left: auto;
+}
+
+.markdown-preview {
+  min-height: 300px;
+  border: 1px solid #dce3ec;
+  padding: 14px;
+  background: white;
+  line-height: 1.7;
+}
+
+.preview-empty {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.rendered-markdown {
+  overflow-wrap: anywhere;
+}
+
+.rendered-markdown img {
+  display: block;
+  width: auto;
+  max-width: min(100%, 720px);
+  height: auto;
+  margin: 12px auto;
+  border-radius: 10px;
+}
+
+.rendered-markdown a {
+  color: #2563eb;
+}
+
+.image-upload-panel {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.image-file-field {
+  height: 40px;
+  min-width: 0;
+  border: 1px solid #dce3ec;
+  border-radius: 8px;
+  background: white;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  overflow: hidden;
+}
+
+.image-file-field input {
+  display: none;
+}
+
+.file-button {
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #2563eb;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.file-name {
+  min-width: 0;
+  color: #64748b;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-upload-fields > input {
+  width: 100%;
+  border: 1px solid #dce3ec;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: white;
+  font: inherit;
+  font-size: 13px;
+  color: #172033;
+  outline: none;
+}
+
+.image-upload-fields > input:focus {
+  border-color: #3b82f6;
+}
+
+.image-upload-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(120px, 1fr) 120px;
+  align-items: start;
+  gap: 8px;
+}
+
+.image-upload-action {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.image-upload-button {
+  width: 120px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: #2563eb;
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.image-upload-button:hover {
+  background: #1d4ed8;
+}
+
+.image-upload-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.image-upload-error {
+  margin: 0;
+  max-width: 220px;
+  color: #dc2626;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.uploaded-image-table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+}
+
+.uploaded-image-header {
+  display: grid;
+  grid-template-columns: 96px minmax(120px, 1fr) 92px;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  font-size: 12px;
+  background: #f1f5f9;
+  font-weight: 700;
+  color: #172033;
+  text-align: left;
+  padding: 10px;
+  border-radius: 8px 8px 0 0;
+}
+
+.uploaded-image-header span:nth-child(n+3) {
+  text-align: center;
+}
+
+.uploaded-image-row {
+  display: grid;
+  grid-template-columns: 96px minmax(120px, 1fr) 92px;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 10px;
+  border-bottom: 1px solid #e8edf3;
+  align-items: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.uploaded-image-row:hover {
+  background: #f8fafc;
+}
+
+.uploaded-image-row:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: -2px;
+}
+
+.uploaded-image-row strong,
+.uploaded-image-row img,
+.uploaded-image-row button {
+  align-self: center;
+}
+
+.delete-image-button {
+  width: 92px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff1f2;
+  color: #be123c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.delete-image-button:hover {
+  background: #ffe4e6;
+}
+
+.delete-image-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.notice-checkbox {
+  height: 44px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  color: #2563eb;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.notice-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: #2563eb;
+}
+
+@media (max-width: 600px) {
+  .image-upload-fields {
+    grid-template-columns: 1fr;
   }
 
-  .form textarea {
-    min-height: 260px;
+  .image-upload-action,
+  .image-upload-button,
+  .image-upload-error {
+    width: 100%;
+  }
+
+  .image-upload-button {
+    height: 42px;
+  }
+
+  .uploaded-image-header {
+    display: none;
+  }
+
+  .uploaded-image-row {
+    grid-template-columns: 72px minmax(0, 1fr) 92px;
+    gap: 8px;
+  }
+
+  .uploaded-image-row img {
+    width: 72px;
+    height: 72px;
+  }
+
+  .rendered-markdown img {
+    width: 100%;
+    max-width: 100%;
   }
 }
 </style>

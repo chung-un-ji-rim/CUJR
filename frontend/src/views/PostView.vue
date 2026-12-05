@@ -11,6 +11,8 @@ import {
   AlertTriangle,
   ThumbsUp,
 } from 'lucide-vue-next'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 
 const router = useRouter()
 const route = useRoute()
@@ -39,6 +41,20 @@ const editingCommentId = ref(null)
 const editContent = ref('')
 
 const postId = computed(() => route.params.id)
+
+const renderedPostContent = computed(() => {
+  if (!post.value?.content) return ''
+
+  marked.setOptions({ breaks: true, gfm: true })
+  const resolvedContent = post.value.content.replace(
+    /!\[([^\]]*)\]\(([A-Za-z0-9_-]+)\)/g,
+    (_match, description, uniqueName) =>
+      `![${description}](${API_URL}/api/post-images/${uniqueName})`,
+  )
+  return DOMPurify.sanitize(marked.parse(resolvedContent), {
+    ADD_TAGS: ['u'],
+  })
+})
 
 const topComments = computed(() => comments.value.filter((comment) => comment.parent_id === null))
 
@@ -374,6 +390,16 @@ function startEditAppendage(appendage) {
   editAppendageContent.value = appendage.content
 }
 
+function openAuthorProfile(authorHash, authorEmail) {
+  if (!authorHash) return
+  if (authorHash === currentUserHash.value) {
+    router.push('/my')
+  } else {
+    const slug = authorEmail?.split('@')[0]
+    if (slug) router.push(`/profile/${encodeURIComponent(slug)}`)
+  }
+}
+
 onMounted(loadData)
 </script>
 
@@ -399,19 +425,26 @@ onMounted(loadData)
         <h1>{{ post.title }}</h1>
 
         <div class="author-row">
-          <img v-if="post.author_image" :src="post.author_image" alt="" />
-          <div v-else class="avatar-placeholder">
-            <UserRound :size="18" />
-          </div>
+          <button
+            type="button"
+            class="profile-link"
+            @click="openAuthorProfile(post.author_hash, post.author_email)"
+          >
+            <img v-if="post.author_image" :src="post.author_image" alt="" />
+            <div v-else class="avatar-placeholder">
+              <UserRound :size="18" />
+            </div>
 
-          <div class="author-info">
-            <strong>{{ post.author_name || '이름 없음' }}</strong>
-            <span>{{ formatDate(post.created_at) }}</span>
-          </div>
+            <div class="author-info">
+              <strong>{{ post.author_name || '이름 없음' }}</strong>
+              <span>{{ formatDate(post.created_at) }}</span>
+            </div>
+          </button>
         </div>
 
         <div :class="['post-body', { blurred: post.report_blocked }]">
-          {{ post.report_blocked ? '신고 처리로 내용이 차단되었습니다.' : post.content }}
+          <template v-if="post.report_blocked">신고 처리로 내용이 차단되었습니다.</template>
+          <div v-else class="rendered-markdown" v-html="renderedPostContent"></div>
         </div>
 
         <div v-if="post.source_info" :class="['source-section', { blurred: post.report_blocked }]">
@@ -504,12 +537,15 @@ onMounted(loadData)
 
         <div v-for="comment in topComments" :key="comment.id" class="comment">
           <div class="comment-author">
-            <img v-if="comment.author_image" :src="comment.author_image" alt="" />
-            <div v-else class="mini-placeholder">
-              <UserRound :size="14" />
-            </div>
-
-            <strong>{{ comment.author_name || '이름 없음' }}</strong>
+            <button
+              type="button"
+              class="comment-profile-link"
+              @click="openAuthorProfile(comment.author_hash, comment.author_email)"
+            >
+              <img v-if="comment.author_image" :src="comment.author_image" alt="" />
+              <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
+              <strong>{{ comment.author_name || '이름 없음' }}</strong>
+            </button>
             <span>{{ formatDate(comment.created_at) }}</span>
           </div>
 
@@ -551,12 +587,15 @@ onMounted(loadData)
 
             <div class="reply-inner">
               <div class="comment-author">
-                <img v-if="reply.author_image" :src="reply.author_image" alt="" />
-                <div v-else class="mini-placeholder">
-                  <UserRound :size="14" />
-                </div>
-
-                <strong>{{ reply.author_name || '이름 없음' }}</strong>
+                <button
+                  type="button"
+                  class="comment-profile-link"
+                  @click="openAuthorProfile(reply.author_hash, reply.author_email)"
+                >
+                  <img v-if="reply.author_image" :src="reply.author_image" alt="" />
+                  <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
+                  <strong>{{ reply.author_name || '이름 없음' }}</strong>
+                </button>
                 <span>{{ formatDate(reply.created_at) }}</span>
               </div>
 
@@ -606,12 +645,15 @@ onMounted(loadData)
 
         <div v-for="appendage in appendages" :key="appendage.id" class="comment">
           <div class="comment-author">
-            <img v-if="appendage.author_image" :src="appendage.author_image" alt="" />
-            <div v-else class="mini-placeholder">
-              <UserRound :size="14" />
-            </div>
-
-            <strong>{{ appendage.author_name || '이름 없음' }}</strong>
+            <button
+              type="button"
+              class="comment-profile-link"
+              @click="openAuthorProfile(appendage.author_hash, appendage.author_email)"
+            >
+              <img v-if="appendage.author_image" :src="appendage.author_image" alt="" />
+              <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
+              <strong>{{ appendage.author_name || '이름 없음' }}</strong>
+            </button>
             <span>{{ formatDate(appendage.created_at) }}</span>
           </div>
 
@@ -1084,6 +1126,87 @@ textarea:focus {
   gap: 8px;
 }
 
+.post-body {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.post-body :deep(.rendered-markdown) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.post-body :deep(.rendered-markdown p) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.post-body :deep(.rendered-markdown img) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto !important;
+  box-sizing: border-box;
+  margin: 12px 0;
+}
+.rendered-markdown {
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+
+.rendered-markdown p {
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.rendered-markdown img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  box-sizing: border-box;
+  margin: 12px 0;
+  border-radius: 10px;
+}
+
+.rendered-markdown a {
+  color: #2563eb;
+}
+
+.profile-link,
+.comment-profile-link {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.profile-link:hover strong,
+.comment-profile-link:hover strong {
+  color: #2563eb;
+}
+
+.profile-link:focus-visible,
+.comment-profile-link:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
 @media (max-width: 480px) {
   .post-content,
   .comments-section,
@@ -1098,6 +1221,11 @@ textarea:focus {
 
   .comment-author span {
     font-size: 9px;
+  }
+
+  .rendered-markdown img {
+    width: 100%;
+    max-width: 100%;
   }
 }
 </style>

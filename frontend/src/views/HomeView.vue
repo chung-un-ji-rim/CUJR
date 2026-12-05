@@ -19,6 +19,7 @@ const name = ref('')
 const profileImage = ref('')
 const isAdmin = ref(false)
 const isCurator = ref(false)
+const currentUserHash = ref('')
 
 const posts = ref([])
 const topics = ref([])
@@ -44,6 +45,7 @@ async function fetchUser() {
   profileImage.value = data.profile_image || ''
   isAdmin.value = data.is_admin
   isCurator.value = data.is_curator
+  currentUserHash.value = data.user_hash
 
   return true
 }
@@ -102,6 +104,11 @@ function openWanjang() {
   router.push('/wanjang')
 }
 
+function openCurator() {
+  settingsOpen.value = false
+  router.push('/curator')
+}
+
 async function logout() {
   await fetch(`${API_URL}/auth/logout`, {
     method: 'POST',
@@ -125,6 +132,16 @@ function formatDate(value) {
   })
 }
 
+function openAuthorProfile(authorHash, authorEmail) {
+  if (!authorHash) return
+  if (authorHash === currentUserHash.value) {
+    router.push('/my')
+  } else {
+    const slug = authorEmail?.split('@')[0]
+    if (slug) router.push(`/profile/${encodeURIComponent(slug)}`)
+  }
+}
+
 onMounted(async () => {
   const authenticated = await fetchUser()
 
@@ -140,7 +157,13 @@ onMounted(async () => {
       <div class="brand" @click="router.push('/home')">청운지림</div>
 
       <div class="user-area">
-        <div class="user-info">
+        <div
+          class="user-info"
+          role="button"
+          tabindex="0"
+          @click="router.push('/my')"
+          @keydown.enter="router.push('/my')"
+        >
           <div class="user-text">
             <strong>{{ name }}</strong>
             <span>{{ email }}</span>
@@ -170,10 +193,7 @@ onMounted(async () => {
 
           <button
             v-if="isCurator"
-            @click="
-              settingsOpen = false
-              router.push('/curator')
-            "
+            @click="openCurator"
           >
             <Shield :size="16" />
             큐레이터 페이지
@@ -215,6 +235,18 @@ onMounted(async () => {
         </button>
       </div>
 
+      <div v-if="posts.some((post) => post.is_notice)" class="notice-list">
+        <article
+          v-for="post in posts.filter((post) => post.is_notice)"
+          :key="`notice-${post.id}`"
+          class="notice-card"
+          @click="openPost(post.id)"
+        >
+          <span class="notice-topic">공지</span>
+          <strong>{{ post.title }}</strong>
+        </article>
+      </div>
+
       <div v-if="loading" class="state-message">게시글을 불러오는 중...</div>
 
       <div v-else-if="errorMessage" class="state-message error">
@@ -230,7 +262,7 @@ onMounted(async () => {
       </div>
 
       <div v-else class="post-list">
-        <article v-for="post in posts" :key="post.id" class="post-card" @click="openPost(post.id)">
+        <article v-for="post in posts.filter((post) => !post.is_notice)" :key="post.id" class="post-card" @click="openPost(post.id)">
           <div class="post-top">
             <span class="topic-badge">{{ post.topic }}</span>
             <span class="post-date">{{ formatDate(post.created_at) }}</span>
@@ -243,7 +275,10 @@ onMounted(async () => {
           </p>
 
           <div class="post-bottom">
-            <div class="author">
+            <div
+              class="author"
+              @click.stop="openAuthorProfile(post.author_hash, post.author_email)"
+            >
               <img v-if="post.author_image" :src="post.author_image" alt="" />
               <div v-else class="mini-avatar">
                 <UserRound :size="14" />
@@ -303,6 +338,13 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 9px;
+  cursor: pointer;
+}
+
+.user-info:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 4px;
+  border-radius: 10px;
 }
 
 .user-text {
@@ -457,6 +499,48 @@ onMounted(async () => {
   color: white;
 }
 
+.notice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.notice-card {
+  min-height: 54px;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: #eff6ff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.notice-card:hover {
+  background: #e0efff;
+}
+
+.notice-topic {
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: #dbeafe;
+  color: #2563eb;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.notice-card strong {
+  min-width: 0;
+  color: #1e3a8a;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .post-list {
   display: flex;
   flex-direction: column;
@@ -530,8 +614,11 @@ onMounted(async () => {
 
 .author {
   gap: 7px;
+  border: 0;
+  background: transparent;
+  padding: 0;
   color: #64748b;
-  font-size: 12px;
+  cursor: pointer;
 }
 
 .author img,

@@ -76,6 +76,7 @@ def init_db():
                 source_info TEXT NOT NULL DEFAULT '',
                 report_count INTEGER NOT NULL DEFAULT 0,
                 report_blocked INTEGER NOT NULL DEFAULT 0,
+                is_notice INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 author_hash TEXT NOT NULL,
@@ -185,6 +186,22 @@ def init_db():
         """)
 
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS post_images (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                unique_name TEXT NOT NULL UNIQUE,
+                filename TEXT NOT NULL,
+                mime_type TEXT NOT NULL,
+                image_data BLOB,
+                post_id INTEGER,
+                draft_key TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                uploaded_by TEXT NOT NULL,
+                FOREIGN KEY(uploaded_by)
+                    REFERENCES users(user_hash)
+            )
+        """)
+
+        conn.execute("""
             CREATE INDEX IF NOT EXISTS idx_posts_created
             ON posts(created_at)
         """)
@@ -216,6 +233,8 @@ def init_db():
             conn.execute("ALTER TABLE posts ADD COLUMN report_count INTEGER NOT NULL DEFAULT 0")
         if "report_blocked" not in post_columns:
             conn.execute("ALTER TABLE posts ADD COLUMN report_blocked INTEGER NOT NULL DEFAULT 0")
+        if "is_notice" not in post_columns:
+            conn.execute("ALTER TABLE posts ADD COLUMN is_notice INTEGER NOT NULL DEFAULT 0")
 
         if "is_curator" not in user_columns:
             conn.execute("ALTER TABLE users ADD COLUMN is_curator INTEGER NOT NULL DEFAULT 0")
@@ -235,6 +254,17 @@ def init_db():
             conn.execute("ALTER TABLE appendages ADD COLUMN updated_at TEXT NOT NULL DEFAULT ''")
         if "author_hash" not in appendage_columns:
             conn.execute("ALTER TABLE appendages ADD COLUMN author_hash TEXT NOT NULL DEFAULT ''")
+
+        post_image_columns = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(post_images)").fetchall()
+        }
+        if "image_data" not in post_image_columns:
+            conn.execute("ALTER TABLE post_images ADD COLUMN image_data BLOB")
+        if "post_id" not in post_image_columns:
+            conn.execute("ALTER TABLE post_images ADD COLUMN post_id INTEGER")
+        if "draft_key" not in post_image_columns:
+            conn.execute("ALTER TABLE post_images ADD COLUMN draft_key TEXT NOT NULL DEFAULT ''")
 
         conn.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS uq_ratings_post_user
@@ -406,15 +436,15 @@ def delete_address(address_id):
 
 # 게시글
 
-def create_post(title, content, topic, source_info, tags, author_hash):
+def create_post(title, content, topic, source_info, tags, author_hash, is_notice=False):
     timestamp = now()
 
     with get_db() as conn:
         cursor = conn.execute("""
             INSERT INTO posts
-            (title, content, topic, source_info, created_at, updated_at, author_hash)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (title, content, topic, source_info, timestamp, timestamp, author_hash))
+            (title, content, topic, source_info, created_at, updated_at, author_hash, is_notice)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (title, content, topic, source_info, timestamp, timestamp, author_hash, is_notice))
         post_id = cursor.lastrowid
 
         conn.execute("DELETE FROM post_tags WHERE post_id = ?", (post_id,))
@@ -458,9 +488,10 @@ def get_posts():
     with get_db() as conn:
         rows = conn.execute("""
             SELECT p.id, p.title, p.content, p.topic, p.source_info,
-                   p.report_count, p.report_blocked,
-                   p.created_at, p.updated_at, p.author_hash,
-                   u.name AS author_name, u.profile_image AS author_image,
+                   p.report_count, p.report_blocked, p.is_notice,
+                   p.created_at, p.updated_at, p.author_hash, u.email AS author_email,
+                   CASE WHEN p.is_notice = 1 THEN '공지' ELSE u.name END AS author_name,
+                   u.profile_image AS author_image,
                    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
                    (SELECT COUNT(*) FROM ratings r WHERE r.post_id = p.id) AS rating_count,
                    (SELECT COALESCE(AVG(r.score) / 2.0, 0) FROM ratings r WHERE r.post_id = p.id) AS rating_average,
@@ -477,13 +508,40 @@ def get_posts():
     return result
 
 
+def get_posts_by_author(author_hash):
+    with get_db() as conn:
+        rows = conn.execute("""
+            SELECT p.id, p.title, p.content, p.topic, p.source_info,
+                   p.report_count, p.report_blocked, p.is_notice,
+                   p.created_at, p.updated_at, p.author_hash, u.email AS author_email,
+                   CASE WHEN p.is_notice = 1 THEN '공지' ELSE u.name END AS author_name,
+                   u.profile_image AS author_image,
+                   (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
+                   (SELECT COUNT(*) FROM ratings r WHERE r.post_id = p.id) AS rating_count,
+                   (SELECT COALESCE(AVG(r.score) / 2.0, 0) FROM ratings r WHERE r.post_id = p.id) AS rating_average,
+                   (SELECT COUNT(*) FROM recommendations rc WHERE rc.post_id = p.id) AS recommendation_count
+            FROM posts p
+            JOIN users u ON u.user_hash = p.author_hash
+            WHERE p.author_hash = ?
+            ORDER BY p.created_at DESC, p.id DESC
+        """, (author_hash,)).fetchall()
+
+    result = [dict(row) for row in rows]
+    for post in result:
+        post.pop("report_count", None)
+        post["tags"] = get_post_tags(post["id"])
+    return result
+
+
 def get_post(post_id):
     with get_db() as conn:
         row = conn.execute("""
             SELECT p.id, p.title, p.content, p.topic, p.source_info,
                    p.report_count, p.report_blocked,
                    p.created_at, p.updated_at, p.author_hash,
-                   u.name AS author_name, u.profile_image AS author_image,
+                   u.email AS author_email,
+                   CASE WHEN p.is_notice = 1 THEN '공지' ELSE u.name END AS author_name,
+                   u.profile_image AS author_image,
                    (SELECT COUNT(*) FROM ratings r WHERE r.post_id = p.id) AS rating_count,
                    (SELECT COALESCE(AVG(r.score) / 2.0, 0) FROM ratings r WHERE r.post_id = p.id) AS rating_average,
                    (SELECT COUNT(*) FROM recommendations rc WHERE rc.post_id = p.id) AS recommendation_count
@@ -500,13 +558,13 @@ def get_post(post_id):
     return post
 
 
-def update_post(post_id, title, content, topic, source_info, tags):
+def update_post(post_id, title, content, topic, source_info, tags, is_notice=False):
     with get_db() as conn:
         cursor = conn.execute("""
             UPDATE posts
-            SET title = ?, content = ?, topic = ?, source_info = ?, updated_at = ?
+            SET title = ?, content = ?, topic = ?, source_info = ?, updated_at = ?, is_notice = ?
             WHERE id = ?
-        """, (title, content, topic, source_info, now(), post_id))
+        """, (title, content, topic, source_info, now(), is_notice, post_id))
 
         conn.execute("DELETE FROM post_tags WHERE post_id = ?", (post_id,))
         normalized_tags = list(dict.fromkeys(tag.strip().lower() for tag in tags if tag and tag.strip()))[:10]
@@ -605,7 +663,7 @@ def get_post_user_actions(post_id, user_hash):
 def get_appendages(post_id):
     with get_db() as conn:
         rows = conn.execute("""
-            SELECT a.*, u.name AS author_name, u.profile_image AS author_image
+            SELECT a.*, u.email AS author_email, u.name AS author_name, u.profile_image AS author_image
             FROM appendages a
             JOIN users u ON u.user_hash = a.author_hash
             WHERE a.post_id = ?
@@ -703,7 +761,7 @@ def get_comments(post_id):
         rows = conn.execute("""
             SELECT
                 c.id, c.post_id, c.parent_id, c.content,
-                c.created_at, c.updated_at, c.author_hash,
+                c.created_at, c.updated_at, c.author_hash, u.email AS author_email,
                 u.name AS author_name,
                 u.profile_image AS author_image
             FROM comments c
@@ -738,3 +796,109 @@ def delete_comment(comment_id):
         cursor = conn.execute("DELETE FROM comments WHERE id = ?", (comment_id,))
 
     return cursor.rowcount > 0
+
+
+def register_post_image(unique_name, filename, mime_type, image_data, uploader_hash, draft_key="", post_id=None):
+    with get_db() as conn:
+        try:
+            conn.execute("""
+                INSERT INTO post_images
+                (unique_name, filename, mime_type, image_data, post_id, draft_key, created_at, uploaded_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                unique_name.strip(), filename, mime_type, sqlite3.Binary(image_data),
+                post_id, draft_key.strip(), now(), uploader_hash
+            ))
+        except sqlite3.IntegrityError:
+            return False
+    return True
+
+
+def get_post_images(uploader_hash=None, draft_key="", post_id=None):
+    with get_db() as conn:
+        if post_id is not None:
+            rows = conn.execute("""
+                SELECT unique_name, filename, mime_type, created_at
+                FROM post_images WHERE post_id = ?
+                ORDER BY created_at DESC, id DESC
+            """, (post_id,)).fetchall()
+        elif draft_key:
+            rows = conn.execute("""
+                SELECT unique_name, filename, mime_type, created_at
+                FROM post_images WHERE uploaded_by = ? AND draft_key = ?
+                ORDER BY created_at DESC, id DESC
+            """, (uploader_hash, draft_key)).fetchall()
+        elif uploader_hash:
+            rows = conn.execute("""
+                SELECT unique_name, filename, mime_type, created_at
+                FROM post_images
+                WHERE uploaded_by = ? AND post_id IS NULL AND draft_key = ''
+                ORDER BY created_at DESC, id DESC
+            """, (uploader_hash,)).fetchall()
+        else:
+            rows = conn.execute("""
+                SELECT unique_name, filename, mime_type, created_at
+                FROM post_images ORDER BY created_at DESC, id DESC
+            """).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_post_image(unique_name):
+    with get_db() as conn:
+        row = conn.execute("""
+            SELECT unique_name, filename, mime_type, image_data
+            FROM post_images WHERE unique_name = ?
+        """, (unique_name.strip(),)).fetchone()
+    return dict(row) if row else None
+
+
+def assign_post_images(draft_key, post_id, uploader_hash):
+    with get_db() as conn:
+        conn.execute("""
+            UPDATE post_images
+            SET post_id = ?, draft_key = ''
+            WHERE draft_key = ? AND uploaded_by = ?
+        """, (post_id, draft_key, uploader_hash))
+
+
+def delete_post_image(unique_name, uploader_hash):
+    with get_db() as conn:
+        row = conn.execute("""
+            SELECT unique_name FROM post_images
+            WHERE unique_name = ? AND uploaded_by = ?
+        """, (unique_name.strip(), uploader_hash)).fetchone()
+        if not row:
+            return None
+
+        conn.execute("""
+            DELETE FROM post_images
+            WHERE unique_name = ? AND uploaded_by = ?
+        """, (unique_name.strip(), uploader_hash))
+
+    return row["unique_name"]
+
+
+def get_public_profile(user_hash):
+    with get_db() as conn:
+        row = conn.execute("""
+            SELECT u.user_hash, u.email, u.name, u.profile_image,
+                   a.hcu_generation, a.jirim_generation
+            FROM users u
+            LEFT JOIN address_list a ON a.email = u.email
+            WHERE u.user_hash = ?
+        """, (user_hash,)).fetchone()
+
+    return dict(row) if row else None
+
+
+def get_public_profile_by_slug(profile_slug):
+    with get_db() as conn:
+        row = conn.execute("""
+            SELECT u.user_hash, u.email, u.name, u.profile_image,
+                   a.hcu_generation, a.jirim_generation
+            FROM users u
+            LEFT JOIN address_list a ON a.email = u.email
+            WHERE lower(substr(u.email, 1, instr(u.email, '@') - 1)) = ?
+        """, (profile_slug.strip().lower(),)).fetchone()
+
+    return dict(row) if row else None

@@ -1,31 +1,37 @@
 import secrets
 import requests
+import os
+from werkzeug.utils import secure_filename
 
 from flask import (
     Blueprint, request, jsonify, redirect,
-    current_app, url_for
+    current_app, url_for, Response
 )
 
 from database import (
     create_session, get_session, delete_session,
     is_allowed_email, get_address_list, add_address,
-    delete_address, get_address, create_user,
+    delete_address, get_address, get_public_profile, get_public_profile_by_slug, create_user,
     get_user_profile, update_user_profile,
     generate_user_hash, POST_TOPICS,
-    create_post, get_posts, get_post, update_post,
+    create_post, get_posts, get_posts_by_author, get_post, update_post,
     delete_post, create_comment, get_comments,
     get_comment, update_comment, delete_comment,
     replace_post_tags, report_post, clear_post_report,
     get_reported_posts, rate_post, toggle_recommendation,
     get_post_user_actions, get_appendages, create_appendage,
     update_appendage, delete_appendage, get_appendage,
-    set_curator, is_curator, get_curator_candidates
+    set_curator, is_curator, get_curator_candidates,
+    register_post_image, get_post_images, get_post_image,
+    delete_post_image, assign_post_images
 )
 
 auth = Blueprint("auth", __name__)
 
-ADMIN_EMAIL = "jirimdev@gmail.com"
+ADMIN_EMAILS = ("jirimdev@gmail.com", "jangmyeong706@gmail.com")
 SESSION_COOKIE = "cj_session"
+POST_IMAGE_DIR = os.path.join(os.path.dirname(__file__), "uploads", "post_images")
+os.makedirs(POST_IMAGE_DIR, exist_ok=True)
 
 
 def get_current_email():
@@ -39,7 +45,7 @@ def require_admin():
     if not email:
         return None, (jsonify({"error": "로그인이 필요합니다."}), 401)
 
-    if email.lower() != ADMIN_EMAIL:
+    if email.lower() not in ADMIN_EMAILS:
         return None, (jsonify({"error": "관리자 권한이 필요합니다."}), 403)
 
     return email, None
@@ -134,7 +140,7 @@ def get_me():
         "profile_image": profile["profile_image"],
         "joined_at": profile["joined_at"],
         "member_status": profile["member_status"],
-        "is_admin": email.lower() == ADMIN_EMAIL,
+        "is_admin": email.lower() in ADMIN_EMAILS,
         "is_curator": is_curator(email)
     })
 
@@ -226,9 +232,10 @@ def admin_delete_address(address_id):
     if error:
         return error
 
-    admin = get_address(ADMIN_EMAIL)
-    if admin and admin["id"] == address_id:
-        return jsonify({"error": "관리자 계정은 삭제할 수 없습니다."}), 403
+    for admin_email in ADMIN_EMAILS:
+        admin = get_address(admin_email)
+        if admin and admin["id"] == address_id:
+            return jsonify({"error": "관리자 계정은 삭제할 수 없습니다."}), 403
 
     if not delete_address(address_id):
         return jsonify({"error": "계정을 찾을 수 없습니다."}), 404
@@ -257,6 +264,24 @@ def api_get_posts():
     return jsonify({"posts": posts, "topics": POST_TOPICS})
 
 
+# 내 게시글 목록
+@auth.route("/api/my/posts", methods=["GET"])
+def api_get_my_posts():
+    email, error = require_login()
+    if error:
+        return error
+
+    topic = request.args.get("topic")
+    if topic and topic not in POST_TOPICS:
+        return jsonify({"error": "잘못된 주제입니다."}), 400
+
+    posts = get_posts_by_author(generate_user_hash(email))
+    if topic:
+        posts = [post for post in posts if post["topic"] == topic]
+
+    return jsonify({"posts": posts, "topics": POST_TOPICS})
+
+
 # 게시글 작성
 
 @auth.route("/api/posts", methods=["POST"])
@@ -271,6 +296,7 @@ def api_create_post():
     topic = data.get("topic")
     source_info = data.get("source_info", "")
     tags = data.get("tags", [])
+    is_notice = data.get("is_notice", False)
 
     if not validate_text(title, 100):
         return jsonify({"error": "제목은 1~100자로 입력해주세요."}), 400
@@ -290,8 +316,17 @@ def api_create_post():
     if any(not isinstance(tag, str) or len(tag.strip()) > 30 for tag in tags):
         return jsonify({"error": "각 태그는 1~30자로 입력해주세요."}), 400
 
+    if not isinstance(is_notice, bool):
+        return jsonify({"error": "공지 설정이 올바르지 않습니다."}), 400
+
+    if is_notice and email.lower() not in ADMIN_EMAILS:
+        return jsonify({"error": "공지글은 완장만 작성할 수 있습니다."}), 403
+
     user_hash = generate_user_hash(email)
-    post_id = create_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash)
+    post_id = create_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash, is_notice)
+    draft_key = data.get("draft_key", "").strip()
+    if draft_key:
+        assign_post_images(draft_key, post_id, user_hash)
 
     return jsonify({"message": "게시글이 작성되었습니다.", "id": post_id}), 201
 
@@ -333,6 +368,7 @@ def api_update_post(post_id):
     topic = data.get("topic")
     source_info = data.get("source_info", "")
     tags = data.get("tags", [])
+    is_notice = data.get("is_notice", bool(post.get("is_notice", 0)))
 
     if not validate_text(title, 100):
         return jsonify({"error": "제목은 1~100자로 입력해주세요."}), 400
@@ -352,7 +388,13 @@ def api_update_post(post_id):
     if any(not isinstance(tag, str) or len(tag.strip()) > 30 for tag in tags):
         return jsonify({"error": "각 태그는 1~30자로 입력해주세요."}), 400
 
-    update_post(post_id, title.strip(), content.strip(), topic, source_info.strip(), tags)
+    if not isinstance(is_notice, bool):
+        return jsonify({"error": "공지 설정이 올바르지 않습니다."}), 400
+
+    if is_notice and email.lower() not in ADMIN_EMAILS:
+        return jsonify({"error": "공지글은 완장만 작성할 수 있습니다."}), 403
+
+    update_post(post_id, title.strip(), content.strip(), topic, source_info.strip(), tags, is_notice)
     return jsonify({"message": "게시글이 수정되었습니다."})
 
 
@@ -675,3 +717,146 @@ def api_force_delete_post(post_id):
 
     delete_post(post_id)
     return jsonify({"message": "게시글을 강제 삭제했습니다."})
+
+
+# 이미지 업로드
+
+@auth.route("/api/post-images", methods=["POST"])
+def api_upload_post_image():
+    email, error = require_login()
+    if error:
+        return error
+
+    file = request.files.get("image")
+    unique_name = request.form.get("unique_name", "").strip()
+    draft_key = request.form.get("draft_key", "").strip()
+    post_id_text = request.form.get("post_id", "").strip()
+
+    if not file or not file.filename:
+        return jsonify({"error": "이미지 파일을 선택해주세요."}), 400
+
+    if not unique_name:
+        return jsonify({"error": "이미지 고유 이름을 입력해주세요."}), 400
+
+    if len(unique_name) > 80 or not all(c.isalnum() or c in "-_" for c in unique_name):
+        return jsonify({"error": "고유 이름은 영문, 숫자, '-' 또는 '_'만 사용할 수 있습니다."}), 400
+
+    if not file.mimetype.startswith("image/"):
+        return jsonify({"error": "이미지 파일만 업로드할 수 있습니다."}), 400
+
+    extension = os.path.splitext(secure_filename(file.filename))[1].lower()
+    if extension not in (".jpg", ".jpeg", ".png", ".webp", ".gif"):
+        return jsonify({"error": "JPG, PNG, WEBP, GIF 파일만 사용할 수 있습니다."}), 400
+
+    if not draft_key:
+        return jsonify({"error": "글 작성 세션 정보가 필요합니다."}), 400
+
+    filename = f"{unique_name}{extension}"
+    image_data = file.read()
+    if len(image_data) > 5 * 1024 * 1024:
+        return jsonify({"error": "이미지는 5MB 이하만 업로드할 수 있습니다."}), 413
+
+    uploader_hash = generate_user_hash(email)
+    post_id = int(post_id_text) if post_id_text.isdigit() else None
+    if not register_post_image(
+        unique_name, filename, file.mimetype, image_data,
+        uploader_hash,
+        draft_key=draft_key if post_id is None else "",
+        post_id=post_id
+    ):
+        return jsonify({"error": "이미 사용 중인 고유 이름입니다."}), 409
+
+    return jsonify({
+        "message": "이미지가 업로드되었습니다.",
+        "unique_name": unique_name,
+        "url": f"/api/post-images/{unique_name}",
+    }), 201
+
+
+@auth.route("/api/post-images", methods=["GET"])
+def api_get_post_images():
+    email, error = require_login()
+    if error:
+        return error
+
+    draft_key = request.args.get("draft_key", "").strip()
+    post_id = request.args.get("post_id", "").strip()
+    if post_id:
+        images = get_post_images(post_id=int(post_id))
+    else:
+        images = get_post_images(generate_user_hash(email), draft_key=draft_key)
+    for image in images:
+        image["url"] = f"/api/post-images/{image['unique_name']}"
+    return jsonify({"images": images})
+
+
+@auth.route("/api/post-images/<unique_name>", methods=["GET"])
+def api_get_post_image(unique_name):
+    image = get_post_image(unique_name)
+    if not image:
+        return jsonify({"error": "이미지를 찾을 수 없습니다."}), 404
+
+    return Response(image["image_data"], mimetype=image["mime_type"])
+
+
+@auth.route("/api/post-images/<unique_name>", methods=["DELETE"])
+def api_delete_post_image(unique_name):
+    email, error = require_login()
+    if error:
+        return error
+
+    deleted_name = delete_post_image(unique_name, generate_user_hash(email))
+    if not deleted_name:
+        return jsonify({"error": "이미지 삭제 권한이 없거나 이미지를 찾을 수 없습니다."}), 404
+
+    filepath = os.path.join(POST_IMAGE_DIR, deleted_name)
+    if os.path.isfile(filepath):
+        os.remove(filepath)
+
+    return jsonify({"message": "이미지가 삭제되었습니다."})
+
+
+# 공개 프로필
+@auth.route("/api/profiles/<user_hash>", methods=["GET"])
+def api_get_public_profile(user_hash):
+    email, error = require_login()
+    if error:
+        return error
+
+    profile = get_public_profile(user_hash)
+    if not profile:
+        return jsonify({"error": "사용자를 찾을 수 없습니다."}), 404
+
+    topic = request.args.get("topic")
+    if topic and topic not in POST_TOPICS:
+        return jsonify({"error": "잘못된 주제입니다."}), 400
+
+    posts = get_posts_by_author(user_hash)
+    if topic:
+        posts = [post for post in posts if post["topic"] == topic]
+
+    profile["is_me"] = profile["user_hash"] == generate_user_hash(email)
+    return jsonify({"profile": profile, "posts": posts, "topics": POST_TOPICS})
+
+
+# 슬러그 기반 공개 프로필
+@auth.route("/api/profiles/slug/<slug>", methods=["GET"])
+def api_get_public_profile_by_slug(slug):
+    email, error = require_login()
+    if error:
+        return error
+
+    profile = get_public_profile_by_slug(slug)
+    if not profile:
+        return jsonify({"error": "사용자를 찾을 수 없습니다."}), 404
+
+    topic = request.args.get("topic")
+    if topic and topic not in POST_TOPICS:
+        return jsonify({"error": "잘못된 주제입니다."}), 400
+
+    posts = get_posts_by_author(profile["user_hash"])
+    if topic:
+        posts = [post for post in posts if post["topic"] == topic]
+
+    profile["is_me"] = profile["user_hash"] == generate_user_hash(email)
+    return jsonify({"profile": profile, "posts": posts, "topics": POST_TOPICS})
