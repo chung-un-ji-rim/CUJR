@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, Plus, Trash2, Shield, Users } from 'lucide-vue-next'
 
 const router = useRouter()
-const API_URL = 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const addressList = ref([])
 const curators = ref([])
@@ -16,6 +16,9 @@ const newHcuGeneration = ref('')
 const newJirimGeneration = ref('')
 
 const errorMessage = ref('')
+const recognitionThreshold = ref(0.5)
+const reportTriggerCount = ref(2)
+const reportValidRatio = ref(0.5)
 
 async function loadAddressList() {
   loading.value = true
@@ -128,6 +131,23 @@ async function loadCurators() {
   }
 }
 
+async function loadSettings() {
+  const response = await fetch(`${API_URL}/api/admin/settings`, { credentials: 'include' })
+  if (!response.ok) return
+  const data = await response.json()
+  recognitionThreshold.value = data.recognition_threshold
+  reportTriggerCount.value = data.report_trigger_count
+  reportValidRatio.value = data.report_valid_ratio
+}
+
+async function saveSettings() {
+  const response = await fetch(`${API_URL}/api/admin/settings`, {
+    method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ recognition_threshold: recognitionThreshold.value, report_trigger_count: reportTriggerCount.value, report_valid_ratio: reportValidRatio.value }),
+  })
+  if (!response.ok) errorMessage.value = (await response.json()).error || '설정 저장에 실패했습니다.'
+}
+
 async function setCurator(user, enabled) {
   try {
     const response = await fetch(
@@ -150,6 +170,7 @@ async function setCurator(user, enabled) {
 onMounted(() => {
   loadAddressList()
   loadCurators()
+  loadSettings()
 })
 </script>
 
@@ -249,6 +270,14 @@ onMounted(() => {
       </section>
 
       <!-- 큐레이터 권한 목록 -->
+      <section class="list-section">
+        <div class="list-heading"><div class="section-title"><Shield :size="18" /><h3>운영 기준</h3></div></div>
+        <div class="input-group"><label>일지 미인정 기준 (0~1)</label><input v-model.number="recognitionThreshold" type="number" min="0" max="1" step="0.01" /></div>
+        <div class="input-group"><label>큐레이터 심사 시작 신고 수</label><input v-model.number="reportTriggerCount" type="number" min="1" step="1" /></div>
+        <div class="input-group"><label>유효 신고 삭제 비율 (0~1)</label><input v-model.number="reportValidRatio" type="number" min="0" max="1" step="0.01" /></div>
+        <button class="add-button" type="button" @click="saveSettings">설정 저장</button>
+      </section>
+
       <section class="list-section curator-section">
         <div class="list-heading">
           <div class="section-title">

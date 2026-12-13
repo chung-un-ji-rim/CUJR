@@ -1,6 +1,7 @@
 import secrets
 import requests
 import os
+from datetime import date
 from werkzeug.utils import secure_filename
 
 from flask import (
@@ -13,15 +14,19 @@ from database import (
     is_allowed_email, get_address_list, add_address,
     delete_address, get_address, get_public_profile, get_public_profile_by_slug, create_user,
     get_user_profile, update_user_profile,
-    generate_user_hash, POST_TOPICS,
+    generate_user_hash, POST_TOPICS, SENSITIVE_TYPES,
     create_post, get_posts, get_posts_by_author, get_post, update_post,
     delete_post, create_comment, get_comments,
     get_comment, update_comment, delete_comment,
     replace_post_tags, report_post, clear_post_report,
     get_reported_posts, rate_post, toggle_recommendation,
+    report_comment, report_appendage, get_reported_comments, get_reported_appendages,
+    cast_curator_comment_vote, cast_curator_appendage_vote,
     get_post_user_actions, get_appendages, create_appendage,
     update_appendage, delete_appendage, get_appendage,
     set_curator, is_curator, get_curator_candidates,
+    mark_post_read, get_activity, toggle_appendage_recognition,
+    get_recognition_threshold, get_post_recognition_ratio, get_setting, set_app_setting, cast_curator_vote,
     register_post_image, get_post_images, get_post_image,
     delete_post_image, assign_post_images
 )
@@ -29,9 +34,16 @@ from database import (
 auth = Blueprint("auth", __name__)
 
 ADMIN_EMAILS = ("jirimdev@gmail.com", "jangmyeong706@gmail.com")
+POST_LIST_LIMIT = 30
 SESSION_COOKIE = "cj_session"
 POST_IMAGE_DIR = os.path.join(os.path.dirname(__file__), "uploads", "post_images")
 os.makedirs(POST_IMAGE_DIR, exist_ok=True)
+
+
+def is_admin_email(email):
+    return isinstance(email, str) and email.strip().casefold() in {
+        admin.casefold() for admin in ADMIN_EMAILS
+    }
 
 
 def get_current_email():
@@ -45,7 +57,7 @@ def require_admin():
     if not email:
         return None, (jsonify({"error": "로그인이 필요합니다."}), 401)
 
-    if email.lower() not in ADMIN_EMAILS:
+    if not is_admin_email(email):
         return None, (jsonify({"error": "관리자 권한이 필요합니다."}), 403)
 
     return email, None
@@ -66,6 +78,17 @@ def validate_text(value, max_length):
         and bool(value.strip())
         and len(value.strip()) <= max_length
     )
+
+
+def get_post_offset():
+    raw_offset = request.args.get("offset", "0")
+    try:
+        offset = int(raw_offset)
+    except (TypeError, ValueError):
+        return None, (jsonify({"error": "게시글 시작 위치가 올바르지 않습니다."}), 400)
+    if offset < 0:
+        return None, (jsonify({"error": "게시글 시작 위치가 올바르지 않습니다."}), 400)
+    return offset, None
 
 
 # Google 로그인
@@ -97,7 +120,7 @@ def google_callback():
         if not is_allowed_email(email):
             return redirect(current_app.config["FRONTEND_URL"] + "/?error=not_allowed")
 
-        create_user(email)
+        create_user(email, userinfo.get("picture", ""), userinfo.get("name", ""))
 
         session_token = secrets.token_urlsafe(32)
         create_session(session_token, email)
@@ -140,8 +163,9 @@ def get_me():
         "profile_image": profile["profile_image"],
         "joined_at": profile["joined_at"],
         "member_status": profile["member_status"],
-        "is_admin": email.lower() in ADMIN_EMAILS,
-        "is_curator": is_curator(email)
+        "is_admin": is_admin_email(email),
+        "is_curator": is_curator(email),
+        "hidden_sensitive_types": profile.get("hidden_sensitive_types", [])
     })
 
 
@@ -156,12 +180,17 @@ def update_account():
     data = request.get_json(silent=True) or {}
     name = data.get("name")
     profile_image = data.get("profile_image", "")
+    hidden_sensitive_types = data.get("hidden_sensitive_types", [])
 
     if not validate_text(name, 30):
         return jsonify({"error": "이름은 1~30자로 입력해주세요."}), 400
 
     if not isinstance(profile_image, str):
         return jsonify({"error": "사진 형식이 올바르지 않습니다."}), 400
+
+    if not isinstance(hidden_sensitive_types, list) or any(item not in SENSITIVE_TYPES for item in hidden_sensitive_types):
+        return jsonify({"error": "민감 콘텐츠 설정이 올바르지 않습니다."}), 400
+    hidden_sensitive_types = list(dict.fromkeys(hidden_sensitive_types))
 
     if len(profile_image) > 7 * 1024 * 1024:
         return jsonify({"error": "사진 용량이 너무 큽니다."}), 413
@@ -175,7 +204,7 @@ def update_account():
         return jsonify({"error": "지원하지 않는 이미지 형식입니다."}), 400
 
     create_user(email)
-    update_user_profile(email, name.strip(), profile_image)
+    update_user_profile(email, name.strip(), profile_image, hidden_sensitive_types)
 
     return jsonify({"message": "프로필이 저장되었습니다."})
 
@@ -247,21 +276,36 @@ def admin_delete_address(address_id):
 
 @auth.route("/api/posts", methods=["GET"])
 def api_get_posts():
-    _, error = require_login()
+    email, error = require_login()
     if error:
         return error
 
     topic = request.args.get("topic")
+    before = request.args.get("before")
+    offset, error = get_post_offset()
+    if error:
+        return error
 
     if topic and topic not in POST_TOPICS:
         return jsonify({"error": "잘못된 주제입니다."}), 400
+    if before:
+        try:
+            date.fromisoformat(before)
+        except ValueError:
+            return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
-    posts = get_posts()
+    user_hash = generate_user_hash(email)
+    hidden = set((get_user_profile(email) or {}).get("hidden_sensitive_types", []))
+    posts = [post for post in get_posts() if post["author_hash"] == user_hash or not hidden.intersection(post.get("sensitive_types", []))]
 
+    if before:
+        posts = [post for post in posts if post["created_at"][:10] <= before]
     if topic:
         posts = [post for post in posts if post["topic"] == topic]
+    total_count = len(posts)
+    posts = posts[offset:offset + POST_LIST_LIMIT]
 
-    return jsonify({"posts": posts, "topics": POST_TOPICS})
+    return jsonify({"posts": posts, "topics": POST_TOPICS, "has_more": offset + len(posts) < total_count, "total_count": total_count})
 
 
 # 내 게시글 목록
@@ -272,14 +316,27 @@ def api_get_my_posts():
         return error
 
     topic = request.args.get("topic")
+    before = request.args.get("before")
+    offset, error = get_post_offset()
+    if error:
+        return error
     if topic and topic not in POST_TOPICS:
         return jsonify({"error": "잘못된 주제입니다."}), 400
+    if before:
+        try:
+            date.fromisoformat(before)
+        except ValueError:
+            return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
     posts = get_posts_by_author(generate_user_hash(email))
+    if before:
+        posts = [post for post in posts if post["created_at"][:10] <= before]
     if topic:
         posts = [post for post in posts if post["topic"] == topic]
+    total_count = len(posts)
+    posts = posts[offset:offset + POST_LIST_LIMIT]
 
-    return jsonify({"posts": posts, "topics": POST_TOPICS})
+    return jsonify({"posts": posts, "topics": POST_TOPICS, "has_more": offset + len(posts) < total_count, "total_count": total_count})
 
 
 # 게시글 작성
@@ -297,6 +354,12 @@ def api_create_post():
     source_info = data.get("source_info", "")
     tags = data.get("tags", [])
     is_notice = data.get("is_notice", False)
+    sensitive_types = data.get("sensitive_types", [])
+    topics = data.get("topics", [topic])
+    if not isinstance(topics, list) or not 1 <= len(topics) <= 3 or any(item not in POST_TOPICS for item in topics):
+        return jsonify({"error": "대분야는 1~3개를 선택해야 합니다."}), 400
+    topics = list(dict.fromkeys(topics))
+    topic = topics[0]
 
     if not validate_text(title, 100):
         return jsonify({"error": "제목은 1~100자로 입력해주세요."}), 400
@@ -319,11 +382,15 @@ def api_create_post():
     if not isinstance(is_notice, bool):
         return jsonify({"error": "공지 설정이 올바르지 않습니다."}), 400
 
-    if is_notice and email.lower() not in ADMIN_EMAILS:
+    if not isinstance(sensitive_types, list) or any(item not in SENSITIVE_TYPES for item in sensitive_types):
+        return jsonify({"error": "민감 콘텐츠 유형이 올바르지 않습니다."}), 400
+    sensitive_types = list(dict.fromkeys(sensitive_types))
+
+    if is_notice and not is_admin_email(email):
         return jsonify({"error": "공지글은 완장만 작성할 수 있습니다."}), 403
 
     user_hash = generate_user_hash(email)
-    post_id = create_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash, is_notice)
+    post_id = create_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash, is_notice, sensitive_types, topics)
     draft_key = data.get("draft_key", "").strip()
     if draft_key:
         assign_post_images(draft_key, post_id, user_hash)
@@ -343,7 +410,13 @@ def api_get_post(post_id):
     if not post:
         return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
 
-    actions = get_post_user_actions(post_id, generate_user_hash(email))
+    viewer_hash = generate_user_hash(email)
+    mark_post_read(post_id, viewer_hash)
+    hidden = set((get_user_profile(email) or {}).get("hidden_sensitive_types", []))
+    if post["author_hash"] != viewer_hash and hidden.intersection(post.get("sensitive_types", [])):
+        return jsonify({"error": "이 게시글은 설정한 민감 콘텐츠 유형에 따라 숨겨져 있습니다."}), 404
+
+    actions = get_post_user_actions(post_id, viewer_hash)
     return jsonify({"post": post, "actions": actions})
 
 
@@ -369,6 +442,12 @@ def api_update_post(post_id):
     source_info = data.get("source_info", "")
     tags = data.get("tags", [])
     is_notice = data.get("is_notice", bool(post.get("is_notice", 0)))
+    sensitive_types = data.get("sensitive_types", post.get("sensitive_types", []))
+    topics = data.get("topics", post.get("topics", [topic]))
+    if not isinstance(topics, list) or not 1 <= len(topics) <= 3 or any(item not in POST_TOPICS for item in topics):
+        return jsonify({"error": "대분야는 1~3개를 선택해야 합니다."}), 400
+    topics = list(dict.fromkeys(topics))
+    topic = topics[0]
 
     if not validate_text(title, 100):
         return jsonify({"error": "제목은 1~100자로 입력해주세요."}), 400
@@ -391,10 +470,14 @@ def api_update_post(post_id):
     if not isinstance(is_notice, bool):
         return jsonify({"error": "공지 설정이 올바르지 않습니다."}), 400
 
-    if is_notice and email.lower() not in ADMIN_EMAILS:
+    if not isinstance(sensitive_types, list) or any(item not in SENSITIVE_TYPES for item in sensitive_types):
+        return jsonify({"error": "민감 콘텐츠 유형이 올바르지 않습니다."}), 400
+    sensitive_types = list(dict.fromkeys(sensitive_types))
+
+    if is_notice and not is_admin_email(email):
         return jsonify({"error": "공지글은 완장만 작성할 수 있습니다."}), 403
 
-    update_post(post_id, title.strip(), content.strip(), topic, source_info.strip(), tags, is_notice)
+    update_post(post_id, title.strip(), content.strip(), topic, source_info.strip(), tags, is_notice, sensitive_types, topics)
     return jsonify({"message": "게시글이 수정되었습니다."})
 
 
@@ -536,6 +619,44 @@ def api_report_post(post_id):
 
 
 # 퀄리티 평점
+def _report_reason():
+    data = request.get_json(silent=True) or {}
+    reason = data.get("reason", "부적절한 내용")
+    return reason if isinstance(reason, str) and len(reason.strip()) <= 500 else None
+
+
+@auth.route("/api/comments/<int:comment_id>/report", methods=["POST"])
+def api_report_comment(comment_id):
+    email, error = require_login()
+    if error:
+        return error
+    if not get_comment(comment_id):
+        return jsonify({"error": "댓글을 찾을 수 없습니다."}), 404
+    reason = _report_reason()
+    if reason is None:
+        return jsonify({"error": "신고 사유는 500자 이하로 입력해주세요."}), 400
+    reported, report_error = report_comment(comment_id, generate_user_hash(email), reason.strip())
+    if not reported:
+        return jsonify({"error": report_error}), 409
+    return jsonify({"message": "신고가 접수되었습니다."})
+
+
+@auth.route("/api/appendages/<int:appendage_id>/report", methods=["POST"])
+def api_report_appendage(appendage_id):
+    email, error = require_login()
+    if error:
+        return error
+    if not get_appendage(appendage_id):
+        return jsonify({"error": "리스폰스를 찾을 수 없습니다."}), 404
+    reason = _report_reason()
+    if reason is None:
+        return jsonify({"error": "신고 사유는 500자 이하로 입력해주세요."}), 400
+    reported, report_error = report_appendage(appendage_id, generate_user_hash(email), reason.strip())
+    if not reported:
+        return jsonify({"error": report_error}), 409
+    return jsonify({"message": "신고가 접수되었습니다."})
+
+
 @auth.route("/api/posts/<int:post_id>/rating", methods=["POST"])
 def api_rate_post(post_id):
     email, error = require_login()
@@ -581,7 +702,18 @@ def api_toggle_recommend(post_id):
     return jsonify({"recommended": recommended})
 
 
-# 첨언
+@auth.route("/api/posts/<int:post_id>/recognition", methods=["POST"])
+def api_toggle_recognition(post_id):
+    email, error = require_login()
+    if error:
+        return error
+    if not get_post(post_id):
+        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+    rejected = toggle_recommendation(post_id, generate_user_hash(email))
+    return jsonify({"unrecognized": rejected, "recognized": get_post_recognition_ratio(post_id) <= get_recognition_threshold()})
+
+
+# 리스폰스
 @auth.route("/api/posts/<int:post_id>/appendages", methods=["GET"])
 def api_get_appendages(post_id):
     _, error = require_login()
@@ -606,10 +738,64 @@ def api_create_appendage(post_id):
     data = request.get_json(silent=True) or {}
     content = data.get("content")
     if not validate_text(content, 5000):
-        return jsonify({"error": "첨언은 1~5000자로 입력해주세요."}), 400
+        return jsonify({"error": "리스폰스는 1~5000자로 입력해주세요."}), 400
 
-    appendage_id = create_appendage(post_id, content.strip(), generate_user_hash(email))
-    return jsonify({"message": "첨언이 작성되었습니다.", "id": appendage_id}), 201
+    author_hash = generate_user_hash(email)
+    if any(item["author_hash"] == author_hash for item in get_appendages(post_id)):
+        return jsonify({"error": "한 글에는 한 사람당 하나의 리스폰스만 작성할 수 있습니다."}), 409
+    appendage_id = create_appendage(post_id, content.strip(), author_hash)
+    return jsonify({"message": "리스폰스가 작성되었습니다.", "id": appendage_id}), 201
+
+
+@auth.route("/api/appendages/<int:appendage_id>/comments", methods=["GET"])
+def api_get_appendage_comments(appendage_id):
+    _, error = require_login()
+    if error:
+        return error
+    appendage = get_appendage(appendage_id)
+    if not appendage:
+        return jsonify({"error": "리스폰스를 찾을 수 없습니다."}), 404
+    return jsonify({"comments": get_comments(appendage["post_id"], appendage_id)})
+
+
+@auth.route("/api/appendages/<int:appendage_id>/comments", methods=["POST"])
+def api_create_appendage_comment(appendage_id):
+    email, error = require_login()
+    if error:
+        return error
+    appendage = get_appendage(appendage_id)
+    if not appendage:
+        return jsonify({"error": "리스폰스를 찾을 수 없습니다."}), 404
+
+    data = request.get_json(silent=True) or {}
+    content = data.get("content")
+    parent_id = data.get("parent_id")
+    if not validate_text(content, 5000):
+        return jsonify({"error": "댓글은 1~5000자로 입력해주세요."}), 400
+
+    if parent_id is not None:
+        parent = get_comment(parent_id)
+        if not parent or parent["post_id"] != appendage["post_id"] or parent.get("appendage_id") != appendage_id:
+            return jsonify({"error": "대상 댓글을 찾을 수 없습니다."}), 404
+        if parent["parent_id"] is not None:
+            return jsonify({"error": "대댓글에는 다시 답글을 달 수 없습니다."}), 400
+
+    comment_id = create_comment(
+        appendage["post_id"], parent_id, content.strip(),
+        generate_user_hash(email), appendage_id=appendage_id
+    )
+    return jsonify({"message": "댓글이 작성되었습니다.", "id": comment_id}), 201
+
+
+@auth.route("/api/appendages/<int:appendage_id>/recognition", methods=["POST"])
+def api_toggle_appendage_recognition(appendage_id):
+    email, error = require_login()
+    if error:
+        return error
+    result = toggle_appendage_recognition(appendage_id, generate_user_hash(email))
+    if result is None:
+        return jsonify({"error": "글 작성자만 리스폰스를 인정할 수 있습니다."}), 403
+    return jsonify({"recognized": result})
 
 
 @auth.route("/api/appendages/<int:appendage_id>", methods=["PUT"])
@@ -620,7 +806,7 @@ def api_update_appendage(appendage_id):
 
     appendage = get_appendage(appendage_id)
     if not appendage:
-        return jsonify({"error": "첨언을 찾을 수 없습니다."}), 404
+        return jsonify({"error": "리스폰스를 찾을 수 없습니다."}), 404
 
     if appendage["author_hash"] != generate_user_hash(email):
         return jsonify({"error": "작성자만 수정할 수 있습니다."}), 403
@@ -628,10 +814,10 @@ def api_update_appendage(appendage_id):
     data = request.get_json(silent=True) or {}
     content = data.get("content")
     if not validate_text(content, 5000):
-        return jsonify({"error": "첨언 내용을 확인해주세요."}), 400
+        return jsonify({"error": "리스폰스 내용을 확인해주세요."}), 400
 
     update_appendage(appendage_id, content.strip())
-    return jsonify({"message": "첨언이 수정되었습니다."})
+    return jsonify({"message": "리스폰스가 수정되었습니다."})
 
 
 @auth.route("/api/appendages/<int:appendage_id>", methods=["DELETE"])
@@ -642,13 +828,13 @@ def api_delete_appendage(appendage_id):
 
     appendage = get_appendage(appendage_id)
     if not appendage:
-        return jsonify({"error": "첨언을 찾을 수 없습니다."}), 404
+        return jsonify({"error": "리스폰스를 찾을 수 없습니다."}), 404
 
     if appendage["author_hash"] != generate_user_hash(email):
         return jsonify({"error": "작성자만 삭제할 수 있습니다."}), 403
 
     delete_appendage(appendage_id)
-    return jsonify({"message": "첨언이 삭제되었습니다."})
+    return jsonify({"message": "리스폰스가 삭제되었습니다."})
 
 
 # 큐레이터 권한 및 심사
@@ -690,7 +876,7 @@ def api_get_reported_posts():
     _, error = require_curator()
     if error:
         return error
-    return jsonify({"posts": get_reported_posts()})
+    return jsonify({"posts": get_reported_posts(), "comments": get_reported_comments(), "appendages": get_reported_appendages()})
 
 
 @auth.route("/api/curator/posts/<int:post_id>/clear", methods=["POST"])
@@ -704,6 +890,40 @@ def api_clear_post_report(post_id):
 
     clear_post_report(post_id)
     return jsonify({"message": "신고 처리가 해제되었습니다."})
+
+
+@auth.route("/api/curator/posts/<int:post_id>/vote", methods=["POST"])
+def api_vote_report(post_id):
+    email, error = require_curator()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data.get("valid"), bool):
+        return jsonify({"error": "유효 신고 여부가 필요합니다."}), 400
+    complete = cast_curator_vote(post_id, generate_user_hash(email), data["valid"])
+    return jsonify({"complete": complete})
+
+
+@auth.route("/api/curator/comments/<int:comment_id>/vote", methods=["POST"])
+def api_vote_comment_report(comment_id):
+    email, error = require_curator()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data.get("valid"), bool):
+        return jsonify({"error": "유효 신고 여부가 필요합니다."}), 400
+    return jsonify({"complete": cast_curator_comment_vote(comment_id, generate_user_hash(email), data["valid"])})
+
+
+@auth.route("/api/curator/appendages/<int:appendage_id>/vote", methods=["POST"])
+def api_vote_appendage_report(appendage_id):
+    email, error = require_curator()
+    if error:
+        return error
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data.get("valid"), bool):
+        return jsonify({"error": "유효 신고 여부가 필요합니다."}), 400
+    return jsonify({"complete": cast_curator_appendage_vote(appendage_id, generate_user_hash(email), data["valid"])})
 
 
 @auth.route("/api/curator/posts/<int:post_id>", methods=["DELETE"])
@@ -720,6 +940,41 @@ def api_force_delete_post(post_id):
 
 
 # 이미지 업로드
+
+@auth.route("/api/profiles/<user_hash>/activity", methods=["GET"])
+def api_get_activity(user_hash):
+    _, error = require_login()
+    if error:
+        return error
+    if not get_public_profile(user_hash):
+        return jsonify({"error": "프로필을 찾을 수 없습니다."}), 404
+    return jsonify({"days": get_activity(user_hash), "recognition_threshold": get_recognition_threshold()})
+
+
+@auth.route("/api/admin/settings", methods=["GET", "PUT"])
+def api_settings():
+    _, error = require_admin()
+    if error:
+        return error
+    if request.method == "PUT":
+        data = request.get_json(silent=True) or {}
+        try:
+            threshold = float(data.get("recognition_threshold"))
+            report_trigger_count = int(data.get("report_trigger_count", get_setting("report_trigger_count", 2)))
+            report_valid_ratio = float(data.get("report_valid_ratio", get_setting("report_valid_ratio", 0.5)))
+        except (TypeError, ValueError):
+            return jsonify({"error": "비율은 숫자여야 합니다."}), 400
+        if not 0 <= threshold <= 1 or report_trigger_count < 1 or not 0 <= report_valid_ratio <= 1:
+            return jsonify({"error": "비율은 0~1 사이여야 합니다."}), 400
+        set_app_setting("recognition_threshold", threshold)
+        set_app_setting("report_trigger_count", report_trigger_count)
+        set_app_setting("report_valid_ratio", report_valid_ratio)
+    return jsonify({
+        "recognition_threshold": get_recognition_threshold(),
+        "report_trigger_count": int(float(get_setting("report_trigger_count", 2))),
+        "report_valid_ratio": float(get_setting("report_valid_ratio", 0.5)),
+    })
+
 
 @auth.route("/api/post-images", methods=["POST"])
 def api_upload_post_image():
@@ -828,15 +1083,32 @@ def api_get_public_profile(user_hash):
         return jsonify({"error": "사용자를 찾을 수 없습니다."}), 404
 
     topic = request.args.get("topic")
+    before = request.args.get("before")
+    offset, error = get_post_offset()
+    if error:
+        return error
     if topic and topic not in POST_TOPICS:
         return jsonify({"error": "잘못된 주제입니다."}), 400
+    if before:
+        try:
+            date.fromisoformat(before)
+        except ValueError:
+            return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
     posts = get_posts_by_author(user_hash)
+    viewer_hash = generate_user_hash(email)
+    hidden = set((get_user_profile(email) or {}).get("hidden_sensitive_types", []))
+    if user_hash != viewer_hash:
+        posts = [post for post in posts if not hidden.intersection(post.get("sensitive_types", []))]
+    if before:
+        posts = [post for post in posts if post["created_at"][:10] <= before]
     if topic:
         posts = [post for post in posts if post["topic"] == topic]
+    total_count = len(posts)
+    posts = posts[offset:offset + POST_LIST_LIMIT]
 
     profile["is_me"] = profile["user_hash"] == generate_user_hash(email)
-    return jsonify({"profile": profile, "posts": posts, "topics": POST_TOPICS})
+    return jsonify({"profile": profile, "posts": posts, "topics": POST_TOPICS, "has_more": offset + len(posts) < total_count, "total_count": total_count})
 
 
 # 슬러그 기반 공개 프로필
@@ -851,12 +1123,29 @@ def api_get_public_profile_by_slug(slug):
         return jsonify({"error": "사용자를 찾을 수 없습니다."}), 404
 
     topic = request.args.get("topic")
+    before = request.args.get("before")
+    offset, error = get_post_offset()
+    if error:
+        return error
     if topic and topic not in POST_TOPICS:
         return jsonify({"error": "잘못된 주제입니다."}), 400
+    if before:
+        try:
+            date.fromisoformat(before)
+        except ValueError:
+            return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
     posts = get_posts_by_author(profile["user_hash"])
+    viewer_hash = generate_user_hash(email)
+    hidden = set((get_user_profile(email) or {}).get("hidden_sensitive_types", []))
+    if profile["user_hash"] != viewer_hash:
+        posts = [post for post in posts if not hidden.intersection(post.get("sensitive_types", []))]
+    if before:
+        posts = [post for post in posts if post["created_at"][:10] <= before]
     if topic:
         posts = [post for post in posts if post["topic"] == topic]
+    total_count = len(posts)
+    posts = posts[offset:offset + POST_LIST_LIMIT]
 
     profile["is_me"] = profile["user_hash"] == generate_user_hash(email)
-    return jsonify({"profile": profile, "posts": posts, "topics": POST_TOPICS})
+    return jsonify({"profile": profile, "posts": posts, "topics": POST_TOPICS, "has_more": offset + len(posts) < total_count, "total_count": total_count})

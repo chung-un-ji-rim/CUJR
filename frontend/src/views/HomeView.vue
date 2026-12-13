@@ -8,11 +8,13 @@ import {
   Settings,
   LogOut,
   Shield,
+  Eye,
+  CalendarDays,
   ChevronRight,
 } from 'lucide-vue-next'
 
 const router = useRouter()
-const API_URL = 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const email = ref('')
 const name = ref('')
@@ -27,6 +29,9 @@ const selectedTopic = ref('')
 const loading = ref(true)
 const errorMessage = ref('')
 const settingsOpen = ref(false)
+const hasMore = ref(false)
+const loadingMore = ref(false)
+const selectedDate = ref('')
 
 async function fetchUser() {
   const response = await fetch(`${API_URL}/api/me`, {
@@ -50,12 +55,17 @@ async function fetchUser() {
   return true
 }
 
-async function fetchPosts() {
-  loading.value = true
+async function fetchPosts(append = false) {
+  if (append) loadingMore.value = true
+  else loading.value = true
   errorMessage.value = ''
 
   try {
-    const query = selectedTopic.value ? `?topic=${encodeURIComponent(selectedTopic.value)}` : ''
+    const params = new URLSearchParams()
+    if (selectedTopic.value) params.set('topic', selectedTopic.value)
+    if (selectedDate.value) params.set('before', selectedDate.value)
+    if (append) params.set('offset', posts.value.length)
+    const query = params.toString() ? `?${params.toString()}` : ''
 
     const response = await fetch(`${API_URL}/api/posts${query}`, {
       credentials: 'include',
@@ -72,17 +82,24 @@ async function fetchPosts() {
       throw new Error(data.error || '게시글을 불러오지 못했습니다.')
     }
 
-    posts.value = data.posts
+    posts.value = append ? [...posts.value, ...data.posts] : data.posts
     topics.value = data.topics
+    hasMore.value = data.has_more === true
   } catch (error) {
     errorMessage.value = error.message
   } finally {
     loading.value = false
+    loadingMore.value = false
   }
 }
 
 function selectTopic(topic) {
   selectedTopic.value = topic
+  fetchPosts()
+}
+
+function selectDate(date) {
+  selectedDate.value = date
   fetchPosts()
 }
 
@@ -129,6 +146,7 @@ function formatDate(value) {
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    hour12: false,
   })
 }
 
@@ -216,11 +234,26 @@ onMounted(async () => {
           <p>생각과 지식을 자유롭게 나누는 공간</p>
         </div>
 
+        <label
+          class="calendar-button"
+          aria-label="날짜 선택"
+        >
+          <CalendarDays :size="20" />
+          <input
+            type="date"
+            :value="selectedDate"
+            aria-label="날짜 선택"
+            @change="selectDate($event.target.value)"
+          />
+        </label>
+
         <button class="write-button" @click="writePost">
           <Plus :size="18" />
           글쓰기
         </button>
       </div>
+
+      <p v-if="selectedDate" class="selected-date-info">{{ selectedDate }} 및 이전 글</p>
 
       <div class="topic-list">
         <button :class="{ active: selectedTopic === '' }" @click="selectTopic('')">전체</button>
@@ -264,13 +297,23 @@ onMounted(async () => {
       <div v-else class="post-list">
         <article v-for="post in posts.filter((post) => !post.is_notice)" :key="post.id" class="post-card" @click="openPost(post.id)">
           <div class="post-top">
-            <span class="topic-badge">{{ post.topic }}</span>
+            <div class="post-badges">
+              <span
+                v-for="(topic, index) in (post.topics?.length ? post.topics : [post.topic])"
+                :key="topic"
+                class="topic-badge"
+                :class="{ primary: index === 0 }"
+              >
+                {{ topic }}
+              </span>
+              <span v-if="post.sensitive_types?.length" class="sensitive-badge">민감 콘텐츠</span>
+            </div>
             <span class="post-date">{{ formatDate(post.created_at) }}</span>
           </div>
 
           <h2>{{ post.title }}</h2>
 
-          <p class="post-preview">
+          <p v-if="!post.sensitive_types?.length" class="post-preview">
             {{ post.content }}
           </p>
 
@@ -283,7 +326,7 @@ onMounted(async () => {
               <div v-else class="mini-avatar">
                 <UserRound :size="14" />
               </div>
-              <span>{{ post.author_name || '이름 없음' }}</span>
+              <span>{{ post.author_name || post.author_email?.split('@')[0] || '사용자' }}</span>
             </div>
 
             <div class="post-meta">
@@ -291,11 +334,18 @@ onMounted(async () => {
                 <MessageCircle :size="15" />
                 {{ post.comment_count }}
               </span>
+              <span>
+                <Eye :size="15" />
+                {{ post.read_count || 0 }}
+              </span>
               <ChevronRight :size="17" />
             </div>
           </div>
         </article>
       </div>
+      <button v-if="hasMore && !loading" class="load-more-button" type="button" :disabled="loadingMore" @click="fetchPosts(true)">
+        {{ loadingMore ? '불러오는 중...' : '더 불러오기' }}
+      </button>
     </section>
   </main>
 </template>
@@ -439,15 +489,66 @@ onMounted(async () => {
 }
 
 .page-heading {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 25px;
+}
+.calendar-button {
+  justify-self: start;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #dbe3ee;
+  border-radius: 9px;
+  background: white;
+  color: #2563eb;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  overflow: hidden;
+}
+.calendar-button input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.load-more-button {
+  border: 0;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #2563eb;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.selected-date-info {
+  margin: -4px 0 12px;
+  color: #64748b;
+  font-size: 12px;
 }
 
 .page-heading h1 {
   font-size: 25px;
   margin: 0 0 7px;
+}
+
+.page-heading > div {
+  justify-self: start;
+  text-align: left;
+}
+
+.page-heading .write-button {
+  justify-self: end;
 }
 
 .page-heading p {
@@ -541,10 +642,37 @@ onMounted(async () => {
   white-space: nowrap;
 }
 
+.sensitive-badge {
+  color: #9a3412;
+  background: #ffedd5;
+  border: 1px solid #fdba74;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.post-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
 .post-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.load-more-button {
+  display: block;
+  margin: 18px auto 0;
+  min-width: 130px;
+}
+.load-more-button:disabled {
+  opacity: .6;
+  cursor: default;
 }
 
 .post-card {

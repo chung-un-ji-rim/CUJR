@@ -1,25 +1,31 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, MessageCircle, UserRound, ChevronRight } from 'lucide-vue-next'
+import { ArrowLeft, Eye, MessageCircle, UserRound, ChevronRight } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
-const API_URL = 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const profile = ref(null)
 const posts = ref([])
 const topics = ref([])
 const selectedTopic = ref('')
 const loading = ref(true)
+const loadingMore = ref(false)
+const hasMore = ref(false)
 const errorMessage = ref('')
 
-async function fetchProfile() {
-  loading.value = true
+async function fetchProfile(append = false) {
+  if (append) loadingMore.value = true
+  else loading.value = true
   errorMessage.value = ''
 
   try {
-    const query = selectedTopic.value ? `?topic=${encodeURIComponent(selectedTopic.value)}` : ''
+    const params = new URLSearchParams()
+    if (selectedTopic.value) params.set('topic', selectedTopic.value)
+    if (append) params.set('offset', posts.value.length)
+    const query = params.toString() ? `?${params.toString()}` : ''
     const response = await fetch(`${API_URL}/api/profiles/slug/${encodeURIComponent(route.params.profileSlug)}${query}`, {
       credentials: 'include',
     })
@@ -33,9 +39,9 @@ async function fetchProfile() {
     if (!response.ok) throw new Error(data.error || '프로필을 불러오지 못했습니다.')
 
     profile.value = data.profile
-    posts.value = data.posts
+    posts.value = append ? [...posts.value, ...data.posts] : data.posts
     topics.value = data.topics
-
+    hasMore.value = data.has_more === true
     if (profile.value.is_me) {
       router.replace('/my')
     }
@@ -43,6 +49,7 @@ async function fetchProfile() {
     errorMessage.value = error.message
   } finally {
     loading.value = false
+    loadingMore.value = false
   }
 }
 
@@ -60,6 +67,7 @@ function formatDate(value) {
   return new Date(value).toLocaleString('ko-KR', {
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit',
+    hour12: false,
   })
 }
 
@@ -86,11 +94,23 @@ onMounted(fetchProfile)
       <div class="profile-header">
         <img v-if="profile.profile_image" :src="profile.profile_image" class="profile-image" alt="프로필 사진" />
         <div v-else class="profile-image default-profile"><UserRound :size="46" /></div>
-        <h2>{{ profile.name || '이름 없음' }}</h2>
+        <h2>{{ profile.name || profile.email?.split('@')[0] || '사용자' }}</h2>
         <p>
           HCU {{ profile.hcu_generation || '-' }}기 · 청운지림 {{ profile.jirim_generation || '-' }}기
         </p>
       </div>
+
+      <section v-if="false" class="activity-calendar">
+        <h2>활동 캘린더 <small>1인 1주 3지 7리</small></h2>
+        <div class="calendar-days">
+          <article v-for="day in activityDays" :key="day.date" :class="['calendar-day', day.week_status]">
+            <strong>{{ day.date }}</strong>
+            <span>일지 {{ day.journals }} · 리스폰스 {{ day.responses }}</span>
+            <small>{{ day.topics.join(', ') }}</small>
+          </article>
+          <p v-if="activityDays.length === 0" class="empty-calendar">아직 활동 기록이 없습니다.</p>
+        </div>
+      </section>
 
       <div class="topic-list">
         <button :class="{ active: selectedTopic === '' }" @click="selectTopic('')">전체</button>
@@ -112,24 +132,38 @@ onMounted(fetchProfile)
       <div v-else class="post-list">
         <article v-for="post in posts" :key="post.id" class="post-card" @click="openPost(post.id)">
           <div class="post-top">
-            <span class="topic-badge">{{ post.topic }}</span>
+            <div class="post-badges">
+              <span
+                v-for="(topic, index) in (post.topics?.length ? post.topics : [post.topic])"
+                :key="topic"
+                class="topic-badge"
+                :class="{ primary: index === 0 }"
+              >
+                {{ topic }}
+              </span>
+              <span v-if="post.sensitive_types?.length" class="sensitive-badge">민감 콘텐츠</span>
+            </div>
             <span class="post-date">{{ formatDate(post.created_at) }}</span>
           </div>
           <h2>{{ post.title }}</h2>
-          <p class="post-preview">{{ post.content }}</p>
+          <p v-if="!post.sensitive_types?.length" class="post-preview">{{ post.content }}</p>
           <div class="post-bottom">
             <div class="author">
               <img v-if="profile.profile_image" :src="profile.profile_image" alt="" />
               <div v-else class="mini-avatar"><UserRound :size="14" /></div>
-              <span>{{ profile.name || '이름 없음' }}</span>
+              <span>{{ profile.name || profile.email?.split('@')[0] || '사용자' }}</span>
             </div>
             <div class="post-meta">
               <span><MessageCircle :size="15" />{{ post.comment_count }}</span>
+              <span><Eye :size="15" />{{ post.read_count || 0 }}</span>
               <ChevronRight :size="17" />
             </div>
           </div>
         </article>
       </div>
+      <button v-if="hasMore && !loading" class="load-more-button" type="button" :disabled="loadingMore" @click="fetchProfile(true)">
+        {{ loadingMore ? '불러오는 중...' : '더 불러오기' }}
+      </button>
     </section>
   </main>
 </template>
@@ -146,16 +180,30 @@ onMounted(fetchProfile)
 .default-profile { display: grid; place-items: center; background: #edf2f7; color: #64748b; }
 .profile-header h2 { margin: 14px 0 5px; font-size: 20px; }
 .profile-header p { margin: 0; color: #94a3b8; font-size: 12px; }
+.activity-calendar { margin: 24px 0; padding: 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; }
+.activity-calendar h2 { margin: 0 0 13px; font-size: 16px; }
+.activity-calendar h2 small { margin-left: 6px; color: #64748b; font-size: 11px; font-weight: 400; }
+.calendar-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.calendar-day { padding: 10px; border-radius: 9px; background: white; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 5px; font-size: 11px; }
+.calendar-day.complete { background: #dbeafe; border-color: #bfdbfe; }
+.calendar-day.incomplete { background: #fee2e2; border-color: #fecaca; }
+.calendar-day span { color: #475569; }
+.calendar-day small { color: #64748b; overflow-wrap: anywhere; }
+.empty-calendar { grid-column: 1 / -1; margin: 0; color: #94a3b8; text-align: center; }
 .topic-list { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 15px; scrollbar-width: none; }
 .topic-list::-webkit-scrollbar { display: none; }
 .topic-list button { flex-shrink: 0; border: 1px solid #e2e8f0; background: white; color: #64748b; border-radius: 20px; padding: 8px 13px; font-size: 12px; cursor: pointer; }
 .topic-list button.active { background: #172033; border-color: #172033; color: white; }
 .post-list { display: flex; flex-direction: column; gap: 12px; }
+.load-more-button { display: block; margin: 18px auto 0; min-width: 130px; border: 0; border-radius: 8px; background: #eff6ff; color: #2563eb; padding: 9px 14px; cursor: pointer; font-size: 12px; }
+.load-more-button:disabled { opacity: .6; cursor: default; }
 .post-card { background: white; border: 1px solid #e8edf3; border-radius: 15px; padding: 18px; cursor: pointer; transition: border-color .15s, transform .15s; }
 .post-card:hover { border-color: #b8c9e3; transform: translateY(-1px); }
 .post-top, .post-bottom, .post-meta, .author { display: flex; align-items: center; }
 .post-top { justify-content: space-between; gap: 10px; }
+.post-badges { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .topic-badge { padding: 5px 9px; border-radius: 7px; background: #eff6ff; color: #2563eb; font-size: 11px; }
+.sensitive-badge { padding: 3px 8px; border: 1px solid #fdba74; border-radius: 999px; background: #ffedd5; color: #9a3412; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .post-date { color: #94a3b8; font-size: 11px; }
 .post-card h2 { font-size: 17px; margin: 13px 0 8px; }
 .post-preview { color: #64748b; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }

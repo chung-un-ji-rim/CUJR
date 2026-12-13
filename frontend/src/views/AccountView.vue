@@ -4,13 +4,21 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, Camera, Trash2, Save, User } from 'lucide-vue-next'
 
 const router = useRouter()
-const API_URL = 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const name = ref('')
 const email = ref('')
 const profileImage = ref('')
 const joinedAt = ref('')
 const memberStatus = ref('active')
+const hiddenSensitiveTypes = ref([])
+const sensitiveOptions = [
+  { value: 'politics', label: '정치' },
+  { value: 'sex', label: '성' },
+  { value: 'violence', label: '폭력' },
+  { value: 'crime', label: '범죄' },
+  { value: 'medical', label: '의학' },
+]
 const loading = ref(true)
 const saving = ref(false)
 const errorMessage = ref('')
@@ -50,6 +58,7 @@ async function loadProfile() {
     profileImage.value = data.profile_image || ''
     joinedAt.value = data.joined_at || ''
     memberStatus.value = data.member_status || 'active'
+    hiddenSensitiveTypes.value = data.hidden_sensitive_types || []
   } catch (error) {
     errorMessage.value = '사용자 정보를 불러오지 못했습니다.'
   } finally {
@@ -123,6 +132,7 @@ async function saveProfile() {
       body: JSON.stringify({
         name: name.value.trim(),
         profile_image: profileImage.value,
+        hidden_sensitive_types: hiddenSensitiveTypes.value,
       }),
     })
 
@@ -207,6 +217,17 @@ onMounted(loadProfile)
         <input id="member-status" :value="formatMemberStatus(memberStatus)" type="text" disabled />
 
         <p class="description">설정한 이름과 프로필 사진은 다른 기기에서도 동일하게 표시됩니다.</p>
+      </div>
+
+      <div class="sensitive-section">
+        <div class="sensitive-title">민감 콘텐츠 숨김</div>
+        <fieldset class="sensitive-settings" aria-label="민감 콘텐츠 숨김">
+          <p>선택한 유형의 다른 사람 게시글은 목록에서 표시하지 않습니다.</p>
+          <label v-for="option in sensitiveOptions" :key="option.value">
+            <input v-model="hiddenSensitiveTypes" type="checkbox" :value="option.value" />
+            {{ option.label }}
+          </label>
+        </fieldset>
       </div>
 
       <p v-if="errorMessage" class="error-message">
@@ -353,6 +374,43 @@ onMounted(loadProfile)
   flex-direction: column;
   gap: 10px;
   padding-top: 25px;
+}
+
+.sensitive-settings {
+  margin-top: 6px;
+  padding: 16px;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  background: #fffaf5;
+}
+
+.sensitive-title {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sensitive-settings label {
+  display: inline-flex;
+  gap: 6px;
+  margin: 8px 18px 0 0;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.sensitive-settings input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #2563eb;
+}
+
+.sensitive-settings p {
+  margin: 6px 0;
+  color: #64748b;
+  font-size: 13px;
 }
 
 .form-section label {

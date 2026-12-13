@@ -44,7 +44,11 @@ app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 CORS(
     app,
     supports_credentials=True,
-    origins=[FRONTEND_URL]
+    origins=list({
+        FRONTEND_URL,
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    })
 )
 
 oauth = OAuth(app)

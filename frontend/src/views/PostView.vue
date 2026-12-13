@@ -9,14 +9,16 @@ import {
   CornerDownRight,
   Star,
   AlertTriangle,
+  Eye,
   ThumbsUp,
+  ThumbsDown,
 } from 'lucide-vue-next'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 
 const router = useRouter()
 const route = useRoute()
-const API_URL = 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const post = ref(null)
 const comments = ref([])
@@ -37,8 +39,21 @@ const loading = ref(true)
 const commentInput = ref('')
 const replyInput = ref('')
 const replyTarget = ref(null)
+const responseCommentInputs = ref({})
+const responseEditingCommentId = ref(null)
+const responseEditContent = ref('')
+const currentResponseIndex = ref(0)
+const responseTrack = ref(null)
 const editingCommentId = ref(null)
 const editContent = ref('')
+const sensitiveLabels = {
+  politics: '정치',
+  sex: '성',
+  violence: '폭력',
+  crime: '범죄',
+  medical: '의학',
+}
+const sensitiveTypeLabel = (type) => sensitiveLabels[type] || type
 
 const postId = computed(() => route.params.id)
 
@@ -71,6 +86,7 @@ function formatDate(value) {
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    hour12: false,
   })
 }
 
@@ -101,11 +117,23 @@ async function loadData() {
     const appendageData = await appendageResponse.json()
 
     currentUserHash.value = me.user_hash
-    currentUserName.value = me.name || me.email?.split('@')[0] || '이름 없음'
+    currentUserName.value = me.name || me.email?.split('@')[0] || '사용자'
     currentUserImage.value = me.profile_image || ''
     post.value = postData.post
     comments.value = commentData.comments
-    appendages.value = appendageData.appendages || []
+    const loadedAppendages = appendageData.appendages || []
+    loadedAppendages.forEach((appendage) => {
+      appendage.recognized = Number(appendage.recognized) === 0 ? 0 : 1
+    })
+    await Promise.all(
+      loadedAppendages.map(async (appendage) => {
+        const response = await fetch(`${API_URL}/api/appendages/${appendage.id}/comments`, {
+          credentials: 'include',
+        })
+        appendage.comments = response.ok ? (await response.json()).comments || [] : []
+      }),
+    )
+    appendages.value = loadedAppendages
     currentRating.value = postData.actions?.rating ?? null
     recommended.value = postData.actions?.recommended ?? false
   } catch (error) {
@@ -275,6 +303,35 @@ async function reportPost() {
   }
 }
 
+async function reportItem(url) {
+  const reason = prompt('신고 사유를 입력해주세요.', '부적절한 내용')
+  if (reason === null) return
+  const response = await fetch(`${API_URL}${url}/report`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason: reason.trim() }),
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.error || '신고에 실패했습니다.')
+}
+
+async function reportComment(commentId) {
+  try {
+    await reportItem(`/api/comments/${commentId}`)
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
+async function reportAppendage(appendageId) {
+  try {
+    await reportItem(`/api/appendages/${appendageId}`)
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
 async function ratePost(score) {
   try {
     const response = await fetch(`${API_URL}/api/posts/${postId.value}/rating`, {
@@ -312,6 +369,116 @@ async function toggleRecommendation() {
   }
 }
 
+async function toggleJournalRecognition() {
+  try {
+    const response = await fetch(`${API_URL}/api/posts/${postId.value}/recognition`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '처리하지 못했습니다.')
+    recommended.value = data.unrecognized
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
+async function toggleResponseRecognition(appendage) {
+  try {
+    const response = await fetch(`${API_URL}/api/appendages/${appendage.id}/recognition`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '처리하지 못했습니다.')
+    appendage.recognized = data.recognized ? 1 : 0
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
+function responseCommentsOf(appendage) {
+  return (appendage.comments || []).filter((comment) => comment.parent_id === null)
+}
+
+async function submitResponseComment(appendage) {
+  const content = responseCommentInputs.value[appendage.id] || ''
+  if (!content.trim()) return
+  try {
+    const response = await fetch(`${API_URL}/api/appendages/${appendage.id}/comments`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: content.trim(), parent_id: null }),
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '리스폰스 댓글 작성에 실패했습니다.')
+    responseCommentInputs.value[appendage.id] = ''
+    appendage.comments.push({
+      id: data.id,
+      post_id: postId.value,
+      appendage_id: appendage.id,
+      parent_id: null,
+      content: content.trim(),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      author_hash: currentUserHash.value,
+      author_name: currentUserName.value,
+      author_image: currentUserImage.value,
+      recognized: 1,
+      comments: [],
+    })
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
+function startResponseEdit(comment) {
+  responseEditingCommentId.value = comment.id
+  responseEditContent.value = comment.content
+}
+
+async function saveResponseComment(appendage, comment) {
+  if (!responseEditContent.value.trim()) return
+  try {
+    const response = await fetch(`${API_URL}/api/comments/${comment.id}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: responseEditContent.value.trim() }),
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '댓글 수정에 실패했습니다.')
+    comment.content = responseEditContent.value.trim()
+    comment.updated_at = new Date().toISOString()
+    responseEditingCommentId.value = null
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
+async function removeResponseComment(appendage, commentId) {
+  if (!confirm('댓글을 삭제할까요?')) return
+  try {
+    const response = await fetch(`${API_URL}/api/comments/${commentId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '댓글 삭제에 실패했습니다.')
+    appendage.comments = appendage.comments.filter(
+      (comment) => comment.id !== commentId && comment.parent_id !== commentId,
+    )
+  } catch (error) {
+    errorMessage.value = error.message
+  }
+}
+
+function handleResponseScroll(event) {
+  const width = event.currentTarget.clientWidth
+  if (width) currentResponseIndex.value = Math.round(event.currentTarget.scrollLeft / width)
+}
+
 async function submitAppendage() {
   if (!appendageInput.value.trim()) return
 
@@ -323,7 +490,7 @@ async function submitAppendage() {
       body: JSON.stringify({ content: appendageInput.value.trim() }),
     })
     const data = await response.json()
-    if (!response.ok) throw new Error(data.error || '첨언 작성에 실패했습니다.')
+    if (!response.ok) throw new Error(data.error || '리스폰스 작성에 실패했습니다.')
 
     const newContent = appendageInput.value.trim()
     appendageInput.value = ''
@@ -353,7 +520,7 @@ async function saveAppendage(appendageId) {
       body: JSON.stringify({ content: editAppendageContent.value.trim() }),
     })
     const data = await response.json()
-    if (!response.ok) throw new Error(data.error || '첨언 수정에 실패했습니다.')
+    if (!response.ok) throw new Error(data.error || '리스폰스 수정에 실패했습니다.')
     editingAppendageId.value = null
     const target = appendages.value.find((appendage) => appendage.id === appendageId)
     if (target) {
@@ -366,7 +533,7 @@ async function saveAppendage(appendageId) {
 }
 
 async function removeAppendage(appendageId) {
-  if (!confirm('첨언을 삭제할까요?')) return
+  if (!confirm('리스폰스를 삭제할까요?')) return
 
   try {
     const response = await fetch(`${API_URL}/api/appendages/${appendageId}`, {
@@ -374,7 +541,7 @@ async function removeAppendage(appendageId) {
       credentials: 'include',
     })
     const data = await response.json()
-    if (!response.ok) throw new Error(data.error || '첨언 삭제에 실패했습니다.')
+    if (!response.ok) throw new Error(data.error || '리스폰스 삭제에 실패했습니다.')
     appendages.value = appendages.value.filter((appendage) => appendage.id !== appendageId)
   } catch (error) {
     errorMessage.value = error.message
@@ -420,7 +587,18 @@ onMounted(loadData)
 
     <template v-else>
       <article class="post-content">
-        <div class="post-category">{{ post.topic }}</div>
+        <div class="post-categories">
+          <span
+            v-for="(topic, index) in post.topics?.length ? post.topics : [post.topic]"
+            :key="topic"
+            :class="['post-category', { primary: index === 0 }]"
+          >
+            {{ topic }}
+          </span>
+        </div>
+        <div v-if="post.sensitive_types?.length" class="sensitive-warning">
+          민감 콘텐츠 · {{ post.sensitive_types.map(sensitiveTypeLabel).join(', ') }}
+        </div>
 
         <h1>{{ post.title }}</h1>
 
@@ -436,7 +614,9 @@ onMounted(loadData)
             </div>
 
             <div class="author-info">
-              <strong>{{ post.author_name || '이름 없음' }}</strong>
+              <strong>{{
+                post.author_name || post.author_email?.split('@')[0] || '사용자'
+              }}</strong>
               <span>{{ formatDate(post.created_at) }}</span>
             </div>
           </button>
@@ -460,11 +640,10 @@ onMounted(loadData)
           <div class="engagement-row">
             <button
               :class="['recommend-button', { active: recommended }]"
-              @click="toggleRecommendation"
+              @click="toggleJournalRecognition"
             >
-              <ThumbsUp :size="17" :fill="recommended ? 'currentColor' : 'none'" />
-              {{ recommended ? '추천됨' : '추천' }}
-              <span>{{ post.recommendation_count || 0 }}</span>
+              <ThumbsDown :size="17" :fill="recommended ? 'currentColor' : 'none'" />
+              {{ recommended ? '일지로 미인정 취소' : '일지로 미인정' }}
             </button>
 
             <button
@@ -480,7 +659,7 @@ onMounted(loadData)
 
           <div class="rating-panel">
             <strong
-              >퀄리티 {{ post.rating_count || 0 }}개 · 평균
+              >별점 {{ post.rating_count || 0 }}개 · 평균
               {{ Number(post.rating_average || 0).toFixed(1) }}점</strong
             >
 
@@ -499,12 +678,14 @@ onMounted(loadData)
                   :class="{ selected: star <= (hoverRating || currentRating || 0) }"
                 />
               </button>
-              <span v-if="currentRating !== null" class="rating-edit-label"
-                >내 평가 {{ currentRating }}점 · 다시 선택해 수정</span
-              >
             </div>
           </div>
         </div>
+
+          <div class="post-view-stats">
+            <span><Eye :size="15" /> 조회수 {{ post.read_count || 0 }}</span>
+            <span v-if="isMyPost()"><ThumbsDown :size="15" /> 미인정 {{ post.unrecognized_count || 0 }}명</span>
+          </div>
 
         <div class="post-actions" v-if="isMyPost()">
           <button @click="editPost">수정</button>
@@ -544,7 +725,9 @@ onMounted(loadData)
             >
               <img v-if="comment.author_image" :src="comment.author_image" alt="" />
               <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
-              <strong>{{ comment.author_name || '이름 없음' }}</strong>
+              <strong>{{
+                comment.author_name || comment.author_email?.split('@')[0] || '사용자'
+              }}</strong>
             </button>
             <span>{{ formatDate(comment.created_at) }}</span>
           </div>
@@ -561,6 +744,7 @@ onMounted(loadData)
 
           <div class="comment-actions">
             <button @click="startReply(comment)">답글</button>
+            <button @click="reportComment(comment.id)">신고</button>
 
             <template v-if="isMyComment(comment)">
               <button @click="startEditComment(comment)">수정</button>
@@ -594,7 +778,9 @@ onMounted(loadData)
                 >
                   <img v-if="reply.author_image" :src="reply.author_image" alt="" />
                   <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
-                  <strong>{{ reply.author_name || '이름 없음' }}</strong>
+                  <strong>{{
+                    reply.author_name || reply.author_email?.split('@')[0] || '사용자'
+                  }}</strong>
                 </button>
                 <span>{{ formatDate(reply.created_at) }}</span>
               </div>
@@ -610,6 +796,7 @@ onMounted(loadData)
               <p v-else class="comment-content">{{ reply.content }}</p>
 
               <div class="comment-actions">
+                <button @click="reportComment(reply.id)">신고</button>
                 <template v-if="isMyComment(reply)">
                   <button @click="startEditComment(reply)">수정</button>
                   <button class="delete" @click="removeComment(reply.id)">삭제</button>
@@ -627,50 +814,117 @@ onMounted(loadData)
       <section class="comments-section appendages-section">
         <h2>
           <MessageCircle :size="19" />
-          첨언 {{ appendages.length }}개
+          리스폰스 {{ appendages.length }}개
         </h2>
 
         <div class="comment-write">
           <textarea
             v-model="appendageInput"
-            placeholder="첨언을 입력해주세요."
+            placeholder="리스폰스를 입력해주세요."
             rows="3"
             maxlength="5000"
           ></textarea>
 
-          <button @click="submitAppendage">첨언 작성</button>
+          <button @click="submitAppendage">리스폰스 작성</button>
         </div>
 
-        <div v-if="appendages.length === 0" class="no-comments">아직 첨언이 없습니다.</div>
+        <div v-if="appendages.length === 0" class="no-comments">아직 리스폰스가 없습니다.</div>
 
-        <div v-for="appendage in appendages" :key="appendage.id" class="comment">
-          <div class="comment-author">
-            <button
-              type="button"
-              class="comment-profile-link"
-              @click="openAuthorProfile(appendage.author_hash, appendage.author_email)"
-            >
-              <img v-if="appendage.author_image" :src="appendage.author_image" alt="" />
-              <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
-              <strong>{{ appendage.author_name || '이름 없음' }}</strong>
-            </button>
-            <span>{{ formatDate(appendage.created_at) }}</span>
-          </div>
+        <div ref="responseTrack" class="response-track" @scroll.passive="handleResponseScroll">
+          <div v-for="appendage in appendages" :key="appendage.id" class="response-slide">
+            <div :class="['comment', { 'unrecognized-response': appendage.recognized === 0 }]">
+              <div class="comment-author">
+                <button
+                  type="button"
+                  class="comment-profile-link"
+                  @click="openAuthorProfile(appendage.author_hash, appendage.author_email)"
+                >
+                  <img v-if="appendage.author_image" :src="appendage.author_image" alt="" />
+                  <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
+                  <strong>{{
+                    appendage.author_name || appendage.author_email?.split('@')[0] || '사용자'
+                  }}</strong>
+                </button>
+                <span>{{ formatDate(appendage.created_at) }}</span>
+              </div>
 
-          <div v-if="editingAppendageId === appendage.id">
-            <textarea v-model="editAppendageContent" rows="3"></textarea>
-            <div class="small-actions">
-              <button @click="saveAppendage(appendage.id)">저장</button>
-              <button @click="editingAppendageId = null">취소</button>
+              <div v-if="editingAppendageId === appendage.id">
+                <textarea v-model="editAppendageContent" rows="3"></textarea>
+                <div class="small-actions">
+                  <button @click="saveAppendage(appendage.id)">저장</button>
+                  <button @click="editingAppendageId = null">취소</button>
+                </div>
+              </div>
+
+              <p v-else class="comment-content">{{ appendage.content }}</p>
+
+              <div class="comment-actions">
+                <button @click="reportAppendage(appendage.id)">신고</button>
+                <button v-if="isMyPost()" @click="toggleResponseRecognition(appendage)">
+                  {{ appendage.recognized === 0 ? '리스폰스로 인정' : '리스폰스로 미인정' }}
+                </button>
+              </div>
+              <div class="response-comments">
+                <div class="response-comment-write">
+                  <textarea
+                    v-model="responseCommentInputs[appendage.id]"
+                    placeholder="리스폰스에 댓글 달기"
+                    rows="3"
+                    maxlength="5000"
+                  ></textarea>
+                  <button @click="submitResponseComment(appendage)">댓글</button>
+                </div>
+                <div
+                  v-for="comment in responseCommentsOf(appendage)"
+                  :key="comment.id"
+                  class="response-comment"
+                >
+                  <div class="comment-author">
+                    <button
+                      type="button"
+                      class="comment-profile-link"
+                      @click="openAuthorProfile(comment.author_hash, comment.author_email)"
+                    >
+                      <img v-if="comment.author_image" :src="comment.author_image" alt="" />
+                      <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
+                      <strong>{{
+                        comment.author_name || comment.author_email?.split('@')[0] || '사용자'
+                      }}</strong>
+                    </button>
+                    <span>{{ formatDate(comment.created_at) }}</span>
+                  </div>
+                  <template v-if="responseEditingCommentId === comment.id">
+                    <textarea v-model="responseEditContent" rows="3"></textarea>
+                    <div class="small-actions">
+                      <button @click="saveResponseComment(appendage, comment)">저장</button>
+                      <button @click="responseEditingCommentId = null">취소</button>
+                    </div>
+                  </template>
+                  <p v-else class="comment-content">{{ comment.content }}</p>
+                  <div class="comment-actions">
+                    <button @click="reportComment(comment.id)">신고</button>
+                    <template v-if="isMyComment(comment)">
+                      <button @click="startResponseEdit(comment)">수정</button>
+                      <button class="delete" @click="removeResponseComment(appendage, comment.id)">
+                        삭제
+                      </button>
+                    </template>
+                  </div>
+                </div>
+              </div>
+              <div v-if="isMyAppendage(appendage)" class="comment-actions">
+                <button @click="startEditAppendage(appendage)">수정</button>
+                <button class="delete" @click="removeAppendage(appendage.id)">삭제</button>
+              </div>
             </div>
           </div>
-
-          <p v-else class="comment-content">{{ appendage.content }}</p>
-
-          <div v-if="isMyAppendage(appendage)" class="comment-actions">
-            <button @click="startEditAppendage(appendage)">수정</button>
-            <button class="delete" @click="removeAppendage(appendage.id)">삭제</button>
-          </div>
+        </div>
+        <div v-if="appendages.length > 1" class="response-dots" aria-label="리스폰스 위치">
+          <span
+            v-for="(_, index) in appendages"
+            :key="index"
+            :class="{ active: currentResponseIndex === index }"
+          ></span>
         </div>
       </section>
     </template>
@@ -687,6 +941,14 @@ onMounted(loadData)
   background: #f8fafc;
   color: #172033;
   padding-bottom: 60px;
+  display: flex;
+  flex-direction: column;
+}
+.post-page > .appendages-section {
+  order: 2;
+}
+.post-page > .comments-section:not(.appendages-section) {
+  order: 3;
 }
 
 .topbar {
@@ -730,6 +992,32 @@ onMounted(loadData)
   background: #eff6ff;
   color: #2563eb;
   font-size: 12px;
+}
+.post-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.post-category.primary {
+  background: #dbeafe;
+  font-weight: 700;
+}
+.post-category b {
+  margin-left: 4px;
+  font-size: 9px;
+  color: #1d4ed8;
+}
+
+.sensitive-warning {
+  display: inline-block;
+  margin: 10px 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .post-content h1 {
@@ -894,10 +1182,22 @@ onMounted(loadData)
 
 .rating-stars button {
   border: 0;
-  background: transparent;
+  background: #fff;
+  box-shadow: none;
   padding: 2px;
   color: #cbd5e1;
   cursor: pointer;
+}
+
+.engagement-panel .rating-stars button {
+  background: #fff;
+  color: #cbd5e1;
+  padding: 2px;
+  border-radius: 0;
+}
+
+.engagement-panel .rating-stars button:hover {
+  background: #fff;
 }
 
 .rating-stars button:hover,
@@ -924,6 +1224,21 @@ onMounted(loadData)
 
 .engagement-panel .active {
   background: #1d4ed8;
+}
+
+.post-view-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.post-view-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .post-actions,
@@ -1041,6 +1356,9 @@ textarea:focus {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.unrecognized-response {
+  opacity: 0.45;
+}
 
 .comment-actions {
   margin-top: 10px;
@@ -1087,6 +1405,93 @@ textarea:focus {
 
 .appendages-section {
   margin-top: 30px;
+}
+
+.response-track {
+  display: flex;
+  width: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.response-track::-webkit-scrollbar {
+  display: none;
+}
+
+.response-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.response-slide > .comment {
+  min-height: 220px;
+  box-sizing: border-box;
+}
+
+.response-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.response-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+
+.response-dots span.active {
+  width: 18px;
+  border-radius: 999px;
+  background: #2563eb;
+}
+
+.response-comments {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #edf0f4;
+}
+
+.response-comment-write {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.response-comment-write input,
+.response-comment-write textarea {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  height: auto;
+  border: 1px solid #dce3ec;
+  border-radius: 8px;
+  padding: 9px;
+  font: inherit;
+  font-size: 12px;
+  font: inherit;
+  resize: vertical;
+}
+
+.response-comment-write button,
+.response-comment > button {
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 14px;
+  background: #2563eb;
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.response-comment {
+  padding: 20px 0;
+  border-bottom: 1px solid #edf0f4;
 }
 
 .appendage {

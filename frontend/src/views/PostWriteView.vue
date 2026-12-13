@@ -17,7 +17,7 @@ import {
 
 const router = useRouter()
 const route = useRoute()
-const API_URL = 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const topics = [
   '철학·사상',
@@ -31,7 +31,7 @@ const topics = [
   '생명·의학',
   '기술·공학',
   '예술·창작',
-  '생활·라이프스타일',
+  '생활·라이프',
   '취미·여가',
   '스포츠',
 ]
@@ -39,6 +39,7 @@ const topics = [
 const title = ref('')
 const content = ref('')
 const topic = ref('')
+const selectedTopics = ref([])
 const sourceInfo = ref('')
 const tags = ref([])
 const tagInput = ref('')
@@ -57,8 +58,26 @@ const deletingImageName = ref('')
 const draftKey = ref(route.params.id ? `edit-${route.params.id}` : `draft-${crypto.randomUUID()}`)
 const isAdmin = ref(false)
 const isNotice = ref(false)
+const sensitiveTypes = ref([])
+const sensitiveOptions = [
+  { value: 'politics', label: '정치' },
+  { value: 'sex', label: '성' },
+  { value: 'violence', label: '폭력' },
+  { value: 'crime', label: '범죄' },
+  { value: 'medical', label: '의학' },
+]
 
 const isEdit = computed(() => Boolean(route.params.id))
+
+function toggleTopic(selectedTopic, checked) {
+  if (checked) {
+    if (selectedTopics.value.length >= 3) return
+    selectedTopics.value = [...selectedTopics.value, selectedTopic]
+  } else {
+    selectedTopics.value = selectedTopics.value.filter((item) => item !== selectedTopic)
+  }
+  topic.value = selectedTopics.value[0] || ''
+}
 
 async function loadPost() {
   try {
@@ -89,9 +108,11 @@ async function loadPost() {
     title.value = data.post.title
     content.value = data.post.content
     topic.value = data.post.topic
+    selectedTopics.value = data.post.topics || [data.post.topic]
     sourceInfo.value = data.post.source_info || ''
     tags.value = data.post.tags || []
     isNotice.value = Boolean(data.post.is_notice)
+    sensitiveTypes.value = data.post.sensitive_types || []
   } catch (error) {
     errorMessage.value = error.message
   } finally {
@@ -116,6 +137,7 @@ async function submitPost() {
     errorMessage.value = '주제를 선택해주세요.'
     return
   }
+  if (!selectedTopics.value.length) selectedTopics.value = [topic.value]
 
   loading.value = true
 
@@ -132,9 +154,11 @@ async function submitPost() {
         title: title.value,
         content: content.value,
         topic: topic.value,
+        topics: selectedTopics.value,
         source_info: sourceInfo.value,
         tags: tags.value,
         is_notice: isNotice.value,
+        sensitive_types: sensitiveTypes.value,
         draft_key: draftKey.value,
       }),
     })
@@ -317,13 +341,29 @@ onMounted(loadPost)
     </header>
 
     <section class="form">
-      <label for="topic">주제</label>
-      <select id="topic" v-model="topic">
+      <label for="topic">대분야 (최대 3개, 첫 선택이 우선 분야)</label>
+      <div v-if="selectedTopics.length" class="selected-topic-stack" aria-label="selected topics in order">
+        <span v-for="(item, index) in selectedTopics" :key="`top-${item}`" class="selected-topic-chip">
+          <b>{{ index + 1 }}</b>{{ item }}
+        </span>
+      </div>
+      <div class="topic-options">
         <option value="" disabled>주제를 선택해주세요</option>
-        <option v-for="item in topics" :key="item" :value="item">
+        <label v-for="item in topics" :key="item">
+          <input
+            type="checkbox"
+            :checked="selectedTopics.includes(item)"
+            :disabled="selectedTopics.length >= 3 && !selectedTopics.includes(item)"
+            @change="toggleTopic(item, $event.target.checked)"
+          />
           {{ item }}
-        </option>
-      </select>
+        </label>
+      </div>
+      <div v-if="false" class="selected-topic-stack">
+        <span v-for="(item, index) in selectedTopics" :key="item" class="selected-topic-chip">
+          <b>{{ index + 1 }}</b>{{ item }}
+        </span>
+      </div>
 
       <label for="title">제목</label>
       <input id="title" v-model="title" maxlength="100" placeholder="제목을 입력해주세요" />
@@ -484,6 +524,17 @@ onMounted(loadPost)
         <input v-model="isNotice" type="checkbox" />
         <span>이 글을 공지로 등록</span>
       </label>
+
+      <div class="sensitive-section">
+        <div class="sensitive-title">민감 콘텐츠 유형 <span>(복수 선택 가능)</span></div>
+        <fieldset class="sensitive-fieldset" aria-label="민감 콘텐츠 유형">
+        <label v-for="option in sensitiveOptions" :key="option.value" class="sensitive-option">
+          <input v-model="sensitiveTypes" type="checkbox" :value="option.value" />
+          <span>{{ option.label }}</span>
+        </label>
+          <small>선택하면 게시글에 민감 콘텐츠 표시가 추가됩니다.</small>
+        </fieldset>
+      </div>
 
       <button class="submit-button" :disabled="loading" @click="submitPost">
         {{ loading ? '저장 중...' : isEdit ? '수정 완료' : '게시글 작성' }}
@@ -946,6 +997,118 @@ onMounted(loadPost)
   cursor: pointer;
 }
 
+.sensitive-title {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.topic-options {
+  width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  overflow: visible;
+}
+
+.topic-options > option {
+  display: none;
+}
+
+.topic-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: white;
+  color: #475569;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.topic-options input {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  margin: 0;
+  accent-color: #2563eb;
+}
+
+.selected-topic-stack {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  margin-top: 10px;
+  padding: 2px 0 5px;
+}
+
+.selected-topic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 7px 10px 7px 7px;
+  border-radius: 999px;
+  background: #1d4ed8;
+  color: white;
+  font-size: 12px;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.18);
+}
+
+.selected-topic-chip b {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 10px;
+}
+
+.sensitive-title span {
+  font-weight: 400;
+}
+
+.sensitive-fieldset {
+  margin: 6px 0 0;
+  padding: 14px;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  background: #fffaf5;
+}
+
+.sensitive-option {
+  display: inline-flex;
+  gap: 6px;
+  margin: 8px 18px 0 0;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.sensitive-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #2563eb;
+}
+
+.sensitive-fieldset small {
+  display: block;
+  margin-top: 10px;
+  color: #9a3412;
+}
+
 .notice-checkbox input {
   width: 16px;
   height: 16px;
@@ -953,6 +1116,15 @@ onMounted(loadPost)
 }
 
 @media (max-width: 600px) {
+  .topic-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .topic-options label {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
   .image-upload-fields {
     grid-template-columns: 1fr;
   }

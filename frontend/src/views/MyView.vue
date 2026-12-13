@@ -1,10 +1,21 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, MessageCircle, UserRound, Pencil, Trash2, ChevronRight, X } from 'lucide-vue-next'
+import {
+  ArrowLeft,
+  MessageCircle,
+  UserRound,
+  Pencil,
+  Trash2,
+  Eye,
+  ThumbsDown,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from 'lucide-vue-next'
 
 const router = useRouter()
-const API_URL = 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const posts = ref([])
 const topics = ref([])
@@ -12,13 +23,81 @@ const selectedTopic = ref('')
 const loading = ref(true)
 const errorMessage = ref('')
 const deleteTarget = ref(null)
+const activityDays = ref([])
+const selectedWeekIndex = ref(0)
+const selectedDate = ref('')
+const hasMore = ref(false)
+const loadingMore = ref(false)
 
-async function fetchPosts() {
-  loading.value = true
+function weekStart(dateValue) {
+  const date = new Date(`${dateValue}T00:00:00Z`)
+  const day = date.getUTCDay() || 7
+  date.setUTCDate(date.getUTCDate() - day + 1)
+  return date.toISOString().slice(0, 10)
+}
+
+const activityWeeks = computed(() => {
+  const groups = new Map()
+  activityDays.value.forEach((day) => {
+    const start = weekStart(day.date)
+    if (!groups.has(start)) groups.set(start, [])
+    groups.get(start).push(day)
+  })
+  return [...groups.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([start, days]) => {
+      const anchor = new Date(`${days[0].date}T00:00:00Z`)
+      return {
+        start,
+        label: `${anchor.getUTCMonth() + 1}월 ${Math.ceil(anchor.getUTCDate() / 7)}주차`,
+        status: days[0].week_status,
+        days,
+      }
+    })
+})
+
+const selectedWeek = computed(() => activityWeeks.value[selectedWeekIndex.value] || null)
+
+const selectedWeekDays = computed(() => {
+  if (!selectedWeek.value) return []
+  const lookup = new Map(selectedWeek.value.days.map((day) => [day.date, day]))
+  const start = new Date(`${selectedWeek.value.start}T00:00:00Z`)
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(start)
+    date.setUTCDate(start.getUTCDate() + index)
+    const dateValue = date.toISOString().slice(0, 10)
+    return lookup.get(dateValue) || {
+      date: dateValue,
+      journals: 0,
+      responses: 0,
+      topics: [],
+      week_status: selectedWeek.value.status,
+    }
+  })
+})
+
+function moveWeek(direction) {
+  selectedWeekIndex.value = Math.max(
+    0,
+    Math.min(activityWeeks.value.length - 1, selectedWeekIndex.value + direction),
+  )
+}
+
+function formatCalendarDay(value) {
+  const date = new Date(`${value}T00:00:00Z`)
+  return `${date.getUTCMonth() + 1}/${date.getUTCDate()}`
+}
+
+async function fetchPosts(append = false) {
+  if (append) loadingMore.value = true
+  else loading.value = true
   errorMessage.value = ''
 
   try {
-    const query = selectedTopic.value ? `?topic=${encodeURIComponent(selectedTopic.value)}` : ''
+    const params = new URLSearchParams()
+    if (selectedTopic.value) params.set('topic', selectedTopic.value)
+    if (selectedDate.value) params.set('before', selectedDate.value)
+    const query = params.toString() ? `?${params.toString()}` : ''
     const response = await fetch(`${API_URL}/api/my/posts${query}`, { credentials: 'include' })
 
     if (response.status === 401) {
@@ -29,17 +108,41 @@ async function fetchPosts() {
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '내 게시글을 불러오지 못했습니다.')
 
-    posts.value = data.posts
+    posts.value = append ? [...posts.value, ...data.posts] : data.posts
     topics.value = data.topics
+    hasMore.value = data.has_more === true
   } catch (error) {
     errorMessage.value = error.message
   } finally {
     loading.value = false
+    loadingMore.value = false
+  }
+}
+
+async function fetchActivity() {
+  try {
+    const meResponse = await fetch(`${API_URL}/api/me`, { credentials: 'include' })
+    if (!meResponse.ok) return
+    const me = await meResponse.json()
+    const response = await fetch(`${API_URL}/api/profiles/${me.user_hash}/activity`, {
+      credentials: 'include',
+    })
+    if (response.ok) {
+      activityDays.value = (await response.json()).days || []
+      selectedWeekIndex.value = Math.max(activityWeeks.value.length - 1, 0)
+    }
+  } catch {
+    activityDays.value = []
   }
 }
 
 function selectTopic(topic) {
   selectedTopic.value = topic
+  fetchPosts()
+}
+
+function selectCalendarDate(date) {
+  selectedDate.value = selectedDate.value === date ? '' : date
   fetchPosts()
 }
 
@@ -80,12 +183,19 @@ async function confirmDelete() {
 function formatDate(value) {
   if (!value) return ''
   return new Date(value).toLocaleString('ko-KR', {
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
   })
 }
 
-onMounted(fetchPosts)
+onMounted(() => {
+  fetchPosts()
+  fetchActivity()
+})
 </script>
 
 <template>
@@ -94,10 +204,46 @@ onMounted(fetchPosts)
       <button class="back-button" @click="router.push('/home')">
         <ArrowLeft :size="20" />
       </button>
-      <h1>내가 작성한 글</h1>
+      <h1>마이페이지</h1>
     </header>
 
     <section class="page-content">
+      <section class="activity-calendar">
+        <div class="calendar-heading">
+          <h2>활동 캘린더 <small>1인 1주 3지 7리</small></h2>
+          <div v-if="selectedWeek" class="calendar-week-controls">
+            <button type="button" :disabled="selectedWeekIndex === 0" aria-label="이전 주" @click="moveWeek(-1)">
+              <ChevronLeft :size="18" />
+            </button>
+            <strong>{{ selectedWeek.label }}</strong>
+            <button type="button" :disabled="selectedWeekIndex === activityWeeks.length - 1" aria-label="다음 주" @click="moveWeek(1)">
+              <ChevronRight :size="18" />
+            </button>
+          </div>
+        </div>
+        <div v-if="selectedWeek" class="calendar-days">
+          <article
+            v-for="day in selectedWeekDays"
+            :key="day.date"
+            :class="['calendar-day', day.week_status, { selected: selectedDate === day.date }]"
+            role="button"
+            tabindex="0"
+            :aria-label="`${formatCalendarDay(day.date)} 기준 글 보기`"
+            @click="selectCalendarDate(day.date)"
+            @keydown.enter="selectCalendarDate(day.date)"
+          >
+            <strong>{{ formatCalendarDay(day.date) }}</strong>
+            <span>일지 {{ day.journals }} · 리스폰스 {{ day.responses }}</span>
+            <small>{{ day.topics.length ? day.topics.join(', ') : '활동 없음' }}</small>
+          </article>
+        </div>
+        <p v-else class="empty-calendar">아직 활동 기록이 없습니다.</p>
+        <p v-if="selectedDate" class="calendar-filter-status">
+          {{ formatCalendarDay(selectedDate) }} 및 이전에 작성된 글을 표시 중입니다.
+          <button type="button" @click="selectCalendarDate(selectedDate)">전체 보기</button>
+        </p>
+      </section>
+
       <div class="topic-list">
         <button :class="{ active: selectedTopic === '' }" @click="selectTopic('')">전체</button>
         <button
@@ -123,25 +269,37 @@ onMounted(fetchPosts)
       </div>
 
       <div v-else class="post-list">
-        <article v-for="post in posts" :key="post.id" class="post-card">
+        <article v-for="post in posts" :key="post.id" :class="['post-card', { 'unrecognized-post': post.journal_recognized === false }]">
           <div class="post-main" @click="openPost(post.id)">
             <div class="post-top">
-              <span class="topic-badge">{{ post.topic }}</span>
+              <div class="post-badges">
+                <span
+                  v-for="(topic, index) in post.topics?.length ? post.topics : [post.topic]"
+                  :key="topic"
+                  class="topic-badge"
+                  :class="{ primary: index === 0 }"
+                >
+                  {{ topic }}
+                </span>
+                <span v-if="post.sensitive_types?.length" class="sensitive-badge">민감 콘텐츠</span>
+              </div>
               <span class="post-date">{{ formatDate(post.created_at) }}</span>
             </div>
 
             <h2>{{ post.title }}</h2>
-            <p class="post-preview">{{ post.content }}</p>
+            <p v-if="!post.sensitive_types?.length" class="post-preview">{{ post.content }}</p>
 
             <div class="post-bottom">
               <div class="author">
                 <img v-if="post.author_image" :src="post.author_image" alt="" />
                 <div v-else class="mini-avatar"><UserRound :size="14" /></div>
-                <span>{{ post.author_name || '이름 없음' }}</span>
+                <span>{{ post.author_name || post.author_email?.split('@')[0] || '사용자' }}</span>
               </div>
 
               <div class="post-meta">
                 <span><MessageCircle :size="15" />{{ post.comment_count }}</span>
+                <span><Eye :size="15" />{{ post.read_count || 0 }}</span>
+                <span class="unrecognized-count"><ThumbsDown :size="15" />{{ post.unrecognized_count || 0 }}</span>
                 <ChevronRight :size="17" />
               </div>
             </div>
@@ -157,6 +315,9 @@ onMounted(fetchPosts)
           </div>
         </article>
       </div>
+      <button v-if="hasMore && !loading" class="load-more-button" type="button" :disabled="loadingMore" @click="fetchPosts(true)">
+        {{ loadingMore ? '불러오는 중...' : '더 불러오기' }}
+      </button>
     </section>
 
     <div v-if="deleteTarget" class="modal-backdrop" @click.self="closeDeletePopup">
@@ -177,50 +338,440 @@ onMounted(fetchPosts)
 </template>
 
 <style scoped>
-* { box-sizing: border-box; }
-.my-page { min-height: 100vh; background: #f8fafc; color: #172033; }
-.topbar { height: 66px; padding: 0 22px; background: white; border-bottom: 1px solid #e8edf3; display: flex; align-items: center; gap: 12px; }
-.topbar h1 { font-size: 18px; }
-.back-button { width: 38px; height: 38px; border: 0; border-radius: 10px; background: #f1f5f9; display: grid; place-items: center; cursor: pointer; }
-.page-content { max-width: 850px; margin: 0 auto; padding: 35px 20px 70px; }
-.topic-list { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 15px; scrollbar-width: none; }
-.topic-list::-webkit-scrollbar { display: none; }
-.topic-list button { flex-shrink: 0; border: 1px solid #e2e8f0; background: white; color: #64748b; border-radius: 20px; padding: 8px 13px; font-size: 12px; cursor: pointer; }
-.topic-list button.active { background: #172033; border-color: #172033; color: white; }
-.post-list { display: flex; flex-direction: column; gap: 12px; }
-.post-card { position: relative; background: white; border: 1px solid #e8edf3; border-radius: 15px; padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; transition: border-color .15s, transform .15s; }
-.post-card:hover { border-color: #b8c9e3; transform: translateY(-1px); }
-.post-main { min-width: 0; cursor: pointer; }
-.post-top, .post-bottom, .post-meta, .author { display: flex; align-items: center; }
-.post-top { justify-content: space-between; gap: 10px; }
-.topic-badge { padding: 5px 9px; border-radius: 7px; background: #eff6ff; color: #2563eb; font-size: 11px; }
-.post-date { color: #94a3b8; font-size: 11px; }
-.post-card h2 { font-size: 17px; margin: 13px 0 8px; }
-.post-preview { color: #64748b; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.post-bottom { justify-content: space-between; margin-top: 17px; }
-.author { gap: 7px; color: #64748b; font-size: 12px; }
-.author img, .mini-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
-.mini-avatar { display: grid; place-items: center; background: #edf2f7; color: #64748b; }
-.post-meta { gap: 8px; color: #94a3b8; }
-.post-meta span { display: flex; align-items: center; gap: 5px; font-size: 12px; }
-.post-actions { display: flex; align-items: center; gap: 7px; }
-.post-actions button { height: 38px; border: 0; border-radius: 9px; padding: 0 10px; display: flex; align-items: center; gap: 5px; cursor: pointer; font-size: 12px; font-weight: 700; }
-.edit-button { background: #eff6ff; color: #2563eb; }
-.delete-button { background: #fff1f2; color: #be123c; }
-.state-message, .empty-state { text-align: center; padding: 65px 15px; color: #94a3b8; }
-.empty-state { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.empty-state strong { color: #475569; }
-.state-message button { border: 0; background: #eff6ff; color: #2563eb; padding: 9px 14px; border-radius: 8px; cursor: pointer; }
-.error { color: #dc2626; }
-.modal-backdrop { position: fixed; z-index: 30; inset: 0; background: rgba(15, 23, 42, .45); display: grid; place-items: center; padding: 20px; }
-.delete-modal { position: relative; width: min(420px, 100%); background: white; border-radius: 18px; padding: 28px; text-align: center; box-shadow: 0 20px 55px rgba(15,23,42,.24); }
-.modal-close { position: absolute; right: 14px; top: 14px; width: 34px; height: 34px; border: 0; border-radius: 9px; background: #f1f5f9; display: grid; place-items: center; cursor: pointer; }
-.modal-icon { color: #dc2626; margin: 4px auto 12px; }
-.delete-modal h2 { margin: 0 0 8px; font-size: 18px; }
-.delete-modal p { margin: 0; color: #64748b; font-size: 13px; line-height: 1.6; }
-.modal-actions { display: flex; gap: 8px; margin-top: 22px; }
-.modal-actions button { flex: 1; height: 44px; border: 0; border-radius: 10px; font-weight: 700; cursor: pointer; }
-.cancel-button { background: #f1f5f9; color: #475569; }
-.confirm-delete-button { background: #dc2626; color: white; }
-@media (max-width: 600px) { .page-content { padding: 28px 14px 50px; } .post-card { grid-template-columns: 1fr; } .post-actions { justify-content: flex-end; } }
+* {
+  box-sizing: border-box;
+}
+.my-page {
+  min-height: 100vh;
+  background: #f8fafc;
+  color: #172033;
+}
+.topbar {
+  height: 66px;
+  padding: 0 22px;
+  background: white;
+  border-bottom: 1px solid #e8edf3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.topbar h1 {
+  font-size: 18px;
+}
+.back-button {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: #f1f5f9;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.page-content {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 35px 20px 70px;
+}
+.activity-calendar {
+  margin-bottom: 24px;
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+.activity-calendar h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+.calendar-week-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #334155;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.calendar-week-controls button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+  background: white;
+  color: #2563eb;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.calendar-week-controls button:disabled {
+  color: #cbd5e1;
+  cursor: default;
+}
+.activity-calendar h2 small {
+  margin-left: 6px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 400;
+}
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.calendar-day {
+  padding: 10px;
+  border-radius: 9px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.calendar-day.selected {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+.calendar-day.complete {
+  background: #dbeafe;
+  border-color: #bfdbfe;
+}
+.calendar-day.incomplete {
+  background: #fee2e2;
+  border-color: #fecaca;
+}
+.calendar-day span {
+  color: #475569;
+}
+.calendar-day small {
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+.empty-calendar {
+  margin: 0;
+  color: #94a3b8;
+  text-align: center;
+}
+.calendar-filter-status {
+  margin: 12px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+.calendar-filter-status button {
+  margin-left: 6px;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  cursor: pointer;
+  font-size: inherit;
+}
+.topic-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 15px;
+  scrollbar-width: none;
+}
+.topic-list::-webkit-scrollbar {
+  display: none;
+}
+.topic-list button {
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  background: white;
+  color: #64748b;
+  border-radius: 20px;
+  padding: 8px 13px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.topic-list button.active {
+  background: #172033;
+  border-color: #172033;
+  color: white;
+}
+.post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.load-more-button {
+  display: block;
+  margin: 18px auto 0;
+  min-width: 130px;
+  border: 0;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #2563eb;
+  padding: 9px 14px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.load-more-button:disabled {
+  opacity: .6;
+  cursor: default;
+}
+.post-card {
+  position: relative;
+  background: white;
+  border: 1px solid #e8edf3;
+  border-radius: 15px;
+  padding: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+.post-card:hover {
+  border-color: #b8c9e3;
+  transform: translateY(-1px);
+}
+.post-card.unrecognized-post {
+  opacity: 0.45;
+}
+.post-card.unrecognized-post:hover {
+  opacity: 0.62;
+}
+.post-main {
+  min-width: 0;
+  cursor: pointer;
+}
+.post-top,
+.post-bottom,
+.post-meta,
+.author {
+  display: flex;
+  align-items: center;
+}
+.post-top {
+  justify-content: space-between;
+  gap: 10px;
+}
+.post-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.topic-badge {
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 11px;
+}
+.sensitive-badge {
+  padding: 3px 8px;
+  border: 1px solid #fdba74;
+  border-radius: 999px;
+  background: #ffedd5;
+  color: #9a3412;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.post-date {
+  color: #94a3b8;
+  font-size: 11px;
+}
+.post-card h2 {
+  font-size: 17px;
+  margin: 13px 0 8px;
+}
+.post-preview {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.post-bottom {
+  justify-content: space-between;
+  margin-top: 17px;
+}
+.author {
+  gap: 7px;
+  color: #64748b;
+  font-size: 12px;
+}
+.author img,
+.mini-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.mini-avatar {
+  display: grid;
+  place-items: center;
+  background: #edf2f7;
+  color: #64748b;
+}
+.post-meta {
+  gap: 8px;
+  color: #94a3b8;
+}
+.post-meta span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.unrecognized-count {
+  color: #dc2626;
+}
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.post-actions button {
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+.edit-button {
+  background: #eff6ff;
+  color: #2563eb;
+}
+.delete-button {
+  background: #fff1f2;
+  color: #be123c;
+}
+.state-message,
+.empty-state {
+  text-align: center;
+  padding: 65px 15px;
+  color: #94a3b8;
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.empty-state strong {
+  color: #475569;
+}
+.state-message button {
+  border: 0;
+  background: #eff6ff;
+  color: #2563eb;
+  padding: 9px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.error {
+  color: #dc2626;
+}
+.modal-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.delete-modal {
+  position: relative;
+  width: min(420px, 100%);
+  background: white;
+  border-radius: 18px;
+  padding: 28px;
+  text-align: center;
+  box-shadow: 0 20px 55px rgba(15, 23, 42, 0.24);
+}
+.modal-close {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: #f1f5f9;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.modal-icon {
+  color: #dc2626;
+  margin: 4px auto 12px;
+}
+.delete-modal h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.delete-modal p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 22px;
+}
+.modal-actions button {
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cancel-button {
+  background: #f1f5f9;
+  color: #475569;
+}
+.confirm-delete-button {
+  background: #dc2626;
+  color: white;
+}
+@media (max-width: 600px) {
+  .calendar-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .calendar-week-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .calendar-days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .page-content {
+    padding: 28px 14px 50px;
+  }
+  .post-card {
+    grid-template-columns: 1fr;
+  }
+  .post-actions {
+    justify-content: flex-end;
+  }
+}
 </style>

@@ -4,8 +4,10 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, Shield, Trash2, CheckCircle } from 'lucide-vue-next'
 
 const router = useRouter()
-const API_URL = 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 const posts = ref([])
+const comments = ref([])
+const appendages = ref([])
 const loading = ref(true)
 const errorMessage = ref('')
 
@@ -24,6 +26,8 @@ async function loadPosts() {
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '신고 목록을 불러오지 못했습니다.')
     posts.value = data.posts
+    comments.value = data.comments || []
+    appendages.value = data.appendages || []
   } catch (error) {
     errorMessage.value = error.message
   } finally {
@@ -44,6 +48,29 @@ async function clearReport(postId) {
     errorMessage.value = error.message
   }
 }
+
+async function vote(postId, valid) {
+  const response = await fetch(`${API_URL}/api/curator/posts/${postId}/vote`, {
+    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ valid }),
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.error || '신고 처리에 실패했습니다.')
+  await loadPosts()
+}
+
+async function voteTarget(kind, id, valid) {
+  const response = await fetch(`${API_URL}/api/curator/${kind}/${id}/vote`, {
+    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ valid }),
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.error || '신고 처리에 실패했습니다.')
+  await loadPosts()
+}
+
+function voteComment(id, valid) { return voteTarget('comments', id, valid).catch((error) => { errorMessage.value = error.message }) }
+function voteAppendage(id, valid) { return voteTarget('appendages', id, valid).catch((error) => { errorMessage.value = error.message }) }
 
 async function forceDelete(postId) {
   if (!confirm('이 게시글을 강제 삭제할까요?')) return
@@ -81,12 +108,16 @@ onMounted(loadPosts)
 
       <article v-for="post in posts" :key="post.id" class="report-card">
         <div>
-          <span class="topic">{{ post.topic }}</span>
+          <span class="topic">{{ (post.topics?.length ? post.topics : [post.topic]).join(' · ') }}</span>
           <h2>{{ post.title }}</h2>
           <p>{{ post.author_name }} · 신고 {{ post.report_count }}회</p>
         </div>
 
         <div class="actions">
+          <button class="clear" @click="vote(post.id, true)">
+            <CheckCircle :size="16" /> 유효 신고
+          </button>
+          <button class="clear" @click="vote(post.id, false)">비유효 신고</button>
           <button class="clear" @click="clearReport(post.id)">
             <CheckCircle :size="16" /> 신고 해제
           </button>
@@ -94,6 +125,15 @@ onMounted(loadPosts)
             <Trash2 :size="16" /> 강제 삭제
           </button>
         </div>
+      </article>
+
+      <article v-for="comment in comments" :key="`comment-${comment.id}`" class="report-card">
+        <div><span class="topic">댓글 신고</span><h2>{{ comment.content }}</h2><p>{{ comment.author_name }} · 신고 {{ comment.report_count }}회</p></div>
+        <div class="actions"><button class="clear" @click="voteComment(comment.id, true)">유효 신고</button><button class="clear" @click="voteComment(comment.id, false)">비유효 신고</button></div>
+      </article>
+      <article v-for="response in appendages" :key="`response-${response.id}`" class="report-card">
+        <div><span class="topic">리스폰스 신고</span><h2>{{ response.content }}</h2><p>{{ response.author_name }} · 신고 {{ response.report_count }}회</p></div>
+        <div class="actions"><button class="clear" @click="voteAppendage(response.id, true)">유효 신고</button><button class="clear" @click="voteAppendage(response.id, false)">비유효 신고</button></div>
       </article>
     </section>
   </main>

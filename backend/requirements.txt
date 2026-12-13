@@ -1,0 +1,6 @@
+Flask
+Flask-Cors
+Authlib
+python-dotenv
+requests
+Werkzeug
