@@ -189,6 +189,7 @@ def init_db():
                 updated_at TEXT NOT NULL,
                 author_hash TEXT NOT NULL,
                 recognized INTEGER NOT NULL DEFAULT 1,
+                is_temporary INTEGER NOT NULL DEFAULT 0,
                 UNIQUE(post_id, author_hash),
                 FOREIGN KEY (post_id)
                     REFERENCES posts(id) ON DELETE CASCADE,
@@ -336,6 +337,8 @@ def init_db():
             conn.execute("ALTER TABLE appendages ADD COLUMN author_hash TEXT NOT NULL DEFAULT ''")
         if "recognized" not in appendage_columns:
             conn.execute("ALTER TABLE appendages ADD COLUMN recognized INTEGER NOT NULL DEFAULT 1")
+        if "is_temporary" not in appendage_columns:
+            conn.execute("ALTER TABLE appendages ADD COLUMN is_temporary INTEGER NOT NULL DEFAULT 0")
 
         post_image_columns = {
             row["name"]
@@ -698,6 +701,28 @@ def update_post(post_id, title, content, topic, source_info, tags, is_notice=Fal
 
     return cursor.rowcount > 0
 
+def temporary_store_post(post_id, content, author_hash):
+    timestamp = now()
+    with get_db() as conn:
+        row = conn.execute("""
+            SELECT id, is_temporary FROM appendages WHERE post_id = ? AND author_hash = ?
+        """, (post_id, author_hash)).fetchone()
+        if row and row["is_temporary"]:
+            cursor = conn.execute("""
+                UPDATE appendages
+                SET content = ?, updated_at = ?
+                WHERE id = ?
+            """, (content, timestamp, row["id"]))
+            return row["id"]
+        elif row and not row["is_temporary"]:
+            return None  # 이미 존재하는 정식 appendage가 있는 경우, 임시 저장을 허용하지 않음
+        else:
+            cursor = conn.execute("""
+                INSERT INTO appendages (post_id, content, created_at, updated_at, author_hash, is_temporary)
+                VALUES (?, ?, ?, ?, ?, 1)
+            """, (post_id, content, timestamp, timestamp, author_hash))
+            return cursor.lastrowid
+
 
 def report_post(post_id, reporter_hash, reason):
     with get_db() as conn:
@@ -883,7 +908,7 @@ def get_appendages(post_id):
             SELECT a.*, u.email AS author_email, u.name AS author_name, u.profile_image AS author_image
             FROM appendages a
             JOIN users u ON u.user_hash = a.author_hash
-            WHERE a.post_id = ?
+            WHERE a.post_id = ? and a.is_temporary = 0
             ORDER BY a.created_at ASC, a.id ASC
         """, (post_id,)).fetchall()
     return [dict(row) for row in rows]
@@ -893,15 +918,21 @@ def create_appendage(post_id, content, author_hash):
     timestamp = now()
     with get_db() as conn:
         cursor = conn.execute("""
-            INSERT INTO appendages (post_id, content, created_at, updated_at, author_hash)
-            VALUES (?, ?, ?, ?, ?)
-        """, (post_id, content, timestamp, timestamp, author_hash))
+            SELECT id, is_temporary FROM appendages WHERE post_id = ? AND author_hash = ?
+        """, (post_id, author_hash)).fetchone()
+        if cursor and cursor["is_temporary"]:
+            conn.execute("UPDATE appendages SET content = ?, updated_at = ? WHERE id = ?", (content, timestamp, cursor["id"]))
+        else:
+            conn.execute("""
+                INSERT INTO appendages (post_id, content, created_at, updated_at, author_hash, is_temporary)
+                VALUES (?, ?, ?, ?, ?, 0)
+            """, (post_id, content, timestamp, timestamp, author_hash))
     return cursor.lastrowid
 
 
 def toggle_appendage_recognition(appendage_id, post_author_hash):
     with get_db() as conn:
-        row = conn.execute("SELECT recognized FROM appendages WHERE id = ? AND post_id IN (SELECT id FROM posts WHERE author_hash = ?)", (appendage_id, post_author_hash)).fetchone()
+        row = conn.execute("SELECT recognized FROM appendages WHERE id = ? AND post_id IN (SELECT id FROM posts WHERE author_hash = ?) AND is_temporary = 0", (appendage_id, post_author_hash)).fetchone()
         if not row:
             return None
         recognized = not bool(row["recognized"])
@@ -942,7 +973,7 @@ def get_activity(user_hash):
         responses = conn.execute("""
             SELECT a.created_at, a.recognized, p.topic, p.topics
             FROM appendages a JOIN posts p ON p.id = a.post_id
-            WHERE a.author_hash = ? AND a.recognized = 1
+            WHERE a.author_hash = ? AND a.recognized = 1 AND a.is_temporary = 0
             ORDER BY a.created_at
         """, (user_hash,)).fetchall()
     days = {}
