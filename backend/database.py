@@ -83,6 +83,7 @@ def init_db():
                 is_notice INTEGER NOT NULL DEFAULT 0,
                 sensitive_types TEXT NOT NULL DEFAULT '[]',
                 topics TEXT NOT NULL DEFAULT '[]',
+                is_temporary INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 author_hash TEXT NOT NULL,
@@ -189,7 +190,6 @@ def init_db():
                 updated_at TEXT NOT NULL,
                 author_hash TEXT NOT NULL,
                 recognized INTEGER NOT NULL DEFAULT 1,
-                is_temporary INTEGER NOT NULL DEFAULT 0,
                 UNIQUE(post_id, author_hash),
                 FOREIGN KEY (post_id)
                     REFERENCES posts(id) ON DELETE CASCADE,
@@ -312,6 +312,8 @@ def init_db():
             conn.execute("ALTER TABLE posts ADD COLUMN sensitive_types TEXT NOT NULL DEFAULT '[]'")
         if "topics" not in post_columns:
             conn.execute("ALTER TABLE posts ADD COLUMN topics TEXT NOT NULL DEFAULT '[]'")
+        if "is_temporary" not in post_columns:
+            conn.execute("ALTER TABLE posts ADD COLUMN is_temporary INTEGER NOT NULL DEFAULT 0")
 
         if "is_curator" not in user_columns:
             conn.execute("ALTER TABLE users ADD COLUMN is_curator INTEGER NOT NULL DEFAULT 0")
@@ -337,8 +339,6 @@ def init_db():
             conn.execute("ALTER TABLE appendages ADD COLUMN author_hash TEXT NOT NULL DEFAULT ''")
         if "recognized" not in appendage_columns:
             conn.execute("ALTER TABLE appendages ADD COLUMN recognized INTEGER NOT NULL DEFAULT 1")
-        if "is_temporary" not in appendage_columns:
-            conn.execute("ALTER TABLE appendages ADD COLUMN is_temporary INTEGER NOT NULL DEFAULT 0")
 
         post_image_columns = {
             row["name"]
@@ -546,13 +546,28 @@ def create_post(title, content, topic, source_info, tags, author_hash, is_notice
     timestamp = now()
 
     with get_db() as conn:
-        cursor = conn.execute("""
-            INSERT INTO posts
-            (title, content, topic, source_info, created_at, updated_at, author_hash, is_notice, sensitive_types, topics)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (title, content, topic, source_info, timestamp, timestamp, author_hash, is_notice,
-               json.dumps(sensitive_types or []), json.dumps(topics or [topic])))
-        post_id = cursor.lastrowid
+        draft = conn.execute("""
+            SELECT id FROM posts WHERE author_hash = ? AND is_temporary = 1
+        """, (author_hash,)).fetchone()
+
+        if draft:
+            # 임시저장 행을 정식 게시로 전환: created_at도 게시 시각으로 확정
+            post_id = draft["id"]
+            conn.execute("""
+                UPDATE posts
+                SET title = ?, content = ?, topic = ?, source_info = ?, created_at = ?, updated_at = ?,
+                    is_notice = ?, sensitive_types = ?, topics = ?, is_temporary = 0
+                WHERE id = ?
+            """, (title, content, topic, source_info, timestamp, timestamp, is_notice,
+                   json.dumps(sensitive_types or []), json.dumps(topics or [topic]), post_id))
+        else:
+            cursor = conn.execute("""
+                INSERT INTO posts
+                (title, content, topic, source_info, created_at, updated_at, author_hash, is_notice, sensitive_types, topics)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (title, content, topic, source_info, timestamp, timestamp, author_hash, is_notice,
+                   json.dumps(sensitive_types or []), json.dumps(topics or [topic])))
+            post_id = cursor.lastrowid
 
         conn.execute("DELETE FROM post_tags WHERE post_id = ?", (post_id,))
         normalized_tags = list(dict.fromkeys(tag.strip().lower() for tag in tags if tag and tag.strip()))[:10]
@@ -618,6 +633,7 @@ def get_posts():
                    (SELECT COUNT(*) FROM recommendations rc WHERE rc.post_id = p.id) AS recommendation_count
             FROM posts p
             JOIN users u ON u.user_hash = p.author_hash
+            WHERE p.is_temporary = 0
             ORDER BY p.created_at DESC, p.id DESC
         """).fetchall()
 
@@ -644,7 +660,7 @@ def get_posts_by_author(author_hash):
                    (SELECT COUNT(*) FROM recommendations rc WHERE rc.post_id = p.id) AS recommendation_count
             FROM posts p
             JOIN users u ON u.user_hash = p.author_hash
-            WHERE p.author_hash = ?
+            WHERE p.author_hash = ? AND p.is_temporary = 0
             ORDER BY p.created_at DESC, p.id DESC
         """, (author_hash,)).fetchall()
 
@@ -671,7 +687,7 @@ def get_post(post_id):
                    (SELECT COUNT(*) FROM recommendations rc WHERE rc.post_id = p.id) AS recommendation_count
             FROM posts p
             JOIN users u ON u.user_hash = p.author_hash
-            WHERE p.id = ?
+            WHERE p.id = ? AND p.is_temporary = 0
         """, (post_id,)).fetchone()
 
     if not row:
@@ -701,27 +717,66 @@ def update_post(post_id, title, content, topic, source_info, tags, is_notice=Fal
 
     return cursor.rowcount > 0
 
-def temporary_store_post(post_id, content, author_hash):
+
+# 게시글 임시저장 (사용자당 1개: 새 글 작성 중인 내용)
+
+def temporary_store_post(title, content, topic, source_info, tags, author_hash, is_notice=False, sensitive_types=None, topics=None):
     timestamp = now()
     with get_db() as conn:
         row = conn.execute("""
-            SELECT id, is_temporary FROM appendages WHERE post_id = ? AND author_hash = ?
-        """, (post_id, author_hash)).fetchone()
-        if row and row["is_temporary"]:
-            cursor = conn.execute("""
-                UPDATE appendages
-                SET content = ?, updated_at = ?
+            SELECT id FROM posts WHERE author_hash = ? AND is_temporary = 1
+        """, (author_hash,)).fetchone()
+
+        if row:
+            post_id = row["id"]
+            conn.execute("""
+                UPDATE posts
+                SET title = ?, content = ?, topic = ?, source_info = ?, updated_at = ?,
+                    is_notice = ?, sensitive_types = ?, topics = ?
                 WHERE id = ?
-            """, (content, timestamp, row["id"]))
-            return row["id"]
-        elif row and not row["is_temporary"]:
-            return None  # 이미 존재하는 정식 appendage가 있는 경우, 임시 저장을 허용하지 않음
+            """, (title, content, topic, source_info, timestamp, is_notice,
+                   json.dumps(sensitive_types or []), json.dumps(topics or []), post_id))
         else:
+            # created_at은 자리 채움용: 정식 게시 때 create_post가 게시 시각으로 덮어씀
             cursor = conn.execute("""
-                INSERT INTO appendages (post_id, content, created_at, updated_at, author_hash, is_temporary)
-                VALUES (?, ?, ?, ?, ?, 1)
-            """, (post_id, content, timestamp, timestamp, author_hash))
-            return cursor.lastrowid
+                INSERT INTO posts
+                (title, content, topic, source_info, created_at, updated_at, author_hash, is_notice, sensitive_types, topics, is_temporary)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            """, (title, content, topic, source_info, timestamp, timestamp, author_hash, is_notice,
+                   json.dumps(sensitive_types or []), json.dumps(topics or [])))
+            post_id = cursor.lastrowid
+
+        conn.execute("DELETE FROM post_tags WHERE post_id = ?", (post_id,))
+        normalized_tags = list(dict.fromkeys(tag.strip().lower() for tag in tags if tag and tag.strip()))[:10]
+        for tag in normalized_tags:
+            conn.execute("INSERT OR IGNORE INTO tags (name, created_at) VALUES (?, ?)", (tag, timestamp))
+            tag_row = conn.execute("SELECT id FROM tags WHERE name = ?", (tag,)).fetchone()
+            if tag_row:
+                conn.execute("INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES (?, ?)", (post_id, tag_row["id"]))
+
+        return post_id
+
+
+def delete_temporary_post(author_hash):
+    with get_db() as conn:
+        cursor = conn.execute("DELETE FROM posts WHERE author_hash = ? AND is_temporary = 1", (author_hash,))
+    return cursor.rowcount > 0
+
+
+def get_temporary_post(author_hash):
+    with get_db() as conn:
+        row = conn.execute("""
+            SELECT id, title, content, topic, source_info, is_notice, sensitive_types, topics, updated_at
+            FROM posts WHERE author_hash = ? AND is_temporary = 1
+        """, (author_hash,)).fetchone()
+    if not row:
+        return None
+    post = dict(row)
+    post["tags"] = get_post_tags(post["id"])
+    for field in ("sensitive_types", "topics"):
+        try: post[field] = json.loads(post.get(field) or "[]")
+        except (TypeError, json.JSONDecodeError): post[field] = []
+    return post
 
 
 def report_post(post_id, reporter_hash, reason):
@@ -908,7 +963,7 @@ def get_appendages(post_id):
             SELECT a.*, u.email AS author_email, u.name AS author_name, u.profile_image AS author_image
             FROM appendages a
             JOIN users u ON u.user_hash = a.author_hash
-            WHERE a.post_id = ? and a.is_temporary = 0
+            WHERE a.post_id = ?
             ORDER BY a.created_at ASC, a.id ASC
         """, (post_id,)).fetchall()
     return [dict(row) for row in rows]
@@ -918,21 +973,15 @@ def create_appendage(post_id, content, author_hash):
     timestamp = now()
     with get_db() as conn:
         cursor = conn.execute("""
-            SELECT id, is_temporary FROM appendages WHERE post_id = ? AND author_hash = ?
-        """, (post_id, author_hash)).fetchone()
-        if cursor and cursor["is_temporary"]:
-            conn.execute("UPDATE appendages SET content = ?, updated_at = ? WHERE id = ?", (content, timestamp, cursor["id"]))
-        else:
-            conn.execute("""
-                INSERT INTO appendages (post_id, content, created_at, updated_at, author_hash, is_temporary)
-                VALUES (?, ?, ?, ?, ?, 0)
-            """, (post_id, content, timestamp, timestamp, author_hash))
+            INSERT INTO appendages (post_id, content, created_at, updated_at, author_hash)
+            VALUES (?, ?, ?, ?, ?)
+        """, (post_id, content, timestamp, timestamp, author_hash))
     return cursor.lastrowid
 
 
 def toggle_appendage_recognition(appendage_id, post_author_hash):
     with get_db() as conn:
-        row = conn.execute("SELECT recognized FROM appendages WHERE id = ? AND post_id IN (SELECT id FROM posts WHERE author_hash = ?) AND is_temporary = 0", (appendage_id, post_author_hash)).fetchone()
+        row = conn.execute("SELECT recognized FROM appendages WHERE id = ? AND post_id IN (SELECT id FROM posts WHERE author_hash = ?)", (appendage_id, post_author_hash)).fetchone()
         if not row:
             return None
         recognized = not bool(row["recognized"])
@@ -969,11 +1018,11 @@ def is_post_recognized(post_id):
 
 def get_activity(user_hash):
     with get_db() as conn:
-        posts = conn.execute("SELECT id, created_at, topic, topics FROM posts WHERE author_hash = ? ORDER BY created_at", (user_hash,)).fetchall()
+        posts = conn.execute("SELECT id, created_at, topic, topics FROM posts WHERE author_hash = ? AND is_temporary = 0 ORDER BY created_at", (user_hash,)).fetchall()
         responses = conn.execute("""
             SELECT a.created_at, a.recognized, p.topic, p.topics
             FROM appendages a JOIN posts p ON p.id = a.post_id
-            WHERE a.author_hash = ? AND a.recognized = 1 AND a.is_temporary = 0
+            WHERE a.author_hash = ? AND a.recognized = 1
             ORDER BY a.created_at
         """, (user_hash,)).fetchall()
     days = {}
