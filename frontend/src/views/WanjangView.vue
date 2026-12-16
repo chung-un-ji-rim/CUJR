@@ -314,8 +314,8 @@ onMounted(() => {
 <style scoped>
 .wanjang-page {
   min-height: 100dvh;
-  background: #fafafa;
-  color: #222;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
 }
 
 .header {
@@ -324,8 +324,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: white;
-  border-bottom: 1px solid #eee;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .back-button {
@@ -334,7 +334,7 @@ onMounted(() => {
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: #333;
+  color: var(--color-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -342,7 +342,7 @@ onMounted(() => {
 }
 
 .back-button:hover {
-  background: #f5f5f5;
+  background: var(--color-surface-muted);
 }
 
 .header-title {
@@ -376,14 +376,14 @@ onMounted(() => {
 .page-heading p {
   margin: 0;
   font-size: 13px;
-  color: #888;
+  color: var(--color-text-muted);
 }
 
 .add-section,
 .list-section {
   padding: 20px;
-  background: white;
-  border: 1px solid #eee;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   margin-bottom: 20px;
 }
@@ -419,7 +419,7 @@ onMounted(() => {
 .input-group label {
   font-size: 12px;
   font-weight: 700;
-  color: #555;
+  color: var(--color-text-secondary);
 }
 
 .input-group input {
@@ -427,15 +427,15 @@ onMounted(() => {
   height: 44px;
   padding: 0 12px;
   box-sizing: border-box;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   border-radius: 7px;
   outline: none;
   font-size: 13px;
-  background: white;
+  background: var(--color-surface);
 }
 
 .input-group input:focus {
-  border-color: #555;
+  border-color: var(--color-border-strong);
 }
 
 .generation-row {
@@ -454,8 +454,8 @@ onMounted(() => {
   gap: 8px;
   border: none;
   border-radius: 7px;
-  background: #222;
-  color: white;
+  background: var(--color-text);
+  color: var(--color-surface);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -468,8 +468,8 @@ onMounted(() => {
 .error-message {
   padding: 12px;
   border-radius: 8px;
-  background: #fff1f0;
-  color: #d93025;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
   font-size: 13px;
 }
 
@@ -482,7 +482,7 @@ onMounted(() => {
 
 .count {
   font-size: 12px;
-  color: #999;
+  color: var(--color-text-subtle);
 }
 
 .account-list {
@@ -496,7 +496,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 16px 0;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--color-border);
 }
 
 .account-info {
@@ -519,8 +519,8 @@ onMounted(() => {
 .generation-info span {
   padding: 5px 8px;
   border-radius: 5px;
-  background: #f4f4f4;
-  color: #666;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 
@@ -534,18 +534,18 @@ onMounted(() => {
   border: none;
   border-radius: 7px;
   background: transparent;
-  color: #d93025;
+  color: var(--color-danger);
   cursor: pointer;
 }
 
 .delete-button:hover {
-  background: #fff1f0;
+  background: var(--color-danger-soft);
 }
 
 .empty-state {
   padding: 35px 10px;
   text-align: center;
-  color: #aaa;
+  color: var(--color-text-subtle);
   font-size: 13px;
 }
 
@@ -555,7 +555,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 16px 0;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--color-border);
 }
 
 .curator-info {
@@ -577,38 +577,38 @@ onMounted(() => {
 }
 
 .status.enabled {
-  background: #e1f5e9;
-  color: #2e7d32;
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .toggle-button {
   padding: 8px 12px;
   border: none;
   border-radius: 4px;
-  background: #2196f3;
-  color: white;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .toggle-button:hover {
-  background: #1976d2;
+  background: var(--color-primary-hover);
 }
 
 .curator-toggle {
   border: 0;
   border-radius: 8px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
   padding: 8px 10px;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .curator-toggle.active {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 @media (max-width: 380px) {

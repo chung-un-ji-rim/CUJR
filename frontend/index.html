@@ -5,6 +5,17 @@
     <link rel="icon" href="/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vite App</title>
+    <script>
+      // 화면을 그리기 전에 저장된 테마·글꼴을 적용해 깜빡임을 막는다 (src/theme.js와 같은 키·값)
+      try {
+        var theme = localStorage.getItem('cj-theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme)
+        var font = localStorage.getItem('cj-font')
+        if (['pretendard', 'nanum-gothic', 'nanum-myeongjo', 'noto-sans-kr'].indexOf(font) !== -1) {
+          document.documentElement.setAttribute('data-font', font)
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

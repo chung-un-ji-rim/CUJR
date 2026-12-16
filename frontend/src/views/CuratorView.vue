@@ -142,8 +142,8 @@ onMounted(loadPosts)
 <style scoped>
 .curator-page {
   min-height: 100dvh;
-  background: #f8fafc;
-  color: #172033;
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 .topbar {
   height: 64px;
@@ -162,7 +162,7 @@ onMounted(loadPosts)
   height: 38px;
   border: 0;
   border-radius: 10px;
-  background: white;
+  background: var(--color-surface);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -173,8 +173,8 @@ onMounted(loadPosts)
   padding: 0 18px 40px;
 }
 .report-card {
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 14px;
   padding: 18px;
   margin-bottom: 12px;
@@ -183,7 +183,7 @@ onMounted(loadPosts)
   gap: 16px;
 }
 .topic {
-  color: #2563eb;
+  color: var(--color-link);
   font-size: 12px;
 }
 .report-card h2 {
@@ -191,7 +191,7 @@ onMounted(loadPosts)
   margin: 8px 0 5px;
 }
 .report-card p {
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 12px;
 }
 .actions {
@@ -210,21 +210,21 @@ onMounted(loadPosts)
   cursor: pointer;
 }
 .clear {
-  background: #ecfdf5;
-  color: #15803d;
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 .delete {
-  background: #fff1f2;
-  color: #dc2626;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 .state,
 .error-message {
   text-align: center;
   padding: 40px 0;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 .error-message {
-  color: #dc2626;
+  color: var(--color-danger);
 }
 @media (max-width: 600px) {
   .report-card {

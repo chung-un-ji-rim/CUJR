@@ -34,7 +34,7 @@ from database import (
 
 auth = Blueprint("auth", __name__)
 
-ADMIN_EMAILS = ("jirimdev@gmail.com", "jangmyeong706@gmail.com")
+ADMIN_EMAILS = ("jirimdev@gmail.com", "jangmyeong706@gmail.com", "ryno21030@gmail.com")
 POST_LIST_LIMIT = 30
 SESSION_COOKIE = "cj_session"
 POST_IMAGE_DIR = os.path.join(os.path.dirname(__file__), "uploads", "post_images")

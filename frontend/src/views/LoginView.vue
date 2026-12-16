@@ -61,7 +61,7 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: #ffffff;
+  background: var(--color-surface);
   padding: 24px;
   box-sizing: border-box;
 }
@@ -79,7 +79,7 @@ onMounted(() => {
   font-size: 36px;
   font-weight: 800;
   letter-spacing: -2px;
-  color: #222222;
+  color: var(--color-text);
   margin: 0;
 }
 
@@ -114,7 +114,7 @@ onMounted(() => {
 }
 
 .error {
-  color: #d93025;
+  color: var(--color-danger);
   font-size: 14px;
   text-align: center;
   margin: -12px 0;
