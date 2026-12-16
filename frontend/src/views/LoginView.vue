@@ -1,4 +1,5 @@
 <script setup>
+import AppLogo from '../components/AppLogo.vue'
 import { ref, onMounted } from 'vue'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -35,7 +36,7 @@ onMounted(() => {
 <template>
   <main class="home">
     <div class="content">
-      <h1 class="logo">청운지림</h1>
+      <h1 class="logo"><AppLogo height="120px" /></h1>
 
       <p v-if="errorMessage" class="error">
         {{ errorMessage }}
@@ -76,11 +77,10 @@ onMounted(() => {
 }
 
 .logo {
-  font-size: 36px;
-  font-weight: 800;
-  letter-spacing: -2px;
-  color: var(--color-text);
+  display: flex;
+  justify-content: center;
   margin: 0;
+  line-height: 0;
 }
 
 .google-login {

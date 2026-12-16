@@ -66,6 +66,7 @@
   --color-primary-hover: #1d4ed8;
   --color-on-primary: #ffffff;
   --color-link: #2563eb;
+  --color-logo: #03478d; /* 로고 원본 색 */
   --color-primary-soft: #eff6ff;
   --color-primary-soft-border: #bfdbfe;
 
@@ -120,6 +121,7 @@
   --color-primary-hover: #2f5fcc;
   --color-on-primary: #ffffff;
   --color-link: #7aa2ff;
+  --color-logo: #7aa2ff;
   --color-primary-soft: #18264a;
   --color-primary-soft-border: #2c4a8a;
 
@@ -172,6 +174,7 @@
     --color-primary-hover: #2f5fcc;
     --color-on-primary: #ffffff;
     --color-link: #7aa2ff;
+    --color-logo: #7aa2ff;
     --color-primary-soft: #18264a;
     --color-primary-soft-border: #2c4a8a;
 

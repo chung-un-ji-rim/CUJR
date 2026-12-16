@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { toPlainText } from '../markdown'
+import AppLogo from '../components/AppLogo.vue'
 import {
   Plus,
   MessageCircle,
@@ -173,7 +174,9 @@ onMounted(async () => {
 <template>
   <main class="home-page">
     <header class="topbar">
-      <div class="brand" @click="router.push('/home')">청운지림</div>
+      <button type="button" class="brand" aria-label="청운지림 홈" @click="router.push('/home')">
+        <AppLogo height="44px" />
+      </button>
 
       <div class="user-area">
         <div
@@ -373,8 +376,11 @@ onMounted(async () => {
 }
 
 .brand {
-  font-size: 21px;
-  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
 
