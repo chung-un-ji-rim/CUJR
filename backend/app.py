@@ -8,7 +8,7 @@ from flask_cors import CORS
 from authlib.integrations.flask_client import OAuth
 
 from database import init_db
-from auth import auth
+from api import register_api
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -67,7 +67,7 @@ google = oauth.register(
 
 app.extensions["google"] = google
 
-app.register_blueprint(auth)
+register_api(app)
 
 init_db()
 
