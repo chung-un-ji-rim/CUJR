@@ -7,6 +7,8 @@ from database.core import (  # noqa: F401
     POST_TOPICS,
     SENSITIVE_TYPES,
     now,
+    local_date,
+    local_today,
     get_db,
 )
 from database.schema import (  # noqa: F401

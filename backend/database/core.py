@@ -1,7 +1,7 @@
 """DB 연결, 공통 상수, 시각"""
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
@@ -15,8 +15,24 @@ POST_TOPICS = [
 SENSITIVE_TYPES = ["politics", "sex", "violence", "crime", "medical"]
 
 
+# 한국은 서머타임이 없어서 고정 오프셋으로 충분하다 (Windows에서 tzdata 설치 불필요)
+KST = timezone(timedelta(hours=9), "KST")
+
+
 def now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def local_date(timestamp):
+    """UTC ISO 시각 문자열을 한국 날짜 문자열(YYYY-MM-DD)로 바꾼다."""
+    moment = datetime.fromisoformat(timestamp)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(KST).date().isoformat()
+
+
+def local_today():
+    return datetime.now(KST).date()
 
 
 @contextmanager

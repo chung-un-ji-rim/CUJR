@@ -1,8 +1,8 @@
 """활동 기록 (잔디)"""
 import json
-from datetime import datetime, timezone
+from datetime import date
 
-from database.core import get_db
+from database.core import get_db, local_date, local_today
 from database.evaluations import is_post_recognized
 
 
@@ -19,28 +19,28 @@ def get_activity(user_hash):
     for row in posts:
         if not is_post_recognized(row["id"]):
             continue
-        day = row["created_at"][:10]
+        day = local_date(row["created_at"])
         days.setdefault(day, {"journals": 0, "responses": 0, "topics": set()})
         days[day]["journals"] += 1
         days[day]["topics"].update(json.loads(row["topics"] or "[]") or [row["topic"]])
     for row in responses:
-        day = row["created_at"][:10]
+        day = local_date(row["created_at"])
         days.setdefault(day, {"journals": 0, "responses": 0, "topics": set()})
         days[day]["responses"] += 1
         days[day]["topics"].update(json.loads(row["topics"] or "[]") or [row["topic"]])
     weeks = {}
     for day, value in days.items():
-        week = datetime.fromisoformat(day).date().isocalendar()[:2]
+        week = date.fromisoformat(day).isocalendar()[:2]
         weeks.setdefault(week, {"journals": 0, "responses": 0, "topics": set()})
         weeks[week]["journals"] += value["journals"]
         weeks[week]["responses"] += value["responses"]
         weeks[week]["topics"].update(value["topics"])
     result = []
     for day, value in sorted(days.items()):
-        week = datetime.fromisoformat(day).date().isocalendar()[:2]
+        week = date.fromisoformat(day).isocalendar()[:2]
         summary = weeks[week]
         week_status = "pending"
-        if week < datetime.now(timezone.utc).date().isocalendar()[:2]:
+        if week < local_today().isocalendar()[:2]:
             week_status = "complete" if summary["journals"] >= 3 and summary["responses"] >= 7 and len(summary["topics"]) >= 3 else "incomplete"
         result.append({"date": day, "journals": value["journals"], "responses": value["responses"], "topics": sorted(value["topics"]), "week_status": week_status})
     return result

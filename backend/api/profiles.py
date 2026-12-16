@@ -3,7 +3,7 @@ from datetime import date
 
 from flask import Blueprint, request, jsonify
 
-from database.core import POST_TOPICS
+from database.core import POST_TOPICS, local_date
 from database.users import get_public_profile, get_public_profile_by_slug, get_user_profile, generate_user_hash
 from database.settings import get_recognition_threshold
 from database.posts import get_posts_by_author
@@ -38,15 +38,15 @@ def api_get_public_profile(user_hash):
         return jsonify({"error": "사용자를 찾을 수 없습니다."}), 404
 
     topic = request.args.get("topic")
-    before = request.args.get("before")
+    at = request.args.get("at")
     offset, error = get_post_offset()
     if error:
         return error
     if topic and topic not in POST_TOPICS:
         return jsonify({"error": "잘못된 주제입니다."}), 400
-    if before:
+    if at:
         try:
-            date.fromisoformat(before)
+            date.fromisoformat(at)
         except ValueError:
             return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
@@ -55,8 +55,8 @@ def api_get_public_profile(user_hash):
     hidden = set((get_user_profile(email) or {}).get("hidden_sensitive_types", []))
     if user_hash != viewer_hash:
         posts = [post for post in posts if not hidden.intersection(post.get("sensitive_types", []))]
-    if before:
-        posts = [post for post in posts if post["created_at"][:10] <= before]
+    if at:
+        posts = [post for post in posts if local_date(post["created_at"]) == at]
     if topic:
         posts = [post for post in posts if post["topic"] == topic]
     total_count = len(posts)
@@ -77,15 +77,15 @@ def api_get_public_profile_by_slug(slug):
         return jsonify({"error": "사용자를 찾을 수 없습니다."}), 404
 
     topic = request.args.get("topic")
-    before = request.args.get("before")
+    at = request.args.get("at")
     offset, error = get_post_offset()
     if error:
         return error
     if topic and topic not in POST_TOPICS:
         return jsonify({"error": "잘못된 주제입니다."}), 400
-    if before:
+    if at:
         try:
-            date.fromisoformat(before)
+            date.fromisoformat(at)
         except ValueError:
             return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
@@ -94,8 +94,8 @@ def api_get_public_profile_by_slug(slug):
     hidden = set((get_user_profile(email) or {}).get("hidden_sensitive_types", []))
     if profile["user_hash"] != viewer_hash:
         posts = [post for post in posts if not hidden.intersection(post.get("sensitive_types", []))]
-    if before:
-        posts = [post for post in posts if post["created_at"][:10] <= before]
+    if at:
+        posts = [post for post in posts if local_date(post["created_at"]) == at]
     if topic:
         posts = [post for post in posts if post["topic"] == topic]
     total_count = len(posts)
