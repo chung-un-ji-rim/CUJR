@@ -96,7 +96,7 @@ async function fetchPosts(append = false) {
   try {
     const params = new URLSearchParams()
     if (selectedTopic.value) params.set('topic', selectedTopic.value)
-    if (selectedDate.value) params.set('before', selectedDate.value)
+    if (selectedDate.value) params.set('at', selectedDate.value)
     const query = params.toString() ? `?${params.toString()}` : ''
     const response = await fetch(`${API_URL}/api/my/posts${query}`, { credentials: 'include' })
 
@@ -239,7 +239,7 @@ onMounted(() => {
         </div>
         <p v-else class="empty-calendar">아직 활동 기록이 없습니다.</p>
         <p v-if="selectedDate" class="calendar-filter-status">
-          {{ formatCalendarDay(selectedDate) }} 및 이전에 작성된 글을 표시 중입니다.
+          {{ formatCalendarDay(selectedDate) }}에 작성된 글을 표시 중입니다.
           <button type="button" @click="selectCalendarDate(selectedDate)">전체 보기</button>
         </p>
       </section>

@@ -1,9 +1,8 @@
 """사용자와 공개 프로필"""
 import hashlib
 import json
-from datetime import datetime, timezone
 
-from database.core import now, get_db
+from database.core import now, get_db, local_today
 
 
 def generate_user_hash(email):
@@ -21,7 +20,7 @@ def create_user(email, profile_image="", name=""):
             INSERT OR IGNORE INTO users
             (user_hash, email, name, profile_image, created_at, joined_at, member_status)
             VALUES (?, ?, '', '', ?, ?, 'active')
-        """, (user_hash, email, now(), datetime.now(timezone.utc).strftime("%Y-%m-%d")))
+        """, (user_hash, email, now(), local_today().isoformat()))
         if profile_image:
             conn.execute("""
                 UPDATE users SET profile_image = ?

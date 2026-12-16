@@ -63,7 +63,7 @@ async function fetchPosts(append = false) {
   try {
     const params = new URLSearchParams()
     if (selectedTopic.value) params.set('topic', selectedTopic.value)
-    if (selectedDate.value) params.set('before', selectedDate.value)
+    if (selectedDate.value) params.set('at', selectedDate.value)
     if (append) params.set('offset', posts.value.length)
     const query = params.toString() ? `?${params.toString()}` : ''
 
@@ -253,7 +253,7 @@ onMounted(async () => {
         </button>
       </div>
 
-      <p v-if="selectedDate" class="selected-date-info">{{ selectedDate }} 및 이전 글</p>
+      <p v-if="selectedDate" class="selected-date-info">{{ selectedDate }}에 작성된 글</p>
 
       <div class="topic-list">
         <button :class="{ active: selectedTopic === '' }" @click="selectTopic('')">전체</button>

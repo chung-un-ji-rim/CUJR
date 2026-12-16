@@ -324,7 +324,7 @@ def init_db():
         conn.execute("""
             UPDATE users
             SET joined_at = CASE
-                WHEN joined_at = '' THEN substr(created_at, 1, 10)
+                WHEN joined_at = '' THEN date(created_at, '+9 hours')
                 ELSE joined_at
             END,
             member_status = CASE
