@@ -42,7 +42,8 @@ __screenshots__/
 /backend/.env.*
 !/backend/.env.example
 /backend/uploads/
-/backend/__pycache__/
+__pycache__/
+*.py[cod]
 /backend/*.db
 
 /frontend/.env
