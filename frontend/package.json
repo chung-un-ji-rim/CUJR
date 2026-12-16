@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "pack:dist": "vite build && python -m zipfile -c dist.zip dist/",
     "preview": "vite preview",
     "format": "prettier --write --experimental-cli src/"
   },

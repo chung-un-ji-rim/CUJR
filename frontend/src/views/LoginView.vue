@@ -2,7 +2,7 @@
 import AppLogo from '../components/AppLogo.vue'
 import { ref, onMounted } from 'vue'
 
-const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:5000' : '')
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const loading = ref(false)
 const errorMessage = ref('')

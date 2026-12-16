@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, Plus, Trash2, Shield, Users } from 'lucide-vue-next'
 
 const router = useRouter()
-const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:5000' : '')
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const addressList = ref([])
 const curators = ref([])

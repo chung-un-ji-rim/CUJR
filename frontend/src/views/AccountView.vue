@@ -37,7 +37,7 @@ function chooseFont(value) {
 
 // 글꼴 버튼마다 그 글꼴로 미리보기를 보여주기 위해, 이 화면에서는 모든 글꼴을 불러온다
 loadAllFonts()
-const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:5000' : '')
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const name = ref('')
 const email = ref('')

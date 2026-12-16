@@ -41,9 +41,6 @@ python app.py
 | `FRONTEND_URL` | | 로그인 후 돌아갈 주소. 기본값 `http://localhost:5173` |
 | `COOKIE_SECURE` | | `true`면 HTTPS 전용 쿠키 |
 | `TRUST_PROXY` | | `true`면 프록시의 `X-Forwarded-*` 헤더를 믿음 (ngrok 등 HTTPS 프록시 뒤에서만) |
-| `SERVE_FRONTEND` | | `true`면 Flask가 `frontend/dist`도 함께 내보냄 (배포용, 화면과 API를 한 주소로) |
-| `FRONTEND_DIST` | | 내보낼 화면 빌드 경로. 기본값 `frontend/dist` |
-| `DB_PATH` | | SQLite 파일 경로. 기본값 `backend/sessions.db`. 배포 서버는 저장소 밖 경로 사용 |
 | `LOCAL_ADMIN_EMAILS` | | 로컬 전용 관리자 이메일 (쉼표 구분) |
 
 - `python app.py`는 디버그 모드라 `.py` 파일을 고치면 자동으로 재시작됩니다. 하지만 **`.env`를 바꿨을 때는 자동 재시작이 안 되니** 직접 재시작하세요.
