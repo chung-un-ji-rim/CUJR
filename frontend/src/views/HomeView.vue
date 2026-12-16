@@ -1,6 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { toPlainText } from '../markdown'
+import AppLogo from '../components/AppLogo.vue'
 import {
   Plus,
   MessageCircle,
@@ -63,7 +65,7 @@ async function fetchPosts(append = false) {
   try {
     const params = new URLSearchParams()
     if (selectedTopic.value) params.set('topic', selectedTopic.value)
-    if (selectedDate.value) params.set('before', selectedDate.value)
+    if (selectedDate.value) params.set('at', selectedDate.value)
     if (append) params.set('offset', posts.value.length)
     const query = params.toString() ? `?${params.toString()}` : ''
 
@@ -172,7 +174,9 @@ onMounted(async () => {
 <template>
   <main class="home-page">
     <header class="topbar">
-      <div class="brand" @click="router.push('/home')">청운지림</div>
+      <button type="button" class="brand" aria-label="청운지림 홈" @click="router.push('/home')">
+        <AppLogo height="44px" />
+      </button>
 
       <div class="user-area">
         <div
@@ -253,7 +257,7 @@ onMounted(async () => {
         </button>
       </div>
 
-      <p v-if="selectedDate" class="selected-date-info">{{ selectedDate }} 및 이전 글</p>
+      <p v-if="selectedDate" class="selected-date-info">{{ selectedDate }}에 작성된 글</p>
 
       <div class="topic-list">
         <button :class="{ active: selectedTopic === '' }" @click="selectTopic('')">전체</button>
@@ -314,7 +318,7 @@ onMounted(async () => {
           <h2>{{ post.title }}</h2>
 
           <p v-if="!post.sensitive_types?.length" class="post-preview">
-            {{ post.content }}
+            {{ toPlainText(post.content) }}
           </p>
 
           <div class="post-bottom">
@@ -357,23 +361,26 @@ onMounted(async () => {
 
 .home-page {
   min-height: 100vh;
-  background: #f8fafc;
-  color: #172033;
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .topbar {
   height: 66px;
   padding: 0 22px;
-  background: white;
-  border-bottom: 1px solid #e8edf3;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 .brand {
-  font-size: 21px;
-  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
 
@@ -392,7 +399,7 @@ onMounted(async () => {
 }
 
 .user-info:focus-visible {
-  outline: 2px solid #93c5fd;
+  outline: 2px solid var(--color-primary-soft-border);
   outline-offset: 4px;
   border-radius: 10px;
 }
@@ -410,7 +417,7 @@ onMounted(async () => {
 
 .user-text span {
   font-size: 10px;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
 }
 
 .avatar {
@@ -424,8 +431,8 @@ onMounted(async () => {
 .mini-avatar {
   display: grid;
   place-items: center;
-  background: #edf2f7;
-  color: #64748b;
+  background: var(--color-divider);
+  color: var(--color-text-muted);
 }
 
 .settings-button {
@@ -433,7 +440,7 @@ onMounted(async () => {
   height: 36px;
   border: 0;
   border-radius: 10px;
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -445,8 +452,8 @@ onMounted(async () => {
   right: 0;
   top: 45px;
   width: 165px;
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   padding: 6px;
   box-shadow: 0 8px 25px #0f172a18;
@@ -465,20 +472,20 @@ onMounted(async () => {
   cursor: pointer;
   text-align: left;
   font-size: 13px;
-  color: #334155;
+  color: var(--color-text);
 }
 
 .settings-menu button:hover {
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
 }
 
 .settings-menu .logout {
-  color: #dc2626;
+  color: var(--color-danger);
 }
 
 .menu-divider {
   height: 1px;
-  background: #edf0f4;
+  background: var(--color-divider);
   margin: 5px;
 }
 
@@ -500,10 +507,10 @@ onMounted(async () => {
   position: relative;
   width: 40px;
   height: 40px;
-  border: 1px solid #dbe3ee;
+  border: 1px solid var(--color-border-strong);
   border-radius: 9px;
-  background: white;
-  color: #2563eb;
+  background: var(--color-surface);
+  color: var(--color-link);
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -525,15 +532,15 @@ onMounted(async () => {
 .load-more-button {
   border: 0;
   border-radius: 8px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
   padding: 8px 12px;
   cursor: pointer;
   font-size: 12px;
 }
 .selected-date-info {
   margin: -4px 0 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 12px;
 }
 
@@ -553,7 +560,7 @@ onMounted(async () => {
 
 .page-heading p {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   margin: 0;
 }
 
@@ -565,8 +572,8 @@ onMounted(async () => {
   gap: 6px;
   border: 0;
   border-radius: 10px;
-  background: #2563eb;
-  color: white;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-weight: 700;
   cursor: pointer;
 }
@@ -585,9 +592,9 @@ onMounted(async () => {
 
 .topic-list button {
   flex-shrink: 0;
-  border: 1px solid #e2e8f0;
-  background: white;
-  color: #64748b;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
   border-radius: 20px;
   padding: 8px 13px;
   font-size: 12px;
@@ -595,9 +602,9 @@ onMounted(async () => {
 }
 
 .topic-list button.active {
-  background: #172033;
-  border-color: #172033;
-  color: white;
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-surface);
 }
 
 .notice-list {
@@ -609,9 +616,9 @@ onMounted(async () => {
 
 .notice-card {
   min-height: 54px;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--color-primary-soft-border);
   border-radius: 12px;
-  background: #eff6ff;
+  background: var(--color-primary-soft);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -620,14 +627,14 @@ onMounted(async () => {
 }
 
 .notice-card:hover {
-  background: #e0efff;
+  background: var(--color-primary-soft);
 }
 
 .notice-topic {
   flex-shrink: 0;
   border-radius: 7px;
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
   padding: 5px 8px;
   font-size: 11px;
   font-weight: 700;
@@ -635,7 +642,7 @@ onMounted(async () => {
 
 .notice-card strong {
   min-width: 0;
-  color: #1e3a8a;
+  color: var(--color-link);
   font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -643,9 +650,9 @@ onMounted(async () => {
 }
 
 .sensitive-badge {
-  color: #9a3412;
-  background: #ffedd5;
-  border: 1px solid #fdba74;
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+  border: 1px solid var(--color-warning-soft-border);
   border-radius: 999px;
   padding: 3px 8px;
   font-size: 11px;
@@ -676,8 +683,8 @@ onMounted(async () => {
 }
 
 .post-card {
-  background: white;
-  border: 1px solid #e8edf3;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 15px;
   padding: 18px;
   cursor: pointer;
@@ -687,7 +694,7 @@ onMounted(async () => {
 }
 
 .post-card:hover {
-  border-color: #b8c9e3;
+  border-color: var(--color-primary-soft-border);
   transform: translateY(-1px);
 }
 
@@ -707,13 +714,13 @@ onMounted(async () => {
 .topic-badge {
   padding: 5px 9px;
   border-radius: 7px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
   font-size: 11px;
 }
 
 .post-date {
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   font-size: 11px;
 }
 
@@ -723,7 +730,7 @@ onMounted(async () => {
 }
 
 .post-preview {
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 13px;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -745,7 +752,7 @@ onMounted(async () => {
   border: 0;
   background: transparent;
   padding: 0;
-  color: #64748b;
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
@@ -759,7 +766,7 @@ onMounted(async () => {
 
 .post-meta {
   gap: 8px;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
 }
 
 .post-meta span {
@@ -773,7 +780,7 @@ onMounted(async () => {
 .empty-state {
   text-align: center;
   padding: 65px 15px;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
 }
 
 .empty-state {
@@ -784,7 +791,7 @@ onMounted(async () => {
 }
 
 .empty-state strong {
-  color: #475569;
+  color: var(--color-text-secondary);
   font-size: 15px;
 }
 
@@ -795,15 +802,15 @@ onMounted(async () => {
 .empty-state button,
 .state-message button {
   border: 0;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
   padding: 9px 14px;
   border-radius: 8px;
   cursor: pointer;
 }
 
 .error {
-  color: #dc2626;
+  color: var(--color-danger);
 }
 
 @media (max-width: 480px) {

@@ -1,10 +1,28 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="ko">
   <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vite App</title>
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/png" href="/icon-512.png" sizes="512x512">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#03478d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="청운지림">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>청운지림</title>
+    <script>
+      // 화면을 그리기 전에 저장된 테마·글꼴을 적용해 깜빡임을 막는다 (src/theme.js와 같은 키·값)
+      try {
+        var theme = localStorage.getItem('cj-theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme)
+        var font = localStorage.getItem('cj-font')
+        if (['pretendard', 'nanum-gothic', 'nanum-myeongjo', 'noto-sans-kr'].indexOf(font) !== -1) {
+          document.documentElement.setAttribute('data-font', font)
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

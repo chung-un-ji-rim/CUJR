@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { toPlainText } from '../markdown'
 import { ArrowLeft, Eye, MessageCircle, UserRound, ChevronRight } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -146,7 +147,7 @@ onMounted(fetchProfile)
             <span class="post-date">{{ formatDate(post.created_at) }}</span>
           </div>
           <h2>{{ post.title }}</h2>
-          <p v-if="!post.sensitive_types?.length" class="post-preview">{{ post.content }}</p>
+          <p v-if="!post.sensitive_types?.length" class="post-preview">{{ toPlainText(post.content) }}</p>
           <div class="post-bottom">
             <div class="author">
               <img v-if="profile.profile_image" :src="profile.profile_image" alt="" />
@@ -170,53 +171,53 @@ onMounted(fetchProfile)
 
 <style scoped>
 * { box-sizing: border-box; }
-.profile-page { min-height: 100vh; background: #f8fafc; color: #172033; }
-.topbar { height: 66px; padding: 0 22px; background: white; border-bottom: 1px solid #e8edf3; display: flex; align-items: center; gap: 12px; }
+.profile-page { min-height: 100vh; background: var(--color-bg); color: var(--color-text); }
+.topbar { height: 66px; padding: 0 22px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); display: flex; align-items: center; gap: 12px; }
 .topbar h1 { font-size: 18px; }
-.back-button { width: 38px; height: 38px; border: 0; border-radius: 10px; background: #f1f5f9; display: grid; place-items: center; cursor: pointer; }
+.back-button { width: 38px; height: 38px; border: 0; border-radius: 10px; background: var(--color-surface-muted); display: grid; place-items: center; cursor: pointer; }
 .profile-content { max-width: 850px; margin: 0 auto; padding: 35px 20px 70px; }
 .profile-header { display: flex; flex-direction: column; align-items: center; margin-bottom: 30px; }
-.profile-image { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; border: 1px solid #e5e7eb; }
-.default-profile { display: grid; place-items: center; background: #edf2f7; color: #64748b; }
+.profile-image { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; border: 1px solid var(--color-border); }
+.default-profile { display: grid; place-items: center; background: var(--color-divider); color: var(--color-text-muted); }
 .profile-header h2 { margin: 14px 0 5px; font-size: 20px; }
-.profile-header p { margin: 0; color: #94a3b8; font-size: 12px; }
-.activity-calendar { margin: 24px 0; padding: 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; }
+.profile-header p { margin: 0; color: var(--color-text-subtle); font-size: 12px; }
+.activity-calendar { margin: 24px 0; padding: 18px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 14px; }
 .activity-calendar h2 { margin: 0 0 13px; font-size: 16px; }
-.activity-calendar h2 small { margin-left: 6px; color: #64748b; font-size: 11px; font-weight: 400; }
+.activity-calendar h2 small { margin-left: 6px; color: var(--color-text-muted); font-size: 11px; font-weight: 400; }
 .calendar-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-.calendar-day { padding: 10px; border-radius: 9px; background: white; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 5px; font-size: 11px; }
-.calendar-day.complete { background: #dbeafe; border-color: #bfdbfe; }
-.calendar-day.incomplete { background: #fee2e2; border-color: #fecaca; }
-.calendar-day span { color: #475569; }
-.calendar-day small { color: #64748b; overflow-wrap: anywhere; }
-.empty-calendar { grid-column: 1 / -1; margin: 0; color: #94a3b8; text-align: center; }
+.calendar-day { padding: 10px; border-radius: 9px; background: var(--color-surface); border: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 5px; font-size: 11px; }
+.calendar-day.complete { background: var(--color-primary-soft); border-color: var(--color-primary-soft-border); }
+.calendar-day.incomplete { background: var(--color-danger-soft); border-color: var(--color-danger-soft-border); }
+.calendar-day span { color: var(--color-text-secondary); }
+.calendar-day small { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.empty-calendar { grid-column: 1 / -1; margin: 0; color: var(--color-text-subtle); text-align: center; }
 .topic-list { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 15px; scrollbar-width: none; }
 .topic-list::-webkit-scrollbar { display: none; }
-.topic-list button { flex-shrink: 0; border: 1px solid #e2e8f0; background: white; color: #64748b; border-radius: 20px; padding: 8px 13px; font-size: 12px; cursor: pointer; }
-.topic-list button.active { background: #172033; border-color: #172033; color: white; }
+.topic-list button { flex-shrink: 0; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-muted); border-radius: 20px; padding: 8px 13px; font-size: 12px; cursor: pointer; }
+.topic-list button.active { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
 .post-list { display: flex; flex-direction: column; gap: 12px; }
-.load-more-button { display: block; margin: 18px auto 0; min-width: 130px; border: 0; border-radius: 8px; background: #eff6ff; color: #2563eb; padding: 9px 14px; cursor: pointer; font-size: 12px; }
+.load-more-button { display: block; margin: 18px auto 0; min-width: 130px; border: 0; border-radius: 8px; background: var(--color-primary-soft); color: var(--color-link); padding: 9px 14px; cursor: pointer; font-size: 12px; }
 .load-more-button:disabled { opacity: .6; cursor: default; }
-.post-card { background: white; border: 1px solid #e8edf3; border-radius: 15px; padding: 18px; cursor: pointer; transition: border-color .15s, transform .15s; }
-.post-card:hover { border-color: #b8c9e3; transform: translateY(-1px); }
+.post-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 15px; padding: 18px; cursor: pointer; transition: border-color .15s, transform .15s; }
+.post-card:hover { border-color: var(--color-primary-soft-border); transform: translateY(-1px); }
 .post-top, .post-bottom, .post-meta, .author { display: flex; align-items: center; }
 .post-top { justify-content: space-between; gap: 10px; }
 .post-badges { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.topic-badge { padding: 5px 9px; border-radius: 7px; background: #eff6ff; color: #2563eb; font-size: 11px; }
-.sensitive-badge { padding: 3px 8px; border: 1px solid #fdba74; border-radius: 999px; background: #ffedd5; color: #9a3412; font-size: 11px; font-weight: 700; white-space: nowrap; }
-.post-date { color: #94a3b8; font-size: 11px; }
+.topic-badge { padding: 5px 9px; border-radius: 7px; background: var(--color-primary-soft); color: var(--color-link); font-size: 11px; }
+.sensitive-badge { padding: 3px 8px; border: 1px solid var(--color-warning-soft-border); border-radius: 999px; background: var(--color-warning-soft); color: var(--color-warning); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.post-date { color: var(--color-text-subtle); font-size: 11px; }
 .post-card h2 { font-size: 17px; margin: 13px 0 8px; }
-.post-preview { color: #64748b; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.post-preview { color: var(--color-text-muted); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .post-bottom { justify-content: space-between; margin-top: 17px; }
-.author { gap: 7px; color: #64748b; font-size: 12px; }
+.author { gap: 7px; color: var(--color-text-muted); font-size: 12px; }
 .author img, .mini-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
-.mini-avatar { display: grid; place-items: center; background: #edf2f7; color: #64748b; }
-.post-meta { display: flex; gap: 8px; color: #94a3b8; }
+.mini-avatar { display: grid; place-items: center; background: var(--color-divider); color: var(--color-text-muted); }
+.post-meta { display: flex; gap: 8px; color: var(--color-text-subtle); }
 .post-meta span { display: flex; align-items: center; gap: 5px; font-size: 12px; }
-.state-message, .empty-state { text-align: center; padding: 65px 15px; color: #94a3b8; }
+.state-message, .empty-state { text-align: center; padding: 65px 15px; color: var(--color-text-subtle); }
 .empty-state { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.empty-state strong { color: #475569; }
-.state-message button { border: 0; background: #eff6ff; color: #2563eb; padding: 9px 14px; border-radius: 8px; cursor: pointer; }
-.error { color: #dc2626; }
+.empty-state strong { color: var(--color-text-secondary); }
+.state-message button { border: 0; background: var(--color-primary-soft); color: var(--color-link); padding: 9px 14px; border-radius: 8px; cursor: pointer; }
+.error { color: var(--color-danger); }
 @media (max-width: 480px) { .topbar { padding: 0 15px; } .profile-content { padding: 28px 14px 50px; } .post-card { padding: 15px; } }
 </style>

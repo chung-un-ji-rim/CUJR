@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { toPlainText } from '../markdown'
 import {
   ArrowLeft,
   MessageCircle,
@@ -96,7 +97,7 @@ async function fetchPosts(append = false) {
   try {
     const params = new URLSearchParams()
     if (selectedTopic.value) params.set('topic', selectedTopic.value)
-    if (selectedDate.value) params.set('before', selectedDate.value)
+    if (selectedDate.value) params.set('at', selectedDate.value)
     const query = params.toString() ? `?${params.toString()}` : ''
     const response = await fetch(`${API_URL}/api/my/posts${query}`, { credentials: 'include' })
 
@@ -239,7 +240,7 @@ onMounted(() => {
         </div>
         <p v-else class="empty-calendar">아직 활동 기록이 없습니다.</p>
         <p v-if="selectedDate" class="calendar-filter-status">
-          {{ formatCalendarDay(selectedDate) }} 및 이전에 작성된 글을 표시 중입니다.
+          {{ formatCalendarDay(selectedDate) }}에 작성된 글을 표시 중입니다.
           <button type="button" @click="selectCalendarDate(selectedDate)">전체 보기</button>
         </p>
       </section>
@@ -287,7 +288,7 @@ onMounted(() => {
             </div>
 
             <h2>{{ post.title }}</h2>
-            <p v-if="!post.sensitive_types?.length" class="post-preview">{{ post.content }}</p>
+            <p v-if="!post.sensitive_types?.length" class="post-preview">{{ toPlainText(post.content) }}</p>
 
             <div class="post-bottom">
               <div class="author">
@@ -343,14 +344,14 @@ onMounted(() => {
 }
 .my-page {
   min-height: 100vh;
-  background: #f8fafc;
-  color: #172033;
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 .topbar {
   height: 66px;
   padding: 0 22px;
-  background: white;
-  border-bottom: 1px solid #e8edf3;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -363,7 +364,7 @@ onMounted(() => {
   height: 38px;
   border: 0;
   border-radius: 10px;
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -376,8 +377,8 @@ onMounted(() => {
 .activity-calendar {
   margin-bottom: 24px;
   padding: 18px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
   border-radius: 14px;
 }
 .activity-calendar h2 {
@@ -395,28 +396,28 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #334155;
+  color: var(--color-text);
   font-size: 13px;
   white-space: nowrap;
 }
 .calendar-week-controls button {
   width: 30px;
   height: 30px;
-  border: 1px solid #dbe3ee;
+  border: 1px solid var(--color-border-strong);
   border-radius: 8px;
-  background: white;
-  color: #2563eb;
+  background: var(--color-surface);
+  color: var(--color-link);
   display: grid;
   place-items: center;
   cursor: pointer;
 }
 .calendar-week-controls button:disabled {
-  color: #cbd5e1;
+  color: var(--color-text-subtle);
   cursor: default;
 }
 .activity-calendar h2 small {
   margin-left: 6px;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 11px;
   font-weight: 400;
 }
@@ -428,8 +429,8 @@ onMounted(() => {
 .calendar-day {
   padding: 10px;
   border-radius: 9px;
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -437,39 +438,39 @@ onMounted(() => {
   cursor: pointer;
 }
 .calendar-day.selected {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--color-primary);
   outline-offset: 1px;
 }
 .calendar-day.complete {
-  background: #dbeafe;
-  border-color: #bfdbfe;
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-soft-border);
 }
 .calendar-day.incomplete {
-  background: #fee2e2;
-  border-color: #fecaca;
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-soft-border);
 }
 .calendar-day span {
-  color: #475569;
+  color: var(--color-text-secondary);
 }
 .calendar-day small {
-  color: #64748b;
+  color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
 .empty-calendar {
   margin: 0;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   text-align: center;
 }
 .calendar-filter-status {
   margin: 12px 0 0;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 12px;
 }
 .calendar-filter-status button {
   margin-left: 6px;
   border: 0;
   background: transparent;
-  color: #2563eb;
+  color: var(--color-link);
   cursor: pointer;
   font-size: inherit;
 }
@@ -485,18 +486,18 @@ onMounted(() => {
 }
 .topic-list button {
   flex-shrink: 0;
-  border: 1px solid #e2e8f0;
-  background: white;
-  color: #64748b;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
   border-radius: 20px;
   padding: 8px 13px;
   font-size: 12px;
   cursor: pointer;
 }
 .topic-list button.active {
-  background: #172033;
-  border-color: #172033;
-  color: white;
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-surface);
 }
 .post-list {
   display: flex;
@@ -509,8 +510,8 @@ onMounted(() => {
   min-width: 130px;
   border: 0;
   border-radius: 8px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
   padding: 9px 14px;
   cursor: pointer;
   font-size: 12px;
@@ -521,8 +522,8 @@ onMounted(() => {
 }
 .post-card {
   position: relative;
-  background: white;
-  border: 1px solid #e8edf3;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 15px;
   padding: 18px;
   display: grid;
@@ -533,7 +534,7 @@ onMounted(() => {
     transform 0.15s;
 }
 .post-card:hover {
-  border-color: #b8c9e3;
+  border-color: var(--color-primary-soft-border);
   transform: translateY(-1px);
 }
 .post-card.unrecognized-post {
@@ -566,22 +567,22 @@ onMounted(() => {
 .topic-badge {
   padding: 5px 9px;
   border-radius: 7px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
   font-size: 11px;
 }
 .sensitive-badge {
   padding: 3px 8px;
-  border: 1px solid #fdba74;
+  border: 1px solid var(--color-warning-soft-border);
   border-radius: 999px;
-  background: #ffedd5;
-  color: #9a3412;
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
 .post-date {
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   font-size: 11px;
 }
 .post-card h2 {
@@ -589,7 +590,7 @@ onMounted(() => {
   margin: 13px 0 8px;
 }
 .post-preview {
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 13px;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -606,7 +607,7 @@ onMounted(() => {
 }
 .author {
   gap: 7px;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 12px;
 }
 .author img,
@@ -619,12 +620,12 @@ onMounted(() => {
 .mini-avatar {
   display: grid;
   place-items: center;
-  background: #edf2f7;
-  color: #64748b;
+  background: var(--color-divider);
+  color: var(--color-text-muted);
 }
 .post-meta {
   gap: 8px;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
 }
 .post-meta span {
   display: flex;
@@ -633,7 +634,7 @@ onMounted(() => {
   font-size: 12px;
 }
 .unrecognized-count {
-  color: #dc2626;
+  color: var(--color-danger);
 }
 .post-actions {
   display: flex;
@@ -653,18 +654,18 @@ onMounted(() => {
   font-weight: 700;
 }
 .edit-button {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
 }
 .delete-button {
-  background: #fff1f2;
-  color: #be123c;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 .state-message,
 .empty-state {
   text-align: center;
   padding: 65px 15px;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
 }
 .empty-state {
   display: flex;
@@ -673,24 +674,24 @@ onMounted(() => {
   gap: 12px;
 }
 .empty-state strong {
-  color: #475569;
+  color: var(--color-text-secondary);
 }
 .state-message button {
   border: 0;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
   padding: 9px 14px;
   border-radius: 8px;
   cursor: pointer;
 }
 .error {
-  color: #dc2626;
+  color: var(--color-danger);
 }
 .modal-backdrop {
   position: fixed;
   z-index: 30;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--color-overlay);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -698,7 +699,7 @@ onMounted(() => {
 .delete-modal {
   position: relative;
   width: min(420px, 100%);
-  background: white;
+  background: var(--color-surface);
   border-radius: 18px;
   padding: 28px;
   text-align: center;
@@ -712,13 +713,13 @@ onMounted(() => {
   height: 34px;
   border: 0;
   border-radius: 9px;
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
 }
 .modal-icon {
-  color: #dc2626;
+  color: var(--color-danger);
   margin: 4px auto 12px;
 }
 .delete-modal h2 {
@@ -727,7 +728,7 @@ onMounted(() => {
 }
 .delete-modal p {
   margin: 0;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -745,12 +746,12 @@ onMounted(() => {
   cursor: pointer;
 }
 .cancel-button {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
 }
 .confirm-delete-button {
-  background: #dc2626;
-  color: white;
+  background: var(--color-danger);
+  color: var(--color-on-danger);
 }
 @media (max-width: 600px) {
   .calendar-heading {
