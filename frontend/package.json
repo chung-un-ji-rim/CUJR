@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "pack:dist": "vite build && python -m zipfile -c dist.zip dist/",
     "preview": "vite preview",
     "format": "prettier --write --experimental-cli src/"
   },
@@ -31,6 +32,7 @@
     "@vitejs/plugin-vue": "^6.0.8",
     "prettier": "3.9.6",
     "vite": "^8.2.2",
+    "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-vue-devtools": "^8.2.1"
   },
   "engines": {

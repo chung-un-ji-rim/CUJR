@@ -2,7 +2,7 @@
 import AppLogo from '../components/AppLogo.vue'
 import { ref, onMounted } from 'vue'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:5000' : '')
 
 const loading = ref(false)
 const errorMessage = ref('')
@@ -20,7 +20,7 @@ onMounted(() => {
 
   if (error === 'not_allowed') {
     errorMessage.value = '등록되지 않은 이메일 주소입니다.'
-  } else if (error === 'email_not_verified') {
+  } else if (error === 'invalid_email' || error === 'email_not_verified') {
     errorMessage.value = 'Google 이메일 인증이 필요합니다.'
   } else if (error === 'login_failed') {
     errorMessage.value = '로그인 중 오류가 발생했습니다.'

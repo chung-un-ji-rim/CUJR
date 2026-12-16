@@ -4,7 +4,8 @@
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+// API 주소: VITE_API_URL이 있으면 그 값, 없으면 개발 서버는 Flask(5000), 배포 빌드는 화면과 같은 주소('')
+export const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:5000' : '')
 export const IMAGE_BASE = `${API_URL}/api/post-images/`
 
 const UNIQUE_NAME = '[A-Za-z0-9_-]+'

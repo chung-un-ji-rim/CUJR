@@ -6,7 +6,7 @@ import { ArrowLeft, Eye, MessageCircle, UserRound, ChevronRight } from 'lucide-v
 
 const route = useRoute()
 const router = useRouter()
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:5000' : '')
 
 const profile = ref(null)
 const posts = ref([])

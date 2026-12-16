@@ -20,7 +20,9 @@ auth_bp = Blueprint("auth", __name__)
 def google_login():
     google = current_app.extensions["google"]
     redirect_uri = url_for("auth.google_callback", _external=True)
-    return google.authorize_redirect(redirect_uri)
+    # select_account: 매번 구글 계정 선택 화면을 띄운다.
+    # 없으면 구글이 마지막 계정으로 자동 로그인해서, 허용되지 않은 계정으로 실패한 뒤 다른 계정을 고를 수 없다.
+    return google.authorize_redirect(redirect_uri, prompt="select_account")
 
 
 @auth_bp.route("/auth/google/callback")

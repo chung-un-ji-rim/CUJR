@@ -46,6 +46,7 @@ __pycache__/
 *.py[cod]
 /backend/*.db
 
+/frontend/dist.zip
 /frontend/.env
 /frontend/.env.*
 !/frontend/.env.example
