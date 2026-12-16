@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { toPlainText } from '../markdown'
 import { ArrowLeft, Eye, MessageCircle, UserRound, ChevronRight } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -146,7 +147,7 @@ onMounted(fetchProfile)
             <span class="post-date">{{ formatDate(post.created_at) }}</span>
           </div>
           <h2>{{ post.title }}</h2>
-          <p v-if="!post.sensitive_types?.length" class="post-preview">{{ post.content }}</p>
+          <p v-if="!post.sensitive_types?.length" class="post-preview">{{ toPlainText(post.content) }}</p>
           <div class="post-bottom">
             <div class="author">
               <img v-if="profile.profile_image" :src="profile.profile_image" alt="" />

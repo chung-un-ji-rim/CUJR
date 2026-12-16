@@ -31,3 +31,24 @@ export function renderMarkdown(content) {
     ADD_TAGS: ['u'],
   })
 }
+
+// 목록 미리보기용: 서식 기호, 이미지, HTML 태그를 빼고 글자만 남긴다
+const plainTextCache = new Map()
+const BLOCK_END = /<\/(p|h[1-6]|li|blockquote|pre|div|tr|td|th)>|<br\s*\/?>/gi
+
+export function toPlainText(content) {
+  if (!content) return ''
+  if (plainTextCache.has(content)) return plainTextCache.get(content)
+
+  // DOMParser로 만든 문서는 화면에 붙지 않아 스크립트·이미지가 실행되거나 로드되지 않는다
+  const html = marked.parse(content, { breaks: true, gfm: true }).replace(BLOCK_END, '$& ')
+  const body = new DOMParser().parseFromString(html, 'text/html').body
+  body.querySelectorAll('script, style, template').forEach((element) => element.remove())
+  const text = (body.textContent || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  if (plainTextCache.size > 300) plainTextCache.clear()
+  plainTextCache.set(content, text)
+  return text
+}

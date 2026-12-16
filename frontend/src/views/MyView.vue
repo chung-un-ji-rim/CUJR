@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { toPlainText } from '../markdown'
 import {
   ArrowLeft,
   MessageCircle,
@@ -287,7 +288,7 @@ onMounted(() => {
             </div>
 
             <h2>{{ post.title }}</h2>
-            <p v-if="!post.sensitive_types?.length" class="post-preview">{{ post.content }}</p>
+            <p v-if="!post.sensitive_types?.length" class="post-preview">{{ toPlainText(post.content) }}</p>
 
             <div class="post-bottom">
               <div class="author">

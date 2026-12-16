@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { toPlainText } from '../markdown'
 import {
   Plus,
   MessageCircle,
@@ -314,7 +315,7 @@ onMounted(async () => {
           <h2>{{ post.title }}</h2>
 
           <p v-if="!post.sensitive_types?.length" class="post-preview">
-            {{ post.content }}
+            {{ toPlainText(post.content) }}
           </p>
 
           <div class="post-bottom">
