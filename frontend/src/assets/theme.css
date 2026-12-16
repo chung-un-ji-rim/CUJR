@@ -1,15 +1,14 @@
 /*
  * 청운지림 색 팔레트 (라이트 / 다크)
  *
- * 아직 어디에서도 import하지 않음 — 적용은 별도 단계에서 진행.
+ * main.js에서 import. 테마 전환은 src/theme.js (계정 설정 화면에서 선택).
  *
  * 동작 방식
  *  - 기본값: 사용자의 OS 설정(prefers-color-scheme)을 따른다.
- *  - <html data-theme="light"> 또는 <html data-theme="dark">를 붙이면 OS 설정보다 우선한다.
- *    (나중에 "테마 전환 버튼"은 이 속성만 바꾸고 localStorage에 기억하면 된다.)
+ *  - <html data-theme="light"> 또는 <html data-theme="dark">가 있으면 OS 설정보다 우선한다.
  *
- * 라이트 값은 현재 각 .vue 파일에 하드코딩된 색을 그대로 옮긴 것이다.
- * 아래 "기존 색 → 토큰" 표를 보고 hex를 var(--color-...)로 바꾸면 된다.
+ * 라이트 값은 원래 각 .vue 파일에 하드코딩돼 있던 색을 그대로 옮긴 것이다.
+ * 새 스타일을 쓸 때는 hex 대신 var(--color-...)를 쓸 것. 아래 표는 옛 hex → 토큰 대응.
  *
  *   기존 hex                        토큰
  *   #f8fafc                         --color-bg
@@ -202,4 +201,11 @@
     --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
     --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
+}
+
+/* 페이지 바깥(스크롤 끝, 화면이 짧을 때)도 테마 배경을 따르게 */
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
 }
