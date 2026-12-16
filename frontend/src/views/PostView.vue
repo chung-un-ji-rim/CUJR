@@ -13,9 +13,8 @@ import {
   ThumbsUp,
   ThumbsDown,
 } from 'lucide-vue-next'
-import { marked } from 'marked'
-import DOMPurify from 'dompurify'
 
+import { renderMarkdown } from '../markdown'
 const router = useRouter()
 const route = useRoute()
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -57,19 +56,7 @@ const sensitiveTypeLabel = (type) => sensitiveLabels[type] || type
 
 const postId = computed(() => route.params.id)
 
-const renderedPostContent = computed(() => {
-  if (!post.value?.content) return ''
-
-  marked.setOptions({ breaks: true, gfm: true })
-  const resolvedContent = post.value.content.replace(
-    /!\[([^\]]*)\]\(([A-Za-z0-9_-]+)\)/g,
-    (_match, description, uniqueName) =>
-      `![${description}](${API_URL}/api/post-images/${uniqueName})`,
-  )
-  return DOMPurify.sanitize(marked.parse(resolvedContent), {
-    ADD_TAGS: ['u'],
-  })
-})
+const renderedPostContent = computed(() => renderMarkdown(post.value?.content))
 
 const topComments = computed(() => comments.value.filter((comment) => comment.parent_id === null))
 
@@ -1554,7 +1541,7 @@ textarea:focus {
 
 .post-body :deep(.rendered-markdown img) {
   display: block;
-  width: 100%;
+  width: auto;
   max-width: 100%;
   height: auto !important;
   box-sizing: border-box;
@@ -1572,9 +1559,15 @@ textarea:focus {
   overflow: visible;
 }
 
+/* 크기를 정하지 않은 이미지는 본문 너비에 맞추고, 크기를 정한 이미지는 그 너비(최대 본문 너비)로 */
+.post-body :deep(.rendered-markdown img:not([width])),
+.rendered-markdown img:not([width]) {
+  width: 100%;
+}
+
 .rendered-markdown img {
   display: block;
-  width: 100%;
+  width: auto;
   max-width: 100%;
   height: auto;
   object-fit: contain;
@@ -1628,7 +1621,7 @@ textarea:focus {
     font-size: 9px;
   }
 
-  .rendered-markdown img {
+  .rendered-markdown img:not([width]) {
     width: 100%;
     max-width: 100%;
   }

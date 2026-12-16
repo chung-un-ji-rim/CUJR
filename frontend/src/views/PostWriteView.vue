@@ -1,19 +1,8 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
-import { marked } from 'marked'
-import DOMPurify from 'dompurify'
-import {
-  ArrowLeft,
-  Bold,
-  Italic,
-  Underline,
-  Strikethrough,
-  Link,
-  Image,
-  Eye,
-  Trash2,
-} from 'lucide-vue-next'
+import { ArrowLeft, Image, Trash2 } from 'lucide-vue-next'
+import RichEditor from '../components/RichEditor.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -43,14 +32,13 @@ const selectedTopics = ref([])
 const sourceInfo = ref('')
 const tags = ref([])
 const tagInput = ref('')
-const previewMode = ref(false)
 const imagePanelOpen = ref(false)
 const uploadedImages = ref([])
 const imageFile = ref(null)
 const imageUniqueName = ref('')
 const imageUploading = ref(false)
 const imageFileInput = ref(null)
-const contentInput = ref(null)
+const editorRef = ref(null)
 const loading = ref(false)
 const errorMessage = ref('')
 const imageUploadError = ref('')
@@ -290,36 +278,6 @@ function removeTag(tag) {
   tags.value = tags.value.filter((item) => item !== tag)
 }
 
-const renderedContent = computed(() => {
-  if (!content.value) return ''
-
-  marked.setOptions({ breaks: true, gfm: true })
-  const resolvedContent = content.value.replace(
-    /!\[([^\]]*)\]\(([A-Za-z0-9_-]+)\)/g,
-    (_match, description, uniqueName) => `![${description}](${API_URL}/api/post-images/${uniqueName})`
-  )
-  return DOMPurify.sanitize(marked.parse(resolvedContent), {
-    ADD_TAGS: ['u'],
-  })
-})
-
-function wrapSelection(before, after = before, placeholder = '텍스트') {
-  const textarea = contentInput.value
-  if (!textarea) return
-
-  const start = textarea.selectionStart
-  const end = textarea.selectionEnd
-  const selected = content.value.slice(start, end) || placeholder
-  const replacement = `${before}${selected}${after}`
-
-  content.value = content.value.slice(0, start) + replacement + content.value.slice(end)
-
-  requestAnimationFrame(() => {
-    textarea.focus()
-    textarea.setSelectionRange(start + before.length, start + before.length + selected.length)
-  })
-}
-
 function toggleImagePanel() {
   imagePanelOpen.value = !imagePanelOpen.value
   if (imagePanelOpen.value) {
@@ -385,21 +343,7 @@ async function uploadPostImage() {
 }
 
 function insertUploadedImage(uniqueName) {
-  const textarea = contentInput.value
-  if (!textarea) {
-    content.value += `\n![이미지 설명](${uniqueName})\n`
-    return
-  }
-
-  const start = textarea.selectionStart
-  const end = textarea.selectionEnd
-  const replacement = `\n![이미지 설명](${uniqueName})\n`
-  content.value = content.value.slice(0, start) + replacement + content.value.slice(end)
-
-  requestAnimationFrame(() => {
-    textarea.focus()
-    textarea.setSelectionRange(start + replacement.length, start + replacement.length)
-  })
+  editorRef.value?.insertImage(uniqueName)
 }
 
 async function deleteUploadedImage(uniqueName) {
@@ -471,123 +415,92 @@ onBeforeUnmount(() => {
 
       <label for="content">내용</label>
 
-      <div class="markdown-toolbar">
-        <button type="button" title="굵게" aria-label="굵게" @click="wrapSelection('**', '**', '굵은 텍스트')">
-          <Bold :size="17" />
-        </button>
-        <button type="button" title="이탤릭" aria-label="이탤릭" @click="wrapSelection('*', '*', '이탤릭 텍스트')">
-          <Italic :size="17" />
-        </button>
-        <button type="button" title="밑줄" aria-label="밑줄" @click="wrapSelection('<u>', '</u>', '밑줄 텍스트')">
-          <Underline :size="17" />
-        </button>
-        <button type="button" title="취소선" aria-label="취소선" @click="wrapSelection('~~', '~~', '취소선 텍스트')">
-          <Strikethrough :size="17" />
-        </button>
-        <button type="button" title="링크" aria-label="링크" @click="insertLink">
-          <Link :size="17" />
-        </button>
-        <button
-          type="button"
-          :class="['image-panel-button', { active: imagePanelOpen }]"
-          :title="imagePanelOpen ? '이미지 추가 숨기기' : '이미지 추가'"
-          :aria-label="imagePanelOpen ? '이미지 추가 숨기기' : '이미지 추가'"
-          @click="toggleImagePanel"
-        >
-          <Image :size="17" />
-          {{ imagePanelOpen ? '숨기기' : '이미지 추가' }}
-        </button>
-        <button
-          type="button"
-          class="preview-button"
-          :class="{ active: previewMode }"
-          @click="previewMode = !previewMode"
-        >
-          <Eye :size="17" />
-          {{ previewMode ? '편집' : '미리보기' }}
-        </button>
-      </div>
-
-      <section v-if="imagePanelOpen" class="image-upload-panel">
-        <div class="image-upload-fields">
-          <label class="image-file-field">
-            <span class="file-button"><Image :size="16" /> 이미지 파일 선택</span>
-            <span class="file-name">{{ imageFile ? imageFile.name : '선택된 파일 없음' }}</span>
-            <input
-              ref="imageFileInput"
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              @change="handleImageFile"
-            />
-          </label>
-
-          <input
-            v-model="imageUniqueName"
-            maxlength="80"
-            placeholder="이미지 고유 이름 (예: diagram-1)"
-          />
-
-          <div class="image-upload-action">
-            <button
-              type="button"
-              class="image-upload-button"
-              :disabled="imageUploading"
-              @click="uploadPostImage"
-            >
-              {{ imageUploading ? '업로드 중...' : '업로드' }}
-            </button>
-            <p v-if="imageUploadError" class="image-upload-error">
-              {{ imageUploadError }}
-            </p>
-          </div>
-        </div>
-
-        <div v-if="uploadedImages.length" class="uploaded-image-table">
-          <div class="uploaded-image-header">
-            <span>이미지</span>
-            <span>고유 이름</span>
-            <span>삭제</span>
-          </div>
-
-          <div
-            v-for="image in uploadedImages"
-            :key="image.unique_name"
-            class="uploaded-image-row"
-            role="button"
-            tabindex="0"
-            title="클릭하면 본문에 이미지가 삽입됩니다"
-            @click="insertUploadedImage(image.unique_name)"
-            @keydown.enter="insertUploadedImage(image.unique_name)"
-            @keydown.space.prevent="insertUploadedImage(image.unique_name)"
-          >
-            <img :src="`${API_URL}/api/post-images/${image.unique_name}`" alt="" />
-            <strong>{{ image.unique_name }}</strong>
-            <button
-              type="button"
-              class="delete-image-button"
-              :disabled="deletingImageName === image.unique_name"
-              @click.stop="deleteUploadedImage(image.unique_name)"
-            >
-              <Trash2 :size="15" />
-              {{ deletingImageName === image.unique_name ? '삭제 중' : '삭제' }}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <textarea
-        v-if="!previewMode"
-        id="content"
-        ref="contentInput"
+      <RichEditor
+        ref="editorRef"
         v-model="content"
-        maxlength="20000"
-        placeholder="내용을 Markdown 문법으로 입력해주세요."
-      ></textarea>
+        placeholder="내용을 입력해주세요. 이미지는 클릭한 뒤 모서리를 끌어 크기를 바꿀 수 있습니다."
+      >
+        <template #toolbar-end>
+          <button
+            type="button"
+            :class="['image-panel-button', { active: imagePanelOpen }]"
+            :title="imagePanelOpen ? '이미지 추가 숨기기' : '이미지 추가'"
+            :aria-label="imagePanelOpen ? '이미지 추가 숨기기' : '이미지 추가'"
+            @click="toggleImagePanel"
+          >
+            <Image :size="17" />
+            {{ imagePanelOpen ? '숨기기' : '이미지 추가' }}
+          </button>
+        </template>
+        <template #below-toolbar>
+          <section v-if="imagePanelOpen" class="image-upload-panel">
+            <div class="image-upload-fields">
+              <label class="image-file-field">
+                <span class="file-button"><Image :size="16" /> 이미지 파일 선택</span>
+                <span class="file-name">{{ imageFile ? imageFile.name : '선택된 파일 없음' }}</span>
+                <input
+                  ref="imageFileInput"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  @change="handleImageFile"
+                />
+              </label>
 
-      <div v-else class="markdown-preview">
-        <div v-if="content" class="rendered-markdown" v-html="renderedContent"></div>
-        <p v-else class="preview-empty">아직 작성한 내용이 없습니다.</p>
-      </div>
+              <input
+                v-model="imageUniqueName"
+                maxlength="80"
+                placeholder="이미지 고유 이름 (예: diagram-1)"
+              />
+
+              <div class="image-upload-action">
+                <button
+                  type="button"
+                  class="image-upload-button"
+                  :disabled="imageUploading"
+                  @click="uploadPostImage"
+                >
+                  {{ imageUploading ? '업로드 중...' : '업로드' }}
+                </button>
+                <p v-if="imageUploadError" class="image-upload-error">
+                  {{ imageUploadError }}
+                </p>
+              </div>
+            </div>
+
+            <div v-if="uploadedImages.length" class="uploaded-image-table">
+              <div class="uploaded-image-header">
+                <span>이미지</span>
+                <span>고유 이름</span>
+                <span>삭제</span>
+              </div>
+
+              <div
+                v-for="image in uploadedImages"
+                :key="image.unique_name"
+                class="uploaded-image-row"
+                role="button"
+                tabindex="0"
+                title="클릭하면 본문에 이미지가 삽입됩니다"
+                @click="insertUploadedImage(image.unique_name)"
+                @keydown.enter="insertUploadedImage(image.unique_name)"
+                @keydown.space.prevent="insertUploadedImage(image.unique_name)"
+              >
+                <img :src="`${API_URL}/api/post-images/${image.unique_name}`" alt="" />
+                <strong>{{ image.unique_name }}</strong>
+                <button
+                  type="button"
+                  class="delete-image-button"
+                  :disabled="deletingImageName === image.unique_name"
+                  @click.stop="deleteUploadedImage(image.unique_name)"
+                >
+                  <Trash2 :size="15" />
+                  {{ deletingImageName === image.unique_name ? '삭제 중' : '삭제' }}
+                </button>
+              </div>
+            </div>
+          </section>
+        </template>
+      </RichEditor>
 
       <label for="source-info">출처 정보</label>
       <textarea
@@ -830,86 +743,20 @@ onBeforeUnmount(() => {
   background: var(--color-surface-muted);
 }
 
-.markdown-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 8px;
-  border: 1px solid var(--color-border-strong);
-  border-bottom: 0;
-  border-radius: 10px 10px 0 0;
-  background: var(--color-bg);
-}
-
-.markdown-toolbar + textarea,
-.markdown-toolbar + .markdown-preview {
-  border-radius: 0 0 10px 10px;
-}
-
-.markdown-toolbar button {
-  height: 34px;
-  min-width: 34px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.markdown-toolbar button:hover,
-.markdown-toolbar button.active {
-  background: var(--color-accent-soft);
-  color: var(--color-link);
-}
-
-.markdown-toolbar .image-panel-button {
+.image-panel-button {
   width: 98px;
   flex: 0 0 98px;
   justify-content: center;
   white-space: nowrap;
-}
-
-.markdown-toolbar .preview-button {
   margin-left: auto;
-}
-
-.markdown-preview {
-  min-height: 300px;
-  border: 1px solid var(--color-border-strong);
-  padding: 14px;
-  background: var(--color-surface);
-  line-height: 1.7;
-}
-
-.preview-empty {
-  color: var(--color-text-subtle);
-  font-size: 13px;
-}
-
-.rendered-markdown {
-  overflow-wrap: anywhere;
-}
-
-.rendered-markdown img {
-  display: block;
-  width: auto;
-  max-width: min(100%, 720px);
-  height: auto;
-  margin: 12px auto;
-  border-radius: 10px;
-}
-
-.rendered-markdown a {
-  color: var(--color-link);
 }
 
 .image-upload-panel {
   margin-top: 0;
-  border-top: 0;
+  padding: 10px;
+  border: 1px solid var(--color-border-strong);
+  border-bottom: 0;
+  background: var(--color-bg);
 }
 
 .image-file-field {
@@ -1264,9 +1111,5 @@ onBeforeUnmount(() => {
     height: 72px;
   }
 
-  .rendered-markdown img {
-    width: 100%;
-    max-width: 100%;
-  }
 }
 </style>
