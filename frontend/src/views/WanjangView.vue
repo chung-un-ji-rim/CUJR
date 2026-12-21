@@ -1,7 +1,7 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Plus, Trash2, Shield, Users } from 'lucide-vue-next'
+import { ArrowLeft, Plus, Trash2, Shield, Users, Search, ChevronDown } from 'lucide-vue-next'
 
 const router = useRouter()
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -19,6 +19,36 @@ const errorMessage = ref('')
 const recognitionThreshold = ref(0.5)
 const reportTriggerCount = ref(2)
 const reportValidRatio = ref(0.5)
+
+// 목록은 10개씩 보여주고 '더보기'로 늘린다. 검색어를 바꾸면 다시 10개부터.
+const PAGE_SIZE = 10
+
+const addressQuery = ref('')
+const addressLimit = ref(PAGE_SIZE)
+const filteredAddressList = computed(() => {
+  const query = addressQuery.value.trim().toLowerCase()
+  if (!query) return addressList.value
+  return addressList.value.filter((account) => account.email.toLowerCase().includes(query))
+})
+const visibleAddressList = computed(() => filteredAddressList.value.slice(0, addressLimit.value))
+watch(addressQuery, () => {
+  addressLimit.value = PAGE_SIZE
+})
+
+const curatorQuery = ref('')
+const curatorLimit = ref(PAGE_SIZE)
+const filteredCurators = computed(() => {
+  const query = curatorQuery.value.trim().toLowerCase()
+  if (!query) return curators.value
+  return curators.value.filter(
+    (user) =>
+      (user.name || '').toLowerCase().includes(query) || user.email.toLowerCase().includes(query),
+  )
+})
+const visibleCurators = computed(() => filteredCurators.value.slice(0, curatorLimit.value))
+watch(curatorQuery, () => {
+  curatorLimit.value = PAGE_SIZE
+})
 
 async function loadAddressList() {
   loading.value = true
@@ -244,15 +274,32 @@ onMounted(() => {
             <h3>등록된 계정</h3>
           </div>
 
-          <span class="count"> {{ addressList.length }}개 </span>
+          <span class="count">
+            <template v-if="addressQuery.trim()">{{ filteredAddressList.length }} / </template
+            >{{ addressList.length }}개
+          </span>
         </div>
+
+        <label class="search-box">
+          <Search :size="16" />
+          <input
+            v-model="addressQuery"
+            type="search"
+            placeholder="이메일로 검색"
+            aria-label="등록된 계정 검색"
+          />
+        </label>
 
         <div v-if="loading" class="empty-state">목록을 불러오는 중입니다.</div>
 
         <div v-else-if="addressList.length === 0" class="empty-state">등록된 계정이 없습니다.</div>
 
+        <div v-else-if="filteredAddressList.length === 0" class="empty-state">
+          검색 결과가 없습니다.
+        </div>
+
         <div v-else class="account-list">
-          <article v-for="account in addressList" :key="account.id" class="account-card">
+          <article v-for="account in visibleAddressList" :key="account.id" class="account-card">
             <div class="account-info">
               <strong>{{ account.email }}</strong>
 
@@ -266,6 +313,16 @@ onMounted(() => {
               <Trash2 :size="18" />
             </button>
           </article>
+
+          <button
+            v-if="filteredAddressList.length > visibleAddressList.length"
+            class="more-button"
+            type="button"
+            @click="addressLimit += PAGE_SIZE"
+          >
+            <ChevronDown :size="16" />
+            더보기 ({{ filteredAddressList.length - visibleAddressList.length }}개 남음)
+          </button>
         </div>
       </section>
 
@@ -287,10 +344,24 @@ onMounted(() => {
           <span class="count">{{ curators.filter((user) => user.is_curator).length }}명</span>
         </div>
 
+        <label v-if="curators.length > 0" class="search-box">
+          <Search :size="16" />
+          <input
+            v-model="curatorQuery"
+            type="search"
+            placeholder="이름 또는 이메일로 검색"
+            aria-label="큐레이터 후보 검색"
+          />
+        </label>
+
         <div v-if="curators.length === 0" class="empty-state">큐레이터 후보가 없습니다.</div>
 
+        <div v-else-if="filteredCurators.length === 0" class="empty-state">
+          검색 결과가 없습니다.
+        </div>
+
         <div v-else class="account-list">
-          <article v-for="user in curators" :key="user.user_hash" class="account-card">
+          <article v-for="user in visibleCurators" :key="user.user_hash" class="account-card">
             <div class="account-info">
               <strong>{{ user.name || user.email }}</strong>
               <div class="generation-info">
@@ -305,6 +376,16 @@ onMounted(() => {
               {{ user.is_curator ? '권한 해제' : '큐레이터 지정' }}
             </button>
           </article>
+
+          <button
+            v-if="filteredCurators.length > visibleCurators.length"
+            class="more-button"
+            type="button"
+            @click="curatorLimit += PAGE_SIZE"
+          >
+            <ChevronDown :size="16" />
+            더보기 ({{ filteredCurators.length - visibleCurators.length }}명 남음)
+          </button>
         </div>
       </section>
     </section>
@@ -483,6 +564,55 @@ onMounted(() => {
 .count {
   font-size: 12px;
   color: var(--color-text-subtle);
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  color: var(--color-text-subtle);
+}
+
+.search-box:focus-within {
+  border-color: var(--color-border-strong);
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.more-button {
+  width: 100%;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.more-button:hover {
+  color: var(--color-text);
+  background: var(--color-surface-muted);
 }
 
 .account-list {
