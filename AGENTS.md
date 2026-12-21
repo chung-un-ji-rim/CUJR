@@ -45,6 +45,7 @@ python app.py
 
 - `python app.py`는 디버그 모드라 `.py` 파일을 고치면 자동으로 재시작됩니다. 하지만 **`.env`를 바꿨을 때는 자동 재시작이 안 되니** 직접 재시작하세요.
 - DB 파일은 `backend/sessions.db`입니다. 서버 시작 시 `init_db()`가 테이블을 만들고 빠진 컬럼을 추가합니다.
+- DB를 스크립트로 직접 고칠 때(게시글 초기화, 주소록 일괄 추가 등)는 먼저 `sqlite3`의 `backup()`으로 `backend/sessions.backup-<시각>.db`를 만드세요. `/backend/*.db` 규칙으로 git에서 무시됩니다.
 
 **로컬에서 내 계정으로 로그인하기**: 로그인은 주소록(`address_list`)에 있는 이메일만 됩니다.
 
@@ -60,8 +61,29 @@ npm install
 npm run dev        # 빌드: npm run build, 포맷: npm run format
 ```
 
-- Vite 프록시는 없습니다. 프론트는 `VITE_API_URL`(기본 `http://localhost:5000`)로 백엔드에 직접 요청하고, 백엔드는 CORS + 쿠키로 받습니다.
+- 개발 서버(`npm run dev`)에는 Vite 프록시가 없습니다. 프론트는 `VITE_API_URL`(기본 `http://localhost:5000`)로 백엔드에 직접 요청하고, 백엔드는 CORS + 쿠키로 받습니다.
 - 개발할 때는 :5173을 여세요.
+- **`VITE_API_URL`은 빌드할 때 코드에 박힙니다.** 실행 중에 바꿀 수 없으니, 주소가 바뀌면 다시 빌드해야 합니다. 값이 비어 있으면 `localhost:5000`으로 돌아갑니다.
+
+### ngrok으로 외부 공개 (휴대폰 테스트)
+
+`npm run preview`(:4173)가 빌드 결과를 서비스하면서 `/api`, `/auth`를 백엔드(:5000)로 넘깁니다(`vite.config.js`의 `preview.proxy`). ngrok은 :4173 하나만 열면 됩니다. 로그인 쿠키가 `SameSite=Lax`라 화면과 API가 같은 주소여야 하기 때문입니다.
+
+1. ngrok 대시보드에서 고정 도메인을 받습니다 (무료 1개).
+2. 구글 OAuth 클라이언트의 승인된 리디렉션 URI에 `https://<도메인>/auth/google/callback`을 추가합니다.
+3. `backend/.env`: `FRONTEND_URL=https://<도메인>`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`
+4. 저장소 루트에서 `powershell -ExecutionPolicy Bypass -File .\start-ngrok.ps1`을 실행합니다. `.env`의 `FRONTEND_URL`로 `VITE_API_URL`을 넣어 빌드한 뒤, 백엔드·프리뷰·ngrok을 각각 새 창에서 켭니다. 프론트를 안 바꿨으면 `-SkipBuild`를 붙이세요.
+
+- 로컬 개발로 돌아갈 때는 `.env`의 세 값을 `http://localhost:5173`, `false`, `false`로 되돌리고 백엔드를 재시작하세요. 안 그러면 localhost 로그인이 실패합니다.
+- `app.py`는 `debug=True`로 실행됩니다. 외부에 오래 열어 둘 때는 디버그를 끄세요 (오류 화면에 코드가 노출될 수 있음).
+- **문서·설명에 `<도메인>` 같은 자리표시자를 쓸 때, 그 값을 그대로 빌드나 `.env`에 넣지 마세요.** 실제로 `https://<ngrok-domain>`이 빌드에 들어가 로그인 버튼이 멈춘 적이 있습니다.
+
+### PWA (앱 설치)
+
+- `vite-plugin-pwa`가 manifest와 서비스 워커를 만듭니다. **서비스 워커와 설치는 빌드 결과(`npm run preview`)에서만 동작합니다.** `npm run dev`에서는 확인할 수 없습니다.
+- `src/install.js`가 `beforeinstallprompt`를 받아 둡니다. 이 이벤트는 화면이 뜨기 전에 올 수 있어서 `main.js`에서 **가장 먼저** import합니다. 순서를 바꾸지 마세요.
+- 설치 버튼은 `components/InstallAppButton.vue`입니다 (로그인 화면, 계정 설정). iOS Safari는 설치 API가 없어서 "공유 → 홈 화면에 추가" 안내를, 카카오톡 등 앱 내 브라우저는 "다른 브라우저로 열기" 안내를 보여줍니다.
+- `vite.config.js`의 `useCredentials: true`를 지우지 마세요. ngrok 무료 플랜은 경고 화면을 통과한 쿠키가 없는 요청에 경고 HTML(`ERR_NGROK_6024`)을 돌려주는데, manifest는 기본적으로 쿠키 없이 요청돼서 설치가 안 됩니다.
 
 ### 테스트와 린트
 
@@ -97,9 +119,12 @@ backend/
     appendages.py evaluations.py reports.py curator.py activity.py images.py
     __init__.py       모든 이름을 다시 내보냄 (기존 `from database import X` 호환)
   add_local_admin.py  로컬 개발용 계정 등록 매크로
+start-ngrok.ps1       ngrok 공개용 실행 스크립트 (빌드 + 서버 3개)
 frontend/src/
   views/              화면 (라우트 하나당 파일 하나)
+  components/         여러 화면에서 쓰는 컴포넌트 (AppLogo, RichEditor, InstallAppButton)
   router/index.js     라우트
+  install.js          PWA 설치 상태 (main.js에서 가장 먼저 import)
   theme.js            테마·글꼴 설정 (localStorage)
   assets/theme.css    색 팔레트 (CSS 변수)
   assets/fonts.css    글꼴 규칙
