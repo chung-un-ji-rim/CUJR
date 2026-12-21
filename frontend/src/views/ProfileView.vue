@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import PostTypeLabel from '../components/PostTypeLabel.vue'
 import { toPlainText } from '../markdown'
 import { ArrowLeft, Eye, MessageCircle, UserRound, ChevronRight } from 'lucide-vue-next'
 
@@ -146,7 +147,7 @@ onMounted(fetchProfile)
             </div>
             <span class="post-date">{{ formatDate(post.created_at) }}</span>
           </div>
-          <h2>{{ post.title }}</h2>
+          <h2><PostTypeLabel :type="post.post_type" />{{ post.title }}</h2>
           <p v-if="!post.sensitive_types?.length" class="post-preview">{{ toPlainText(post.content) }}</p>
           <div class="post-bottom">
             <div class="author">

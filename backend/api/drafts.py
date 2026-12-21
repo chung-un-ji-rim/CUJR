@@ -1,7 +1,7 @@
 """게시글 임시저장 (새 글 작성 중, 사용자당 1개)"""
 from flask import Blueprint, request, jsonify
 
-from database.core import POST_TOPICS, SENSITIVE_TYPES
+from database.core import POST_TOPICS, POST_TYPES, SENSITIVE_TYPES
 from database.users import generate_user_hash
 from database.drafts import temporary_store_post, get_temporary_post, delete_temporary_post
 from database.images import assign_post_images
@@ -29,6 +29,7 @@ def api_store_temporary_post():
     is_notice = data.get("is_notice", False)
     sensitive_types = data.get("sensitive_types") or []
     topics = data.get("topics") or []
+    post_type = data.get("post_type") or ""
 
     if not isinstance(title, str) or len(title) > 100:
         return jsonify({"error": "제목은 100자 이하로 입력해주세요."}), 400
@@ -62,11 +63,15 @@ def api_store_temporary_post():
         return jsonify({"error": "민감 콘텐츠 유형이 올바르지 않습니다."}), 400
     sensitive_types = list(dict.fromkeys(sensitive_types))
 
+    # 임시저장은 아직 고르지 않은 상태('')도 허용
+    if post_type not in POST_TYPES and post_type != "":
+        return jsonify({"error": "글 유형이 올바르지 않습니다."}), 400
+
     if is_notice and not is_admin_email(email):
         return jsonify({"error": "공지글은 완장만 작성할 수 있습니다."}), 403
 
     user_hash = generate_user_hash(email)
-    post_id = temporary_store_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash, is_notice, sensitive_types, topics)
+    post_id = temporary_store_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash, is_notice, sensitive_types, topics, post_type)
 
     # 작성 중 올린 이미지를 임시저장 글에 연결 (게시 때 같은 id가 정식 글이 되므로 그대로 유지됨)
     draft_key = (data.get("draft_key") or "").strip()

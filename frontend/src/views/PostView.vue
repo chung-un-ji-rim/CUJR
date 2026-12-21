@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import PostTypeLabel from '../components/PostTypeLabel.vue'
 import {
   ArrowLeft,
   MessageCircle,
@@ -587,7 +588,7 @@ onMounted(loadData)
           민감 콘텐츠 · {{ post.sensitive_types.map(sensitiveTypeLabel).join(', ') }}
         </div>
 
-        <h1>{{ post.title }}</h1>
+        <h1><PostTypeLabel :type="post.post_type" />{{ post.title }}</h1>
 
         <div class="author-row">
           <button

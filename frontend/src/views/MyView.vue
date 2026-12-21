@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import PostTypeLabel from '../components/PostTypeLabel.vue'
 import { toPlainText } from '../markdown'
 import {
   ArrowLeft,
@@ -287,7 +288,7 @@ onMounted(() => {
               <span class="post-date">{{ formatDate(post.created_at) }}</span>
             </div>
 
-            <h2>{{ post.title }}</h2>
+            <h2><PostTypeLabel :type="post.post_type" />{{ post.title }}</h2>
             <p v-if="!post.sensitive_types?.length" class="post-preview">{{ toPlainText(post.content) }}</p>
 
             <div class="post-bottom">

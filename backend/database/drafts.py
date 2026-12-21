@@ -5,7 +5,7 @@ from database.core import now, get_db
 from database.posts import get_post_tags
 
 
-def temporary_store_post(title, content, topic, source_info, tags, author_hash, is_notice=False, sensitive_types=None, topics=None):
+def temporary_store_post(title, content, topic, source_info, tags, author_hash, is_notice=False, sensitive_types=None, topics=None, post_type=""):
     timestamp = now()
     with get_db() as conn:
         row = conn.execute("""
@@ -17,18 +17,19 @@ def temporary_store_post(title, content, topic, source_info, tags, author_hash, 
             conn.execute("""
                 UPDATE posts
                 SET title = ?, content = ?, topic = ?, source_info = ?, updated_at = ?,
-                    is_notice = ?, sensitive_types = ?, topics = ?
+                    is_notice = ?, sensitive_types = ?, topics = ?, post_type = ?
                 WHERE id = ?
             """, (title, content, topic, source_info, timestamp, is_notice,
-                   json.dumps(sensitive_types or []), json.dumps(topics or []), post_id))
+                   json.dumps(sensitive_types or []), json.dumps(topics or []), post_type, post_id))
         else:
             # created_at은 자리 채움용: 정식 게시 때 create_post가 게시 시각으로 덮어씀
             cursor = conn.execute("""
                 INSERT INTO posts
-                (title, content, topic, source_info, created_at, updated_at, author_hash, is_notice, sensitive_types, topics, is_temporary)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                (title, content, topic, source_info, created_at, updated_at, author_hash, is_notice, sensitive_types, topics,
+                 post_type, is_temporary)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
             """, (title, content, topic, source_info, timestamp, timestamp, author_hash, is_notice,
-                   json.dumps(sensitive_types or []), json.dumps(topics or [])))
+                   json.dumps(sensitive_types or []), json.dumps(topics or []), post_type))
             post_id = cursor.lastrowid
 
         conn.execute("DELETE FROM post_tags WHERE post_id = ?", (post_id,))
@@ -51,7 +52,7 @@ def delete_temporary_post(author_hash):
 def get_temporary_post(author_hash):
     with get_db() as conn:
         row = conn.execute("""
-            SELECT id, title, content, topic, source_info, is_notice, sensitive_types, topics, updated_at
+            SELECT id, title, content, topic, source_info, is_notice, sensitive_types, topics, post_type, updated_at
             FROM posts WHERE author_hash = ? AND is_temporary = 1
         """, (author_hash,)).fetchone()
     if not row:
