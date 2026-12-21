@@ -13,6 +13,8 @@ POST_TOPICS = [
     "생활·라이프", "취미·여가", "스포츠"
 ]
 SENSITIVE_TYPES = ["politics", "sex", "violence", "crime", "medical"]
+# 글 유형: 화면에서 제목 앞에 [정보]처럼 붙는다. 공지글은 비워 둘 수 있다('').
+POST_TYPES = ["정보", "분석", "의견", "경험"]
 
 
 # 한국은 서머타임이 없어서 고정 오프셋으로 충분하다 (Windows에서 tzdata 설치 불필요)

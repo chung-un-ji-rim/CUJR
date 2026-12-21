@@ -5,7 +5,7 @@ from database.core import now, get_db
 from database.settings import get_recognition_threshold
 
 
-def create_post(title, content, topic, source_info, tags, author_hash, is_notice=False, sensitive_types=None, topics=None):
+def create_post(title, content, topic, source_info, tags, author_hash, is_notice=False, sensitive_types=None, topics=None, post_type=""):
     timestamp = now()
 
     with get_db() as conn:
@@ -19,17 +19,17 @@ def create_post(title, content, topic, source_info, tags, author_hash, is_notice
             conn.execute("""
                 UPDATE posts
                 SET title = ?, content = ?, topic = ?, source_info = ?, created_at = ?, updated_at = ?,
-                    is_notice = ?, sensitive_types = ?, topics = ?, is_temporary = 0
+                    is_notice = ?, sensitive_types = ?, topics = ?, post_type = ?, is_temporary = 0
                 WHERE id = ?
             """, (title, content, topic, source_info, timestamp, timestamp, is_notice,
-                   json.dumps(sensitive_types or []), json.dumps(topics or [topic]), post_id))
+                   json.dumps(sensitive_types or []), json.dumps(topics or [topic]), post_type, post_id))
         else:
             cursor = conn.execute("""
                 INSERT INTO posts
-                (title, content, topic, source_info, created_at, updated_at, author_hash, is_notice, sensitive_types, topics)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (title, content, topic, source_info, created_at, updated_at, author_hash, is_notice, sensitive_types, topics, post_type)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (title, content, topic, source_info, timestamp, timestamp, author_hash, is_notice,
-                   json.dumps(sensitive_types or []), json.dumps(topics or [topic])))
+                   json.dumps(sensitive_types or []), json.dumps(topics or [topic]), post_type))
             post_id = cursor.lastrowid
 
         conn.execute("DELETE FROM post_tags WHERE post_id = ?", (post_id,))
@@ -84,7 +84,7 @@ def get_posts():
     with get_db() as conn:
         rows = conn.execute("""
             SELECT p.id, p.title, p.content, p.topic, p.source_info,
-                   p.report_count, p.report_blocked, p.is_notice, p.sensitive_types, p.topics,
+                   p.report_count, p.report_blocked, p.is_notice, p.sensitive_types, p.topics, p.post_type,
                    p.created_at, p.updated_at, p.author_hash, u.email AS author_email,
                    CASE WHEN p.is_notice = 1 THEN '공지' ELSE u.name END AS author_name,
                    u.profile_image AS author_image,
@@ -111,7 +111,7 @@ def get_posts_by_author(author_hash):
     with get_db() as conn:
         rows = conn.execute("""
             SELECT p.id, p.title, p.content, p.topic, p.source_info,
-                   p.report_count, p.report_blocked, p.is_notice, p.sensitive_types, p.topics,
+                   p.report_count, p.report_blocked, p.is_notice, p.sensitive_types, p.topics, p.post_type,
                    p.created_at, p.updated_at, p.author_hash, u.email AS author_email,
                    CASE WHEN p.is_notice = 1 THEN '공지' ELSE u.name END AS author_name,
                    u.profile_image AS author_image,
@@ -138,7 +138,7 @@ def get_post(post_id):
     with get_db() as conn:
         row = conn.execute("""
             SELECT p.id, p.title, p.content, p.topic, p.source_info,
-                   p.report_count, p.report_blocked, p.is_notice, p.sensitive_types, p.topics,
+                   p.report_count, p.report_blocked, p.is_notice, p.sensitive_types, p.topics, p.post_type,
                    p.created_at, p.updated_at, p.author_hash,
                    u.email AS author_email,
                    CASE WHEN p.is_notice = 1 THEN '공지' ELSE u.name END AS author_name,
@@ -161,13 +161,15 @@ def get_post(post_id):
     return post
 
 
-def update_post(post_id, title, content, topic, source_info, tags, is_notice=False, sensitive_types=None, topics=None):
+def update_post(post_id, title, content, topic, source_info, tags, is_notice=False, sensitive_types=None, topics=None, post_type=""):
     with get_db() as conn:
         cursor = conn.execute("""
             UPDATE posts
-            SET title = ?, content = ?, topic = ?, source_info = ?, updated_at = ?, is_notice = ?, sensitive_types = ?, topics = ?
+            SET title = ?, content = ?, topic = ?, source_info = ?, updated_at = ?, is_notice = ?, sensitive_types = ?, topics = ?,
+                post_type = ?
             WHERE id = ?
-        """, (title, content, topic, source_info, now(), is_notice, json.dumps(sensitive_types or []), json.dumps(topics or [topic]), post_id))
+        """, (title, content, topic, source_info, now(), is_notice, json.dumps(sensitive_types or []), json.dumps(topics or [topic]),
+              post_type, post_id))
 
         conn.execute("DELETE FROM post_tags WHERE post_id = ?", (post_id,))
         normalized_tags = list(dict.fromkeys(tag.strip().lower() for tag in tags if tag and tag.strip()))[:10]

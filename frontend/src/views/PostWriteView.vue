@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import { ArrowLeft, Image, Trash2 } from 'lucide-vue-next'
 import RichEditor from '../components/RichEditor.vue'
+import { POST_TYPES } from '../postTypes'
 
 const router = useRouter()
 const route = useRoute()
@@ -26,6 +27,7 @@ const topics = [
 ]
 
 const title = ref('')
+const postType = ref('') // 정보·분석·의견·경험 (공지글은 비워도 됨)
 const content = ref('')
 const topic = ref('')
 const selectedTopics = ref([])
@@ -73,6 +75,7 @@ const imagePostId = computed(() => (isEdit.value ? route.params.id : draftPostId
 function buildDraftBody() {
   return JSON.stringify({
     title: title.value,
+    post_type: postType.value,
     content: content.value,
     topics: selectedTopics.value,
     source_info: sourceInfo.value,
@@ -116,6 +119,7 @@ async function loadTemporaryPost() {
     if (!temporary) return true
 
     title.value = temporary.title || ''
+    postType.value = temporary.post_type || ''
     content.value = temporary.content || ''
     selectedTopics.value = temporary.topics || []
     topic.value = selectedTopics.value[0] || ''
@@ -185,6 +189,7 @@ async function loadPost() {
     const data = await response.json()
 
     title.value = data.post.title
+    postType.value = data.post.post_type || ''
     content.value = data.post.content
     topic.value = data.post.topic
     selectedTopics.value = data.post.topics || [data.post.topic]
@@ -201,6 +206,11 @@ async function loadPost() {
 
 async function submitPost() {
   errorMessage.value = ''
+
+  if (!postType.value && !isNotice.value) {
+    errorMessage.value = '글 유형(정보·분석·의견·경험)을 선택해주세요.'
+    return
+  }
 
   if (!title.value.trim()) {
     errorMessage.value = '제목을 입력해주세요.'
@@ -231,6 +241,7 @@ async function submitPost() {
       },
       body: JSON.stringify({
         title: title.value,
+        post_type: postType.value,
         content: content.value,
         topic: topic.value,
         topics: selectedTopics.value,
@@ -408,6 +419,21 @@ onBeforeUnmount(() => {
         <span v-for="(item, index) in selectedTopics" :key="item" class="selected-topic-chip">
           <b>{{ index + 1 }}</b>{{ item }}
         </span>
+      </div>
+
+      <label id="post-type-label">글 유형</label>
+      <div class="post-type-options" role="radiogroup" aria-labelledby="post-type-label">
+        <button
+          v-for="item in POST_TYPES"
+          :key="item"
+          type="button"
+          role="radio"
+          :aria-checked="postType === item"
+          :class="{ active: postType === item }"
+          @click="postType = item"
+        >
+          {{ item }}
+        </button>
       </div>
 
       <label for="title">제목</label>
@@ -960,6 +986,31 @@ onBeforeUnmount(() => {
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.post-type-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.post-type-options button {
+  height: 42px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.post-type-options button.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .topic-options {

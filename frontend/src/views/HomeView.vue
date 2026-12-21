@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import PostTypeLabel from '../components/PostTypeLabel.vue'
 import { toPlainText } from '../markdown'
 import AppLogo from '../components/AppLogo.vue'
 import {
@@ -280,7 +281,7 @@ onMounted(async () => {
           @click="openPost(post.id)"
         >
           <span class="notice-topic">공지</span>
-          <strong>{{ post.title }}</strong>
+          <strong><PostTypeLabel :type="post.post_type" />{{ post.title }}</strong>
         </article>
       </div>
 
@@ -315,7 +316,7 @@ onMounted(async () => {
             <span class="post-date">{{ formatDate(post.created_at) }}</span>
           </div>
 
-          <h2>{{ post.title }}</h2>
+          <h2><PostTypeLabel :type="post.post_type" />{{ post.title }}</h2>
 
           <p v-if="!post.sensitive_types?.length" class="post-preview">
             {{ toPlainText(post.content) }}

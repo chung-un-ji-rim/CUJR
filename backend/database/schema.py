@@ -48,6 +48,7 @@ def init_db():
                 is_notice INTEGER NOT NULL DEFAULT 0,
                 sensitive_types TEXT NOT NULL DEFAULT '[]',
                 topics TEXT NOT NULL DEFAULT '[]',
+                post_type TEXT NOT NULL DEFAULT '',
                 is_temporary INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
@@ -279,6 +280,8 @@ def init_db():
             conn.execute("ALTER TABLE posts ADD COLUMN topics TEXT NOT NULL DEFAULT '[]'")
         if "is_temporary" not in post_columns:
             conn.execute("ALTER TABLE posts ADD COLUMN is_temporary INTEGER NOT NULL DEFAULT 0")
+        if "post_type" not in post_columns:
+            conn.execute("ALTER TABLE posts ADD COLUMN post_type TEXT NOT NULL DEFAULT ''")
 
         if "is_curator" not in user_columns:
             conn.execute("ALTER TABLE users ADD COLUMN is_curator INTEGER NOT NULL DEFAULT 0")

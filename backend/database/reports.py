@@ -30,7 +30,7 @@ def clear_post_report(post_id):
 def get_reported_posts():
     with get_db() as conn:
         rows = conn.execute("""
-            SELECT p.id, p.title, p.topic, p.report_count, p.report_blocked,
+            SELECT p.id, p.title, p.post_type, p.topic, p.report_count, p.report_blocked,
                    p.created_at, u.name AS author_name
             FROM posts p JOIN users u ON u.user_hash = p.author_hash
             WHERE p.report_blocked = 1

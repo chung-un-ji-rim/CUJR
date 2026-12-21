@@ -3,7 +3,7 @@ from datetime import date
 
 from flask import Blueprint, request, jsonify
 
-from database.core import POST_TOPICS, SENSITIVE_TYPES, local_date
+from database.core import POST_TOPICS, POST_TYPES, SENSITIVE_TYPES, local_date
 from database.users import get_user_profile, generate_user_hash
 from database.posts import create_post, get_posts, get_posts_by_author, get_post, update_post, delete_post
 from database.evaluations import get_post_user_actions, mark_post_read
@@ -98,6 +98,7 @@ def api_create_post():
     is_notice = data.get("is_notice", False)
     sensitive_types = data.get("sensitive_types", [])
     topics = data.get("topics", [topic])
+    post_type = data.get("post_type", "")
     if not isinstance(topics, list) or not 1 <= len(topics) <= 3 or any(item not in POST_TOPICS for item in topics):
         return jsonify({"error": "대분야는 1~3개를 선택해야 합니다."}), 400
     topics = list(dict.fromkeys(topics))
@@ -128,11 +129,14 @@ def api_create_post():
         return jsonify({"error": "민감 콘텐츠 유형이 올바르지 않습니다."}), 400
     sensitive_types = list(dict.fromkeys(sensitive_types))
 
+    if post_type not in POST_TYPES and not (is_notice and post_type == ""):
+        return jsonify({"error": "글 유형(정보·분석·의견·경험)을 선택해주세요."}), 400
+
     if is_notice and not is_admin_email(email):
         return jsonify({"error": "공지글은 완장만 작성할 수 있습니다."}), 403
 
     user_hash = generate_user_hash(email)
-    post_id = create_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash, is_notice, sensitive_types, topics)
+    post_id = create_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash, is_notice, sensitive_types, topics, post_type)
     draft_key = data.get("draft_key", "").strip()
     if draft_key:
         assign_post_images(draft_key, post_id, user_hash)
@@ -182,6 +186,7 @@ def api_update_post(post_id):
     is_notice = data.get("is_notice", bool(post.get("is_notice", 0)))
     sensitive_types = data.get("sensitive_types", post.get("sensitive_types", []))
     topics = data.get("topics", post.get("topics", [topic]))
+    post_type = data.get("post_type", post.get("post_type", ""))
     if not isinstance(topics, list) or not 1 <= len(topics) <= 3 or any(item not in POST_TOPICS for item in topics):
         return jsonify({"error": "대분야는 1~3개를 선택해야 합니다."}), 400
     topics = list(dict.fromkeys(topics))
@@ -212,10 +217,13 @@ def api_update_post(post_id):
         return jsonify({"error": "민감 콘텐츠 유형이 올바르지 않습니다."}), 400
     sensitive_types = list(dict.fromkeys(sensitive_types))
 
+    if post_type not in POST_TYPES and not (is_notice and post_type == ""):
+        return jsonify({"error": "글 유형(정보·분석·의견·경험)을 선택해주세요."}), 400
+
     if is_notice and not is_admin_email(email):
         return jsonify({"error": "공지글은 완장만 작성할 수 있습니다."}), 403
 
-    update_post(post_id, title.strip(), content.strip(), topic, source_info.strip(), tags, is_notice, sensitive_types, topics)
+    update_post(post_id, title.strip(), content.strip(), topic, source_info.strip(), tags, is_notice, sensitive_types, topics, post_type)
     return jsonify({"message": "게시글이 수정되었습니다."})
 
 
