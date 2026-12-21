@@ -5,10 +5,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 from flask import Flask
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 from authlib.integrations.flask_client import OAuth
 
 from database import init_db
-from auth import auth
+from api import register_api
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -27,6 +28,13 @@ COOKIE_SECURE = (
     os.getenv("COOKIE_SECURE", "false").lower() == "true"
 )
 
+# ngrok 같은 HTTPS 프록시 뒤에서 실행할 때만 켠다.
+# 켜면 X-Forwarded-Proto/Host를 믿어서, 구글 로그인 콜백 주소를 https://<프록시 주소>로 만든다.
+# 프록시 없이 직접 노출된 서버에서 켜면 요청자가 헤더로 주소를 속일 수 있으니 주의.
+TRUST_PROXY = (
+    os.getenv("TRUST_PROXY", "false").lower() == "true"
+)
+
 if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
     raise RuntimeError("Google OAuth 환경변수가 설정되지 않았습니다.")
 
@@ -35,6 +43,9 @@ if not FLASK_SECRET_KEY:
 
 
 app = Flask(__name__)
+
+if TRUST_PROXY:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 app.config["SECRET_KEY"] = FLASK_SECRET_KEY
 app.config["FRONTEND_URL"] = FRONTEND_URL
@@ -67,7 +78,7 @@ google = oauth.register(
 
 app.extensions["google"] = google
 
-app.register_blueprint(auth)
+register_api(app)
 
 init_db()
 

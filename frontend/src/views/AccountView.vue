@@ -1,9 +1,42 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Camera, Trash2, Save, User } from 'lucide-vue-next'
+import { ArrowLeft, Camera, Trash2, Save, User, Monitor, Sun, Moon } from 'lucide-vue-next'
+import { getTheme, setTheme, getFont, setFont, loadAllFonts } from '../theme'
 
 const router = useRouter()
+
+// 테마: 이 기기에만 저장되고 누르는 즉시 적용 (아래 "변경사항 저장"과 무관)
+const theme = ref(getTheme())
+const themeOptions = [
+  { value: 'system', label: '시스템 설정', icon: Monitor },
+  { value: 'light', label: '라이트', icon: Sun },
+  { value: 'dark', label: '다크', icon: Moon },
+]
+
+function chooseTheme(value) {
+  theme.value = value
+  setTheme(value)
+}
+
+// 글꼴: 테마와 마찬가지로 이 기기에만 저장되고 즉시 적용
+// family는 버튼에 그 글꼴로 미리보기를 보여주기 위한 것 (assets/fonts.css와 같은 이름)
+const font = ref(getFont())
+const fontOptions = [
+  { value: 'default', label: '기본', family: '' },
+  { value: 'pretendard', label: 'Pretendard', family: "'Pretendard Variable', sans-serif" },
+  { value: 'nanum-gothic', label: '나눔고딕', family: "'Nanum Gothic', sans-serif" },
+  { value: 'nanum-myeongjo', label: '나눔명조', family: "'Nanum Myeongjo', serif" },
+  { value: 'noto-sans-kr', label: 'Noto Sans KR', family: "'Noto Sans KR Variable', sans-serif" },
+]
+
+function chooseFont(value) {
+  font.value = value
+  setFont(value)
+}
+
+// 글꼴 버튼마다 그 글꼴로 미리보기를 보여주기 위해, 이 화면에서는 모든 글꼴을 불러온다
+loadAllFonts()
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const name = ref('')
@@ -230,6 +263,45 @@ onMounted(loadProfile)
         </fieldset>
       </div>
 
+      <div class="theme-section">
+        <div class="theme-title">테마</div>
+        <div class="theme-options" role="radiogroup" aria-label="테마">
+          <button
+            v-for="option in themeOptions"
+            :key="option.value"
+            type="button"
+            role="radio"
+            :aria-checked="theme === option.value"
+            :class="{ active: theme === option.value }"
+            @click="chooseTheme(option.value)"
+          >
+            <component :is="option.icon" :size="16" />
+            {{ option.label }}
+          </button>
+        </div>
+        <p class="theme-description">이 기기에만 적용되며, 선택하는 즉시 바뀝니다.</p>
+      </div>
+
+      <div class="theme-section">
+        <div class="theme-title">글꼴</div>
+        <div class="font-options" role="radiogroup" aria-label="글꼴">
+          <button
+            v-for="option in fontOptions"
+            :key="option.value"
+            type="button"
+            role="radio"
+            :aria-checked="font === option.value"
+            :class="{ active: font === option.value }"
+            :style="option.family ? { fontFamily: option.family } : undefined"
+            @click="chooseFont(option.value)"
+          >
+            <span class="font-name">{{ option.label }}</span>
+            <span class="font-sample">가나다 지식의 숲 Aa 123</span>
+          </button>
+        </div>
+        <p class="theme-description">이 기기에만 적용되며, 선택하는 즉시 바뀝니다.</p>
+      </div>
+
       <p v-if="errorMessage" class="error-message">
         {{ errorMessage }}
       </p>
@@ -253,8 +325,8 @@ onMounted(loadProfile)
 
 .account-page {
   min-height: 100vh;
-  background: #f8fafc;
-  color: #172033;
+  background: var(--color-bg);
+  color: var(--color-text);
   padding: 0 20px 40px;
 }
 
@@ -277,8 +349,8 @@ onMounted(loadProfile)
   height: 38px;
   border: 0;
   border-radius: 12px;
-  background: white;
-  color: #334155;
+  background: var(--color-surface);
+  color: var(--color-text);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -287,10 +359,10 @@ onMounted(loadProfile)
 .content {
   max-width: 520px;
   margin: 32px auto 0;
-  background: white;
+  background: var(--color-surface);
   padding: 28px 22px;
   border-radius: 20px;
-  border: 1px solid #e8edf3;
+  border: 1px solid var(--color-border);
 }
 
 .profile-section {
@@ -298,7 +370,7 @@ onMounted(loadProfile)
   flex-direction: column;
   align-items: center;
   padding-bottom: 30px;
-  border-bottom: 1px solid #edf0f4;
+  border-bottom: 1px solid var(--color-divider);
 }
 
 .profile-image-wrapper {
@@ -316,14 +388,14 @@ onMounted(loadProfile)
 
 .profile-image {
   object-fit: cover;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
 }
 
 .default-profile {
   display: grid;
   place-items: center;
-  background: #edf2f7;
-  color: #64748b;
+  background: var(--color-divider);
+  color: var(--color-text-muted);
 }
 
 .camera-button {
@@ -332,10 +404,10 @@ onMounted(loadProfile)
   bottom: 0;
   width: 34px;
   height: 34px;
-  border: 3px solid white;
+  border: 3px solid var(--color-surface);
   border-radius: 50%;
-  background: #2563eb;
-  color: white;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -360,13 +432,13 @@ onMounted(loadProfile)
 }
 
 .change-image {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
 }
 
 .remove-image {
-  background: #fff1f2;
-  color: #e11d48;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .form-section {
@@ -379,9 +451,9 @@ onMounted(loadProfile)
 .sensitive-settings {
   margin-top: 6px;
   padding: 16px;
-  border: 1px solid #fed7aa;
+  border: 1px solid var(--color-warning-soft-border);
   border-radius: 12px;
-  background: #fffaf5;
+  background: var(--color-warning-soft);
 }
 
 .sensitive-title {
@@ -404,44 +476,121 @@ onMounted(loadProfile)
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: #2563eb;
+  accent-color: var(--color-primary);
 }
 
 .sensitive-settings p {
   margin: 6px 0;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 13px;
+}
+
+.theme-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.theme-options button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.theme-options button.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-link);
+  font-weight: 700;
+}
+
+.font-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.font-options button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.font-options button.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.font-name {
+  font-weight: 700;
+}
+
+.font-sample {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.theme-description {
+  margin: 8px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
 }
 
 .form-section label {
   margin-top: 10px;
   font-size: 13px;
   font-weight: 700;
-  color: #475569;
+  color: var(--color-text-secondary);
 }
 
 .form-section input {
   width: 100%;
   height: 46px;
-  border: 1px solid #dce3ec;
+  border: 1px solid var(--color-border-strong);
   border-radius: 10px;
   padding: 0 13px;
   outline: none;
   font-size: 14px;
-  color: #172033;
+  color: var(--color-text);
 }
 
 .form-section input:focus {
-  border-color: #3b82f6;
+  border-color: var(--color-primary);
 }
 
 .form-section input:disabled {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
 }
 
 .description {
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   font-size: 12px;
   line-height: 1.6;
   margin: 2px 0 8px;
@@ -454,11 +603,11 @@ onMounted(loadProfile)
 }
 
 .error-message {
-  color: #dc2626;
+  color: var(--color-danger);
 }
 
 .success-message {
-  color: #16a34a;
+  color: var(--color-success);
 }
 
 .save-button {
@@ -467,8 +616,8 @@ onMounted(loadProfile)
   margin-top: 24px;
   border: 0;
   border-radius: 11px;
-  background: #2563eb;
-  color: white;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: 14px;
   font-weight: 700;
   display: flex;
@@ -486,6 +635,6 @@ onMounted(loadProfile)
 .loading {
   text-align: center;
   padding: 80px 0;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 </style>

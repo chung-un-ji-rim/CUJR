@@ -1,4 +1,5 @@
 <script setup>
+import AppLogo from '../components/AppLogo.vue'
 import { ref, onMounted } from 'vue'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -19,7 +20,7 @@ onMounted(() => {
 
   if (error === 'not_allowed') {
     errorMessage.value = '등록되지 않은 이메일 주소입니다.'
-  } else if (error === 'email_not_verified') {
+  } else if (error === 'invalid_email' || error === 'email_not_verified') {
     errorMessage.value = 'Google 이메일 인증이 필요합니다.'
   } else if (error === 'login_failed') {
     errorMessage.value = '로그인 중 오류가 발생했습니다.'
@@ -35,7 +36,7 @@ onMounted(() => {
 <template>
   <main class="home">
     <div class="content">
-      <h1 class="logo">청운지림</h1>
+      <h1 class="logo"><AppLogo height="120px" /></h1>
 
       <p v-if="errorMessage" class="error">
         {{ errorMessage }}
@@ -61,7 +62,7 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: #ffffff;
+  background: var(--color-surface);
   padding: 24px;
   box-sizing: border-box;
 }
@@ -76,11 +77,10 @@ onMounted(() => {
 }
 
 .logo {
-  font-size: 36px;
-  font-weight: 800;
-  letter-spacing: -2px;
-  color: #222222;
+  display: flex;
+  justify-content: center;
   margin: 0;
+  line-height: 0;
 }
 
 .google-login {
@@ -114,7 +114,7 @@ onMounted(() => {
 }
 
 .error {
-  color: #d93025;
+  color: var(--color-danger);
   font-size: 14px;
   text-align: center;
   margin: -12px 0;
