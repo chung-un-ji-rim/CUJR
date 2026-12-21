@@ -1,3 +1,4 @@
+import './install' // 설치 이벤트를 놓치지 않게 가장 먼저
 import './assets/theme.css'
 import './assets/fonts.css'
 import { getFont, loadFont } from './theme'

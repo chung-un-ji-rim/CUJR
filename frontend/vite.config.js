@@ -13,6 +13,9 @@ export default defineConfig({
     // PWA: 휴대폰 홈 화면에 설치되는 앱. 서비스 워커는 빌드 결과(dist)에서만 동작한다.
     VitePWA({
       registerType: 'autoUpdate', // 새 버전을 배포하면 다음 방문 때 자동으로 갱신
+      // manifest를 쿠키와 함께 요청한다. ngrok 무료 경고 화면을 통과한 쿠키가 없으면
+      // manifest 대신 경고 화면 HTML이 와서 앱 설치가 안 된다.
+      useCredentials: true,
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       manifest: {
         name: '청운지림',

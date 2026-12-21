@@ -3,6 +3,8 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, Camera, Trash2, Save, User, Monitor, Sun, Moon } from 'lucide-vue-next'
 import { getTheme, setTheme, getFont, setFont, loadAllFonts } from '../theme'
+import InstallAppButton from '../components/InstallAppButton.vue'
+import { isInstalled } from '../install'
 
 const router = useRouter()
 
@@ -300,6 +302,12 @@ onMounted(loadProfile)
           </button>
         </div>
         <p class="theme-description">이 기기에만 적용되며, 선택하는 즉시 바뀝니다.</p>
+      </div>
+
+      <div v-if="!isInstalled" class="theme-section">
+        <div class="theme-title">앱 설치</div>
+        <InstallAppButton />
+        <p class="theme-description">홈 화면에 추가하면 앱처럼 바로 열 수 있습니다.</p>
       </div>
 
       <p v-if="errorMessage" class="error-message">

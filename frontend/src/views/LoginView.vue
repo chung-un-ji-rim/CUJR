@@ -1,5 +1,6 @@
 <script setup>
 import AppLogo from '../components/AppLogo.vue'
+import InstallAppButton from '../components/InstallAppButton.vue'
 import { ref, onMounted } from 'vue'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -51,6 +52,8 @@ onMounted(() => {
           {{ loading ? '로그인 페이지로 이동 중...' : 'Google로 로그인' }}
         </span>
       </button>
+
+      <InstallAppButton />
     </div>
   </main>
 </template>
