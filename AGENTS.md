@@ -170,5 +170,5 @@ frontend/src/
 
 - **`main`에 직접 커밋하지 않습니다.** 브랜치를 만들고 push한 뒤 `gh pr create`로 PR을 열고, PR에서 머지합니다.
 - 커밋 메시지는 `feat:`, `fix:`, `chore:`, `docs:` 접두어에 한국어 요약을 씁니다.
-- **커밋하면 안 되는 파일**: `backend/sessions.db`(사용자·세션 데이터), `backend/.env`, `__pycache__/`, `frontend/dist`. 이 저장소는 **공개**입니다. `sessions.db`와 일부 `__pycache__`는 과거에 추적이 시작돼 아직 git에 남아 있으니, `git add .` 대신 바꾼 파일을 지정해서 커밋하세요.
-- 브랜치를 바꾸면 git에 추적된 `sessions.db`도 그 브랜치 버전으로 바뀝니다. 로그인이 안 되면 `add_local_admin.py`를 다시 실행하세요.
+- **커밋하면 안 되는 파일**: `backend/sessions.db`(사용자·세션 데이터), `backend/.env`, `__pycache__/`, `frontend/dist`. 이 저장소는 **공개**입니다. 그래도 `git add .` 대신 바꾼 파일을 지정해서 커밋하세요.
+- `sessions.db`는 추적이 해제됐지만 **과거 커밋 기록에는 남아 있습니다.** 아직 `sessions.db`를 추적하던 옛 브랜치로 전환하거나, 추적 해제 커밋을 처음 pull할 때 git이 로컬 `sessions.db`를 지우거나 덮어쓸 수 있으니 먼저 복사해 두세요. DB가 비면 서버가 새로 만들고, 로그인은 `add_local_admin.py`로 다시 등록하면 됩니다.
