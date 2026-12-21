@@ -36,12 +36,14 @@ python app.py
 
 | 변수 | 필수 | 설명 |
 | --- | --- | --- |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ✅ | 구글 로그인 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ✅ | 구글 로그인 (`PREVIEW_LOGIN=true`면 생략 가능, 구글 버튼이 숨겨짐) |
 | `FLASK_SECRET_KEY` | ✅ | Flask 비밀키 |
 | `FRONTEND_URL` | | 로그인 후 돌아갈 주소. 기본값 `http://localhost:5173` |
 | `COOKIE_SECURE` | | `true`면 HTTPS 전용 쿠키 |
 | `TRUST_PROXY` | | `true`면 프록시의 `X-Forwarded-*` 헤더를 믿음 (ngrok 등 HTTPS 프록시 뒤에서만) |
 | `LOCAL_ADMIN_EMAILS` | | 로컬 전용 관리자 이메일 (쉼표 구분) |
+| `PREVIEW_LOGIN` | | `true`면 로그인 화면에 "로그인 없이 둘러보기"가 생기고, 누구나 공용 게스트 계정으로 로그인됨. **미리보기 서버에서만 켜세요** |
+| `PREVIEW_EMAIL` | | 게스트 계정 이메일. 기본값 `preview@chungunjirim.local` (관리자 아님. 완장 화면까지 보려면 `LOCAL_ADMIN_EMAILS`에 추가) |
 
 - `python app.py`는 디버그 모드라 `.py` 파일을 고치면 자동으로 재시작됩니다. 하지만 **`.env`를 바꿨을 때는 자동 재시작이 안 되니** 직접 재시작하세요.
 - DB 파일은 `backend/sessions.db`입니다. 서버 시작 시 `init_db()`가 테이블을 만들고 빠진 컬럼을 추가합니다.

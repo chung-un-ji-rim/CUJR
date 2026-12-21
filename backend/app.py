@@ -35,7 +35,17 @@ TRUST_PROXY = (
     os.getenv("TRUST_PROXY", "false").lower() == "true"
 )
 
-if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+# 미리보기용: 구글 로그인 없이 공용 게스트 계정으로 들어갈 수 있게 한다 (POST /auth/preview).
+# 켜 두면 주소를 아는 누구나 로그인되니, 미리보기 서버에서만 켠다.
+PREVIEW_LOGIN = (
+    os.getenv("PREVIEW_LOGIN", "false").lower() == "true"
+)
+PREVIEW_EMAIL = os.getenv("PREVIEW_EMAIL", "preview@chungunjirim.local").strip().lower()
+
+GOOGLE_CONFIGURED = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
+
+# 미리보기 모드에서는 구글 키가 없어도 실행된다 (구글 로그인 버튼만 숨겨짐)
+if not GOOGLE_CONFIGURED and not PREVIEW_LOGIN:
     raise RuntimeError("Google OAuth 환경변수가 설정되지 않았습니다.")
 
 if not FLASK_SECRET_KEY:
@@ -51,6 +61,13 @@ app.config["SECRET_KEY"] = FLASK_SECRET_KEY
 app.config["FRONTEND_URL"] = FRONTEND_URL
 app.config["COOKIE_SECURE"] = COOKIE_SECURE
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
+app.config["PREVIEW_LOGIN"] = PREVIEW_LOGIN
+app.config["PREVIEW_EMAIL"] = PREVIEW_EMAIL
+
+if PREVIEW_LOGIN:
+    app.logger.warning(
+        "PREVIEW_LOGIN이 켜져 있습니다: 누구나 %s 계정으로 로그인할 수 있습니다.", PREVIEW_EMAIL
+    )
 
 CORS(
     app,
@@ -64,7 +81,7 @@ CORS(
 
 oauth = OAuth(app)
 
-google = oauth.register(
+google = None if not GOOGLE_CONFIGURED else oauth.register(
     name="google",
     client_id=GOOGLE_CLIENT_ID,
     client_secret=GOOGLE_CLIENT_SECRET,
