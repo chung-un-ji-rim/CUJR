@@ -83,26 +83,34 @@ onMounted(() => {
         {{ errorMessage }}
       </p>
 
-      <button
-        v-if="previewLogin"
-        class="preview-login"
-        :disabled="previewLoading"
-        @click="loginAsPreview"
-      >
-        {{ previewLoading ? '들어가는 중...' : '로그인 없이 둘러보기' }}
-      </button>
+      <!-- 버튼끼리는 로고와의 간격(32px)보다 좁게 -->
+      <div class="login-actions">
+        <button
+          v-if="previewLogin"
+          class="preview-login"
+          :disabled="previewLoading"
+          @click="loginAsPreview"
+        >
+          {{ previewLoading ? '들어가는 중...' : '로그인 없이 둘러보기' }}
+        </button>
 
-      <button v-if="googleLogin" class="google-login" :disabled="loading" @click="loginWithGoogle">
-        <img
-          src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
-          alt="Google"
-        />
-        <span>
-          {{ loading ? '로그인 페이지로 이동 중...' : 'Google로 로그인' }}
-        </span>
-      </button>
+        <button
+          v-if="googleLogin"
+          class="google-login"
+          :disabled="loading"
+          @click="loginWithGoogle"
+        >
+          <img
+            src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+            alt="Google"
+          />
+          <span>
+            {{ loading ? '로그인 페이지로 이동 중...' : 'Google로 로그인' }}
+          </span>
+        </button>
 
-      <InstallAppButton />
+        <InstallAppButton />
+      </div>
     </div>
   </main>
 </template>
@@ -150,6 +158,13 @@ onMounted(() => {
 .preview-login:disabled {
   opacity: 0.6;
   cursor: wait;
+}
+
+.login-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .google-login {
