@@ -230,7 +230,7 @@ def api_update_post(post_id):
         return jsonify({"error": "민감 콘텐츠 유형이 올바르지 않습니다."}), 400
     sensitive_types = list(dict.fromkeys(sensitive_types))
 
-    if post_type not in POST_TYPES and not (is_notice and post_type == ""):
+    if post_type not in POST_TYPES and post_type != "":
         return jsonify({"error": f"글 유형({'·'.join(POST_TYPES)})을 선택해주세요."}), 400
 
     if is_notice and not is_admin_email(email):

@@ -695,7 +695,7 @@ onMounted(() => {
             v-model="commentInput"
             placeholder="댓글을 입력해주세요."
             rows="3"
-            :maxlength="limits.comment"
+            :maxlength="limits.comment ?? 5000"
           ></textarea>
 
           <button @click="submitComment()">댓글 작성</button>
@@ -744,7 +744,7 @@ onMounted(() => {
               v-model="replyInput"
               placeholder="답글을 입력해주세요."
               rows="2"
-              :maxlength="limits.comment"
+              :maxlength="limits.comment ?? 5000"
             ></textarea>
 
             <div class="small-actions">
@@ -809,7 +809,7 @@ onMounted(() => {
             v-model="appendageInput"
             placeholder="리스폰스를 입력해주세요."
             rows="3"
-            :maxlength="limits.response"
+            :maxlength="limits.response ?? 5000"
           ></textarea>
 
           <button @click="submitAppendage">리스폰스 작성</button>
@@ -857,7 +857,7 @@ onMounted(() => {
                     v-model="responseCommentInputs[appendage.id]"
                     placeholder="리스폰스에 댓글 달기"
                     rows="3"
-                    :maxlength="limits.comment"
+                    :maxlength="limits.comment ?? 5000"
                   ></textarea>
                   <button @click="submitResponseComment(appendage)">댓글</button>
                 </div>

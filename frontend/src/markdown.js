@@ -3,7 +3,6 @@
 // 화면에 보여줄 때만 실제 이미지 주소로 바꾼다.
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
-export { API_URL } from './config'
 import { API_URL } from './config'
 
 export const IMAGE_BASE = `${API_URL}/api/post-images/`
