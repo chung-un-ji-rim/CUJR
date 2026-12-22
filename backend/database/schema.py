@@ -1,5 +1,11 @@
 """테이블 생성과 마이그레이션 (서버 시작 시 init_db)"""
+import hashlib
+
 from database.core import get_db
+
+
+def _user_hash(email):
+    return hashlib.sha256((email.strip().lower() + "chungunjirim").encode()).hexdigest()
 
 
 def init_db():
@@ -8,16 +14,6 @@ def init_db():
             CREATE TABLE IF NOT EXISTS sessions (
                 token_hash TEXT PRIMARY KEY,
                 email TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            )
-        """)
-
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS address_list (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                hcu_generation TEXT NOT NULL,
-                jirim_generation TEXT NOT NULL,
                 created_at TEXT NOT NULL
             )
         """)
@@ -32,7 +28,9 @@ def init_db():
                 joined_at TEXT NOT NULL DEFAULT '',
                 member_status TEXT NOT NULL DEFAULT 'active',
                 is_curator INTEGER NOT NULL DEFAULT 0,
-                hidden_sensitive_types TEXT NOT NULL DEFAULT '[]'
+                hidden_sensitive_types TEXT NOT NULL DEFAULT '[]',
+                hcu_generation TEXT NOT NULL DEFAULT '',
+                jirim_generation TEXT NOT NULL DEFAULT ''
             )
         """)
 
@@ -287,6 +285,10 @@ def init_db():
             conn.execute("ALTER TABLE users ADD COLUMN is_curator INTEGER NOT NULL DEFAULT 0")
         if "hidden_sensitive_types" not in user_columns:
             conn.execute("ALTER TABLE users ADD COLUMN hidden_sensitive_types TEXT NOT NULL DEFAULT '[]'")
+        if "hcu_generation" not in user_columns:
+            conn.execute("ALTER TABLE users ADD COLUMN hcu_generation TEXT NOT NULL DEFAULT ''")
+        if "jirim_generation" not in user_columns:
+            conn.execute("ALTER TABLE users ADD COLUMN jirim_generation TEXT NOT NULL DEFAULT ''")
 
         report_columns = {
             row["name"]
@@ -336,3 +338,40 @@ def init_db():
                 ELSE 'active'
             END
         """)
+
+        # address_list → users 일회성 마이그레이션
+        has_address_list = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='address_list'"
+        ).fetchone()
+
+        if has_address_list:
+            rows = conn.execute(
+                "SELECT email, hcu_generation, jirim_generation, created_at FROM address_list"
+            ).fetchall()
+            for row in rows:
+                uh = _user_hash(row["email"])
+                conn.execute("""
+                    INSERT OR IGNORE INTO users
+                    (user_hash, email, name, profile_image, created_at, joined_at,
+                     member_status, hcu_generation, jirim_generation)
+                    VALUES (?, ?, '', '', ?, ?, 'active', ?, ?)
+                """, (uh, row["email"], row["created_at"],
+                      row["created_at"][:10], row["hcu_generation"], row["jirim_generation"]))
+                conn.execute("""
+                    UPDATE users SET hcu_generation = ?, jirim_generation = ?
+                    WHERE email = ?
+                """, (row["hcu_generation"], row["jirim_generation"], row["email"]))
+
+            # 2410으로 시작하는 계정 삭제 (연관 데이터 포함)
+            users_2410 = conn.execute(
+                "SELECT user_hash FROM users WHERE email LIKE '2410%'"
+            ).fetchall()
+            for u in users_2410:
+                uh = u["user_hash"]
+                conn.execute("DELETE FROM posts WHERE author_hash = ?", (uh,))
+                conn.execute("DELETE FROM comments WHERE author_hash = ?", (uh,))
+                conn.execute("DELETE FROM appendages WHERE author_hash = ?", (uh,))
+                conn.execute("DELETE FROM post_images WHERE uploaded_by = ?", (uh,))
+            conn.execute("DELETE FROM users WHERE email LIKE '2410%'")
+
+            conn.execute("DROP TABLE address_list")

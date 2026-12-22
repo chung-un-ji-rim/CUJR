@@ -1,9 +1,10 @@
 """관리자(완장): 주소록, 큐레이터 지정, 앱 설정"""
 from flask import Blueprint, request, jsonify
 
-from database.address_list import get_address_list, add_address, delete_address, get_address
+from database.address_list import get_address_list, add_address, delete_address
 from database.settings import get_recognition_threshold, get_setting, set_app_setting
 from database.curator import set_curator, get_curator_candidates
+from database.users import generate_user_hash
 from api.common import (
     require_admin,
     ADMIN_EMAILS,
@@ -43,18 +44,17 @@ def admin_add_address():
         return jsonify({"error": str(e)}), 409
 
 
-@admin_bp.route("/api/admin/address-list/<int:address_id>", methods=["DELETE"])
-def admin_delete_address(address_id):
+@admin_bp.route("/api/admin/address-list/<user_hash>", methods=["DELETE"])
+def admin_delete_address(user_hash):
     _, error = require_admin()
     if error:
         return error
 
     for admin_email in ADMIN_EMAILS:
-        admin = get_address(admin_email)
-        if admin and admin["id"] == address_id:
+        if generate_user_hash(admin_email) == user_hash:
             return jsonify({"error": "관리자 계정은 삭제할 수 없습니다."}), 403
 
-    if not delete_address(address_id):
+    if not delete_address(user_hash):
         return jsonify({"error": "계정을 찾을 수 없습니다."}), 404
 
     return jsonify({"message": "삭제되었습니다."})
