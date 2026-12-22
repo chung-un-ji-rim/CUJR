@@ -1,6 +1,6 @@
 """큐레이터 지정과 신고 심사 투표"""
 from database.core import now, get_db
-from database.users import generate_user_hash, create_user
+from database.users import create_user
 from database.settings import get_setting
 
 
@@ -29,25 +29,12 @@ def is_curator(email):
 
 def get_curator_candidates():
     with get_db() as conn:
-        user_rows = conn.execute("""
+        rows = conn.execute("""
             SELECT user_hash, email, name, profile_image, is_curator
             FROM users ORDER BY name, email
         """).fetchall()
-        address_rows = conn.execute("""
-            SELECT email FROM address_list ORDER BY email
-        """).fetchall()
 
-    candidates = {row["email"].lower(): dict(row) for row in user_rows}
-    for row in address_rows:
-        email = row["email"].lower()
-        candidates.setdefault(email, {
-            "user_hash": generate_user_hash(email),
-            "email": email,
-            "name": "",
-            "profile_image": "",
-            "is_curator": 0,
-        })
-    return sorted(candidates.values(), key=lambda item: (item["name"] or "", item["email"]))
+    return [dict(row) for row in rows]
 
 
 def get_curator_vote_status(post_id):
