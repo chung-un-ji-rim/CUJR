@@ -19,10 +19,7 @@ const previewLoading = ref(false)
 async function loadAuthOptions() {
   try {
     const response = await fetch(`${API_URL}/api/auth/options`, { credentials: 'include' })
-    if (!response.ok) {
-      googleLogin.value = true
-      return
-    }
+    if (!response.ok) throw new Error()
     const data = await response.json()
     googleLogin.value = data.google_login
     previewLogin.value = data.preview_login
