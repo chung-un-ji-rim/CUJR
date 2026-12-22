@@ -28,17 +28,13 @@ def admin_add_address():
         return error
 
     data = request.get_json(silent=True) or {}
-    values = [
-        data.get("email"),
-        data.get("hcu_generation"),
-        data.get("jirim_generation")
-    ]
+    required = [data.get("email"), data.get("hcu_generation"), data.get("jirim_generation")]
 
-    if not all(isinstance(v, str) and v.strip() for v in values):
+    if not all(isinstance(v, str) and v.strip() for v in required):
         return jsonify({"error": "모든 항목을 입력해주세요."}), 400
 
     try:
-        address_id = add_address(*values)
+        address_id = add_address(*required, name=data.get("name", ""))
         return jsonify({"message": "등록되었습니다.", "id": address_id}), 201
     except ValueError as e:
         return jsonify({"error": str(e)}), 409
