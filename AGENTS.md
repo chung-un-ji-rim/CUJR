@@ -26,8 +26,8 @@
 
 ```bash
 cd backend
-python -m venv ../.venv            # 처음 한 번 (저장소 루트에 .venv)
-../.venv/Scripts/activate          # Windows. macOS/Linux: source ../.venv/bin/activate
+python -m venv .venv               # 처음 한 번 (backend/.venv, git에서 무시됨)
+.venv\Scripts\activate             # Windows. macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 python app.py
 ```
