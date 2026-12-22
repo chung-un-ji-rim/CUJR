@@ -8,7 +8,8 @@ from flask_cors import CORS
 from werkzeug.middleware.proxy_fix import ProxyFix
 from authlib.integrations.flask_client import OAuth
 
-from database import init_db
+from database.schema import init_db
+from post_settings import LIMITS, megabytes
 from api import register_api
 
 
@@ -60,7 +61,11 @@ if TRUST_PROXY:
 app.config["SECRET_KEY"] = FLASK_SECRET_KEY
 app.config["FRONTEND_URL"] = FRONTEND_URL
 app.config["COOKIE_SECURE"] = COOKIE_SECURE
-app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
+# 요청 전체 크기 상한: post_settings.json의 이미지 제한보다 커야 한다 (프로필 사진은 base64라 약 4/3배) + 여유 1MB
+app.config["MAX_CONTENT_LENGTH"] = max(
+    megabytes(LIMITS["post_image_mb"]),
+    megabytes(LIMITS["profile_image_mb"]) * 4 // 3,
+) + megabytes(1)
 app.config["PREVIEW_LOGIN"] = PREVIEW_LOGIN
 app.config["PREVIEW_EMAIL"] = PREVIEW_EMAIL
 
@@ -112,5 +117,7 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True
+        debug=True,
+        # .py 말고도 글 설정 파일을 고치면 자동 재시작
+        extra_files=[str(BASE_DIR / "post_settings.json")]
     )

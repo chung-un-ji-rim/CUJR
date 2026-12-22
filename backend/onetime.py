@@ -1,4 +1,5 @@
-from database import init_db, add_address
+from database.schema import init_db
+from database.address_list import add_address
 
 init_db()
 

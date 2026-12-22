@@ -3,31 +3,21 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import { ArrowLeft, Image, Trash2 } from 'lucide-vue-next'
 import RichEditor from '../components/RichEditor.vue'
-import { POST_TYPES } from '../postTypes'
+import {
+  postTopics as topics,
+  postTypes,
+  maxTopics,
+  sensitiveOptions,
+  limits,
+  loadPostSettings,
+} from '../post_settings'
+import { API_URL } from '../config'
 
 const router = useRouter()
 const route = useRoute()
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
-
-const topics = [
-  '철학·사상',
-  '역사·문명',
-  '언어·문학',
-  '사회',
-  '정치·법',
-  '경제·경영',
-  '수학·논리',
-  '자연과학',
-  '생명·의학',
-  '기술·공학',
-  '예술·창작',
-  '생활·라이프',
-  '취미·여가',
-  '스포츠',
-]
 
 const title = ref('')
-const postType = ref('') // 정보·분석·의견·경험 (공지글은 비워도 됨)
+const postType = ref('') // postTypes 중 하나 (공지글은 비워도 됨)
 const content = ref('')
 const topic = ref('')
 const selectedTopics = ref([])
@@ -49,13 +39,6 @@ const draftKey = ref(route.params.id ? `edit-${route.params.id}` : `draft-${cryp
 const isAdmin = ref(false)
 const isNotice = ref(false)
 const sensitiveTypes = ref([])
-const sensitiveOptions = [
-  { value: 'politics', label: '정치' },
-  { value: 'sex', label: '성' },
-  { value: 'violence', label: '폭력' },
-  { value: 'crime', label: '범죄' },
-  { value: 'medical', label: '의학' },
-]
 
 const isEdit = computed(() => Boolean(route.params.id))
 
@@ -146,7 +129,7 @@ function handlePageHide() {
 
 function toggleTopic(selectedTopic, checked) {
   if (checked) {
-    if (selectedTopics.value.length >= 3) return
+    if (maxTopics.value && selectedTopics.value.length >= maxTopics.value) return
     selectedTopics.value = [...selectedTopics.value, selectedTopic]
   } else {
     selectedTopics.value = selectedTopics.value.filter((item) => item !== selectedTopic)
@@ -208,7 +191,7 @@ async function submitPost() {
   errorMessage.value = ''
 
   if (!postType.value && !isNotice.value) {
-    errorMessage.value = '글 유형(정보·분석·의견·경험)을 선택해주세요.'
+    errorMessage.value = `글 유형(${postTypes.value.join('·')})을 선택해주세요.`
     return
   }
 
@@ -270,11 +253,11 @@ async function submitPost() {
 }
 
 function addTag() {
-  const tag = tagInput.value.trim().replace(/^#/, '').slice(0, 30)
+  const tag = tagInput.value.trim().replace(/^#/, '').slice(0, limits.value.tag_length)
   if (!tag) return
 
-  if (tags.value.length >= 10) {
-    errorMessage.value = '태그는 최대 10개까지 입력할 수 있습니다.'
+  if (tags.value.length >= limits.value.tags) {
+    errorMessage.value = `태그는 최대 ${limits.value.tags}개까지 입력할 수 있습니다.`
     return
   }
 
@@ -321,8 +304,15 @@ async function uploadPostImage() {
     return
   }
 
-  if (!/^[A-Za-z0-9_-]{1,80}$/.test(imageUniqueName.value.trim())) {
-    imageUploadError.value = '고유 이름은 영문, 숫자, -, _만 사용하고 80자 이하로 입력해주세요.'
+  const uniqueName = imageUniqueName.value.trim()
+  const maxNameLength = limits.value.image_name
+  if (
+    !/^[A-Za-z0-9_-]+$/.test(uniqueName) ||
+    (maxNameLength && uniqueName.length > maxNameLength)
+  ) {
+    imageUploadError.value = maxNameLength
+      ? `고유 이름은 영문, 숫자, -, _만 사용하고 ${maxNameLength}자 이하로 입력해주세요.`
+      : '고유 이름은 영문, 숫자, -, _만 사용해주세요.'
     return
   }
 
@@ -336,7 +326,9 @@ async function uploadPostImage() {
     if (imagePostId.value) formData.append('post_id', String(imagePostId.value))
 
     const response = await fetch(`${API_URL}/api/post-images`, {
-      method: 'POST', credentials: 'include', body: formData,
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
     })
     const data = await response.json()
 
@@ -363,7 +355,8 @@ async function deleteUploadedImage(uniqueName) {
   deletingImageName.value = uniqueName
   try {
     const response = await fetch(`${API_URL}/api/post-images/${encodeURIComponent(uniqueName)}`, {
-      method: 'DELETE', credentials: 'include',
+      method: 'DELETE',
+      credentials: 'include',
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '이미지 삭제에 실패했습니다.')
@@ -377,6 +370,9 @@ async function deleteUploadedImage(uniqueName) {
 
 onMounted(() => {
   window.addEventListener('pagehide', handlePageHide)
+  loadPostSettings().catch((error) => {
+    errorMessage.value = error.message
+  })
   loadPost()
 })
 
@@ -397,10 +393,21 @@ onBeforeUnmount(() => {
     <section class="form">
       <p v-if="draftNotice" class="draft-notice">{{ draftNotice }}</p>
 
-      <label for="topic">대분야 (최대 3개, 첫 선택이 우선 분야)</label>
-      <div v-if="selectedTopics.length" class="selected-topic-stack" aria-label="selected topics in order">
-        <span v-for="(item, index) in selectedTopics" :key="`top-${item}`" class="selected-topic-chip">
-          <b>{{ index + 1 }}</b>{{ item }}
+      <label for="topic">
+        대분야 (<template v-if="maxTopics">최대 {{ maxTopics }}개, </template>첫 선택이 우선 분야)
+      </label>
+      <div
+        v-if="selectedTopics.length"
+        class="selected-topic-stack"
+        aria-label="selected topics in order"
+      >
+        <span
+          v-for="(item, index) in selectedTopics"
+          :key="`top-${item}`"
+          class="selected-topic-chip"
+        >
+          <b>{{ index + 1 }}</b
+          >{{ item }}
         </span>
       </div>
       <div class="topic-options">
@@ -409,7 +416,9 @@ onBeforeUnmount(() => {
           <input
             type="checkbox"
             :checked="selectedTopics.includes(item)"
-            :disabled="selectedTopics.length >= 3 && !selectedTopics.includes(item)"
+            :disabled="
+              maxTopics && selectedTopics.length >= maxTopics && !selectedTopics.includes(item)
+            "
             @change="toggleTopic(item, $event.target.checked)"
           />
           {{ item }}
@@ -417,14 +426,15 @@ onBeforeUnmount(() => {
       </div>
       <div v-if="false" class="selected-topic-stack">
         <span v-for="(item, index) in selectedTopics" :key="item" class="selected-topic-chip">
-          <b>{{ index + 1 }}</b>{{ item }}
+          <b>{{ index + 1 }}</b
+          >{{ item }}
         </span>
       </div>
 
       <label id="post-type-label">글 유형</label>
       <div class="post-type-options" role="radiogroup" aria-labelledby="post-type-label">
         <button
-          v-for="item in POST_TYPES"
+          v-for="item in postTypes"
           :key="item"
           type="button"
           role="radio"
@@ -437,7 +447,12 @@ onBeforeUnmount(() => {
       </div>
 
       <label for="title">제목</label>
-      <input id="title" v-model="title" maxlength="100" placeholder="제목을 입력해주세요" />
+      <input
+        id="title"
+        v-model="title"
+        :maxlength="limits.title"
+        placeholder="제목을 입력해주세요"
+      />
 
       <label for="content">내용</label>
 
@@ -474,7 +489,7 @@ onBeforeUnmount(() => {
 
               <input
                 v-model="imageUniqueName"
-                maxlength="80"
+                :maxlength="limits.image_name"
                 placeholder="이미지 고유 이름 (예: diagram-1)"
               />
 
@@ -532,17 +547,22 @@ onBeforeUnmount(() => {
       <textarea
         id="source-info"
         v-model="sourceInfo"
-        maxlength="5000"
+        :maxlength="limits.source_info"
         placeholder="본문과 구분되는 출처 정보를 입력해주세요."
         class="source-input"
       ></textarea>
 
-      <label for="tag-input">자유 태그 <span class="tag-count">{{ tags.length }}/10</span></label>
+      <label for="tag-input"
+        >자유 태그
+        <span class="tag-count"
+          >{{ tags.length }}<template v-if="limits.tags">/{{ limits.tags }}</template></span
+        ></label
+      >
       <div class="tag-input-row">
         <input
           id="tag-input"
           v-model="tagInput"
-          maxlength="30"
+          :maxlength="limits.tag_length"
           placeholder="태그를 입력하고 Enter를 누르세요"
           @keydown.enter.prevent="addTag"
         />
@@ -568,10 +588,10 @@ onBeforeUnmount(() => {
       <div class="sensitive-section">
         <div class="sensitive-title">민감 콘텐츠 유형 <span>(복수 선택 가능)</span></div>
         <fieldset class="sensitive-fieldset" aria-label="민감 콘텐츠 유형">
-        <label v-for="option in sensitiveOptions" :key="option.value" class="sensitive-option">
-          <input v-model="sensitiveTypes" type="checkbox" :value="option.value" />
-          <span>{{ option.label }}</span>
-        </label>
+          <label v-for="option in sensitiveOptions" :key="option.value" class="sensitive-option">
+            <input v-model="sensitiveTypes" type="checkbox" :value="option.value" />
+            <span>{{ option.label }}</span>
+          </label>
           <small>선택하면 게시글에 민감 콘텐츠 표시가 추가됩니다.</small>
         </fieldset>
       </div>
@@ -910,7 +930,7 @@ onBeforeUnmount(() => {
   border-radius: 8px 8px 0 0;
 }
 
-.uploaded-image-header span:nth-child(n+3) {
+.uploaded-image-header span:nth-child(n + 3) {
   text-align: center;
 }
 
@@ -990,7 +1010,7 @@ onBeforeUnmount(() => {
 
 .post-type-options {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
   gap: 8px;
   margin-top: 8px;
 }
@@ -1161,6 +1181,5 @@ onBeforeUnmount(() => {
     width: 72px;
     height: 72px;
   }
-
 }
 </style>

@@ -94,7 +94,7 @@ npm run dev        # 빌드: npm run build, 포맷: npm run format
 - 백엔드: `python -m pyflakes backend/api backend/database backend/app.py`, 그리고 바꾼 API를 직접 호출
 - 프론트: `npm run build`가 성공하는지
 
-**테스트에서 실제 `sessions.db`를 건드리지 마세요.** 임시 DB를 쓰려면 `database.core.DB_PATH`를 바꿔야 합니다. `database.DB_PATH`를 바꾸면 실제 연결에는 반영되지 않습니다. `app.py`는 import하는 순간 `init_db()`를 실행하므로, **앱을 import하기 전에** 경로를 바꾸세요.
+**테스트에서 실제 `sessions.db`를 건드리지 마세요.** 임시 DB를 쓰려면 `database.core.DB_PATH`를 바꿔야 합니다. `app.py`는 import하는 순간 `init_db()`를 실행하므로, **앱을 import하기 전에** 경로를 바꾸세요.
 
 ```python
 import tempfile
@@ -115,18 +115,22 @@ backend/
     appendages.py reports.py curator.py images.py profiles.py
     __init__.py       BLUEPRINTS 목록, register_api
   database/           SQL과 DB 접근 함수 (기능별 모듈)
-    core.py           get_db, DB_PATH, POST_TOPICS, SENSITIVE_TYPES, now
+    core.py           DB 연결(get_db, DB_PATH)과 시각 도우미(now, local_date, local_today)만
     schema.py         init_db: CREATE TABLE + 마이그레이션
     users.py sessions.py address_list.py settings.py posts.py drafts.py comments.py
     appendages.py evaluations.py reports.py curator.py activity.py images.py
-    __init__.py       모든 이름을 다시 내보냄 (기존 `from database import X` 호환)
+    __init__.py       비어 있음. 이름을 다시 내보내지 않으니 `from database.<모듈> import X`로 쓸 것
+  post_settings.json  글 설정(대분야·대분야 최대 개수·글 유형·민감 유형과 이름·입력 제한 limits)의 유일한 원본. 화면은 /api/post-options로 받음
+  post_settings.py    post_settings.json을 읽어 POST_TOPICS·MAX_POST_TOPICS·POST_TYPES·SENSITIVE_TYPES·LIMITS로 내보냄 (DB와 무관한 설정이라 database 밖에 둠)
   add_local_admin.py  로컬 개발용 계정 등록 매크로
 start-ngrok.ps1       ngrok 공개용 실행 스크립트 (빌드 + 서버 3개)
 frontend/src/
   views/              화면 (라우트 하나당 파일 하나)
   components/         여러 화면에서 쓰는 컴포넌트 (AppLogo, RichEditor, InstallAppButton)
   router/index.js     라우트
+  config.js           API_URL(VITE_API_URL)을 정의하는 유일한 곳. 다른 파일은 여기서 import
   install.js          PWA 설치 상태 (main.js에서 가장 먼저 import)
+  post_settings.js    글 설정을 서버에서 받아 두는 곳. 대분야·글 유형·민감 유형 목록과 글자 수 제한(limits)을 화면에 직접 적지 말고 여기서 꺼내 쓸 것
   theme.js            테마·글꼴 설정 (localStorage)
   assets/theme.css    색 팔레트 (CSS 변수)
   assets/fonts.css    글꼴 규칙
@@ -147,6 +151,8 @@ frontend/src/
 
 - DB 함수는 `database/<기능>.py`에 둡니다. API에서는 `from database.posts import get_post`처럼 해당 모듈에서 직접 import합니다.
 - 모듈 의존은 한 방향입니다 (`core` ← `settings` ← `posts` ← `drafts` 등). 순환 import를 만들지 마세요.
+- `database/` 모듈은 `post_settings`를 import하지 않습니다. 글 설정 검증은 API(`api/`)에서 합니다.
+- 글자 수·개수·이미지 크기 제한은 숫자로 적지 말고 `post_settings.LIMITS["title"]`처럼 씁니다. 값을 바꿀 때는 `post_settings.json`의 `limits`만 고치면 서버 검사와 화면 입력칸이 같이 바뀝니다.
 - `with get_db() as conn:` 블록은 정상 종료 시 commit, 예외 시 rollback합니다. 직접 commit하지 않습니다.
 - SQL에는 항상 `?` 자리표시자를 씁니다. 문자열로 값을 끼워 넣지 마세요.
 - **컬럼을 추가할 때는 두 곳을 같이 고칩니다.** `schema.py`의 `CREATE TABLE`과, 그 아래 마이그레이션 블록(`PRAGMA table_info` → `ALTER TABLE ... ADD COLUMN`)입니다. 두 곳의 타입과 기본값이 같아야 합니다. `CREATE TABLE IF NOT EXISTS`는 이미 있는 테이블을 바꾸지 않기 때문에, 마이그레이션 블록이 없으면 기존 DB에는 컬럼이 생기지 않습니다.

@@ -20,15 +20,16 @@ ENV_PATH = BACKEND_DIR / ".env"
 ENV_KEY = "LOCAL_ADMIN_EMAILS"
 
 sys.path.insert(0, str(BACKEND_DIR))
-import database as db  # noqa: E402  (경로 설정 뒤에 import)
+from database.schema import init_db  # noqa: E402  (경로 설정 뒤에 import)
+from database.address_list import is_allowed_email, add_address  # noqa: E402
 
 
 def add_to_address_list(email, hcu, jirim):
-    db.init_db()  # 테이블이 없는 새 DB에서도 동작하도록
-    if db.is_allowed_email(email):
+    init_db()  # 테이블이 없는 새 DB에서도 동작하도록
+    if is_allowed_email(email):
         print(f"[허용 목록] 이미 등록됨: {email}")
         return
-    db.add_address(email, hcu, jirim)
+    add_address(email, hcu, jirim)
     print(f"[허용 목록] 추가함: {email} (청운 {hcu}기, 지림 {jirim}기)")
 
 

@@ -3,8 +3,8 @@ import AppLogo from '../components/AppLogo.vue'
 import InstallAppButton from '../components/InstallAppButton.vue'
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { API_URL } from '../config'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const router = useRouter()
 

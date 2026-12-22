@@ -3,8 +3,9 @@
 // 화면에 보여줄 때만 실제 이미지 주소로 바꾼다.
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
+export { API_URL } from './config'
+import { API_URL } from './config'
 
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 export const IMAGE_BASE = `${API_URL}/api/post-images/`
 
 const UNIQUE_NAME = '[A-Za-z0-9_-]+'
