@@ -1,6 +1,7 @@
 """게시글 댓글·대댓글"""
 from flask import Blueprint, request, jsonify
 
+from post_settings import LIMITS
 from database.users import generate_user_hash
 from database.posts import get_post
 from database.comments import create_comment, get_comments, get_comment, update_comment, delete_comment
@@ -37,8 +38,8 @@ def api_create_comment(post_id):
     content = data.get("content")
     parent_id = data.get("parent_id")
 
-    if not validate_text(content, 5000):
-        return jsonify({"error": "댓글은 1~5000자로 입력해주세요."}), 400
+    if not validate_text(content, LIMITS["comment"]):
+        return jsonify({"error": f"댓글은 1~{LIMITS['comment']}자로 입력해주세요."}), 400
 
     if parent_id is not None:
         parent = get_comment(parent_id)
@@ -75,7 +76,7 @@ def api_update_comment(comment_id):
     data = request.get_json(silent=True) or {}
     content = data.get("content")
 
-    if not validate_text(content, 5000):
+    if not validate_text(content, LIMITS["comment"]):
         return jsonify({"error": "댓글 내용을 확인해주세요."}), 400
 
     update_comment(comment_id, content.strip())

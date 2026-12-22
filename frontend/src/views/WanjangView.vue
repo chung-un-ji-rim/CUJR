@@ -2,9 +2,9 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, Plus, Trash2, Shield, Users, Search, ChevronDown } from 'lucide-vue-next'
+import { API_URL } from '../config'
 
 const router = useRouter()
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const addressList = ref([])
 const curators = ref([])

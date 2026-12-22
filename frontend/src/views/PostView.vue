@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import PostTypeLabel from '../components/PostTypeLabel.vue'
 import {
   ArrowLeft,
   MessageCircle,
@@ -15,9 +16,10 @@ import {
 } from 'lucide-vue-next'
 
 import { renderMarkdown } from '../markdown'
+import { sensitiveTypeLabel, limits, loadPostSettings } from '../post_settings'
+import { API_URL } from '../config'
 const router = useRouter()
 const route = useRoute()
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const post = ref(null)
 const comments = ref([])
@@ -45,14 +47,6 @@ const currentResponseIndex = ref(0)
 const responseTrack = ref(null)
 const editingCommentId = ref(null)
 const editContent = ref('')
-const sensitiveLabels = {
-  politics: '정치',
-  sex: '성',
-  violence: '폭력',
-  crime: '범죄',
-  medical: '의학',
-}
-const sensitiveTypeLabel = (type) => sensitiveLabels[type] || type
 
 const postId = computed(() => route.params.id)
 
@@ -554,7 +548,11 @@ function openAuthorProfile(authorHash, authorEmail) {
   }
 }
 
-onMounted(loadData)
+onMounted(() => {
+  // 민감 유형 이름(정치 등)용. 못 받아도 값(politics 등)으로 표시되니 오류는 무시
+  loadPostSettings().catch(() => {})
+  loadData()
+})
 </script>
 
 <template>
@@ -587,7 +585,7 @@ onMounted(loadData)
           민감 콘텐츠 · {{ post.sensitive_types.map(sensitiveTypeLabel).join(', ') }}
         </div>
 
-        <h1>{{ post.title }}</h1>
+        <h1><PostTypeLabel :type="post.post_type" />{{ post.title }}</h1>
 
         <div class="author-row">
           <button
@@ -669,10 +667,12 @@ onMounted(loadData)
           </div>
         </div>
 
-          <div class="post-view-stats">
-            <span><Eye :size="15" /> 조회수 {{ post.read_count || 0 }}</span>
-            <span v-if="isMyPost()"><ThumbsDown :size="15" /> 미인정 {{ post.unrecognized_count || 0 }}명</span>
-          </div>
+        <div class="post-view-stats">
+          <span><Eye :size="15" /> 조회수 {{ post.read_count || 0 }}</span>
+          <span v-if="isMyPost()"
+            ><ThumbsDown :size="15" /> 미인정 {{ post.unrecognized_count || 0 }}명</span
+          >
+        </div>
 
         <div class="post-actions" v-if="isMyPost()">
           <button @click="editPost">수정</button>
@@ -695,7 +695,7 @@ onMounted(loadData)
             v-model="commentInput"
             placeholder="댓글을 입력해주세요."
             rows="3"
-            maxlength="5000"
+            :maxlength="limits.comment"
           ></textarea>
 
           <button @click="submitComment()">댓글 작성</button>
@@ -744,7 +744,7 @@ onMounted(loadData)
               v-model="replyInput"
               placeholder="답글을 입력해주세요."
               rows="2"
-              maxlength="5000"
+              :maxlength="limits.comment"
             ></textarea>
 
             <div class="small-actions">
@@ -809,7 +809,7 @@ onMounted(loadData)
             v-model="appendageInput"
             placeholder="리스폰스를 입력해주세요."
             rows="3"
-            maxlength="5000"
+            :maxlength="limits.response"
           ></textarea>
 
           <button @click="submitAppendage">리스폰스 작성</button>
@@ -857,7 +857,7 @@ onMounted(loadData)
                     v-model="responseCommentInputs[appendage.id]"
                     placeholder="리스폰스에 댓글 달기"
                     rows="3"
-                    maxlength="5000"
+                    :maxlength="limits.comment"
                   ></textarea>
                   <button @click="submitResponseComment(appendage)">댓글</button>
                 </div>

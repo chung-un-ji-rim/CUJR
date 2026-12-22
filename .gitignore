@@ -44,6 +44,7 @@ __screenshots__/
 /backend/uploads/
 __pycache__/
 *.py[cod]
+.venv/
 /backend/*.db
 
 /frontend/.env

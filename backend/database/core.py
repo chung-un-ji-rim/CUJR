@@ -1,4 +1,4 @@
-"""DB 연결, 공통 상수, 시각"""
+"""DB 연결과 시각 도우미 (글 설정은 backend/post_settings.py)"""
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -6,13 +6,6 @@ from pathlib import Path
 
 
 DB_PATH = Path(__file__).resolve().parent.parent / "sessions.db"
-POST_TOPICS = [
-    "철학·사상", "역사·문명", "언어·문학", "사회",
-    "정치·법", "경제·경영", "수학·논리", "자연과학",
-    "생명·의학", "기술·공학", "예술·창작",
-    "생활·라이프", "취미·여가", "스포츠"
-]
-SENSITIVE_TYPES = ["politics", "sex", "violence", "crime", "medical"]
 
 
 # 한국은 서머타임이 없어서 고정 오프셋으로 충분하다 (Windows에서 tzdata 설치 불필요)

@@ -1,0 +1,42 @@
+{
+  "_설명": "글 설정. 서버(backend/post_settings.py)가 읽고, 화면은 /api/post-options로 받아 쓴다. 고친 뒤 Flask를 재시작하면 반영된다 (python app.py로 실행 중이면 자동 재시작).",
+  "topics": [
+    "스포츠",
+    "생활",
+    "철학",
+    "종교",
+    "교육",
+    "사회과학",
+    "자연과학",
+    "수학·논리학",
+    "기술과학",
+    "예술",
+    "언어",
+    "문학",
+    "역사"
+  ],
+  "max_topics": 5,
+  "types": ["정보", "분석", "의견", "경험", "취미"],
+  "sensitive_types": [
+    { "value": "politics", "label": "정치" },
+    { "value": "sex", "label": "성" },
+    { "value": "violence", "label": "폭력" },
+    { "value": "crime", "label": "범죄" },
+    { "value": "medical", "label": "의학" }
+  ],
+  "_limits_설명": "입력 제한. 글자 수는 '자', 개수는 '개', 이미지는 MB. 서버 검사와 화면 입력칸(maxlength 등)이 모두 이 값을 쓴다.",
+  "limits": {
+    "title": 100,
+    "content": 20000,
+    "source_info": 5000,
+    "tags": 10,
+    "tag_length": 30,
+    "comment": 5000,
+    "response": 5000,
+    "report_reason": 500,
+    "name": 30,
+    "image_name": 80,
+    "post_image_mb": 5,
+    "profile_image_mb": 5
+  }
+}

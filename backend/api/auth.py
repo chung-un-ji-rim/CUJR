@@ -1,4 +1,4 @@
-"""Google 로그인, 로그아웃, 현재 사용자"""
+"""Google 로그인, 미리보기 로그인, 로그아웃, 현재 사용자"""
 import secrets
 
 from flask import Blueprint, request, jsonify, redirect, current_app, url_for
@@ -15,10 +15,50 @@ from api.common import (
 
 auth_bp = Blueprint("auth", __name__)
 
+SESSION_MAX_AGE = 60 * 60 * 24 * 7
+
+
+def start_session(response, email):
+    """세션을 만들고 쿠키를 response에 붙인다."""
+    session_token = secrets.token_urlsafe(32)
+    create_session(session_token, email)
+    response.set_cookie(
+        SESSION_COOKIE,
+        session_token,
+        httponly=True,
+        secure=current_app.config["COOKIE_SECURE"],
+        samesite="Lax",
+        max_age=SESSION_MAX_AGE,
+        path="/"
+    )
+    return response
+
+
+@auth_bp.route("/api/auth/options")
+def get_auth_options():
+    """로그인 화면이 어떤 로그인 버튼을 보여줄지"""
+    return jsonify({
+        "google_login": current_app.extensions["google"] is not None,
+        "preview_login": current_app.config["PREVIEW_LOGIN"],
+    })
+
+
+@auth_bp.route("/auth/preview", methods=["POST"])
+def preview_login():
+    """미리보기 서버 전용: 구글 로그인 없이 공용 게스트 계정으로 로그인"""
+    if not current_app.config["PREVIEW_LOGIN"]:
+        return jsonify({"error": "사용할 수 없는 기능입니다."}), 404
+
+    email = current_app.config["PREVIEW_EMAIL"]
+    create_user(email, name="미리보기")
+    return start_session(jsonify({"message": "미리보기 계정으로 로그인되었습니다."}), email)
+
 
 @auth_bp.route("/auth/google")
 def google_login():
     google = current_app.extensions["google"]
+    if google is None:
+        return redirect(current_app.config["FRONTEND_URL"] + "/?error=login_failed")
     redirect_uri = url_for("auth.google_callback", _external=True)
     # select_account: 매번 구글 계정 선택 화면을 띄운다.
     # 없으면 구글이 마지막 계정으로 자동 로그인해서, 허용되지 않은 계정으로 실패한 뒤 다른 계정을 고를 수 없다.
@@ -47,20 +87,7 @@ def google_callback():
 
         create_user(email, userinfo.get("picture", ""), userinfo.get("name", ""))
 
-        session_token = secrets.token_urlsafe(32)
-        create_session(session_token, email)
-
-        response = redirect(current_app.config["FRONTEND_URL"] + "/home")
-        response.set_cookie(
-            SESSION_COOKIE,
-            session_token,
-            httponly=True,
-            secure=current_app.config["COOKIE_SECURE"],
-            samesite="Lax",
-            max_age=60 * 60 * 24 * 7,
-            path="/"
-        )
-        return response
+        return start_session(redirect(current_app.config["FRONTEND_URL"] + "/home"), email)
 
     except Exception:
         current_app.logger.exception("Google 로그인 오류")

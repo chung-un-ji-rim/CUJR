@@ -1,7 +1,7 @@
 """계정 설정"""
 from flask import Blueprint, request, jsonify
 
-from database.core import SENSITIVE_TYPES
+from post_settings import SENSITIVE_TYPES, LIMITS, megabytes
 from database.users import create_user, update_user_profile
 from api.common import (
     require_login,
@@ -22,8 +22,8 @@ def update_account():
     profile_image = data.get("profile_image", "")
     hidden_sensitive_types = data.get("hidden_sensitive_types", [])
 
-    if not validate_text(name, 30):
-        return jsonify({"error": "이름은 1~30자로 입력해주세요."}), 400
+    if not validate_text(name, LIMITS["name"]):
+        return jsonify({"error": f"이름은 1~{LIMITS['name']}자로 입력해주세요."}), 400
 
     if not isinstance(profile_image, str):
         return jsonify({"error": "사진 형식이 올바르지 않습니다."}), 400
@@ -32,8 +32,9 @@ def update_account():
         return jsonify({"error": "민감 콘텐츠 설정이 올바르지 않습니다."}), 400
     hidden_sensitive_types = list(dict.fromkeys(hidden_sensitive_types))
 
-    if len(profile_image) > 7 * 1024 * 1024:
-        return jsonify({"error": "사진 용량이 너무 큽니다."}), 413
+    # 사진은 base64 문자열로 오므로 원본보다 약 4/3배 길다 (+ "data:image/...;base64," 머리글)
+    if len(profile_image) > megabytes(LIMITS["profile_image_mb"]) * 4 // 3 + 100:
+        return jsonify({"error": f"사진은 {LIMITS['profile_image_mb']}MB 이하만 사용할 수 있습니다."}), 413
 
     if profile_image and not profile_image.startswith((
         "data:image/jpeg;base64,",

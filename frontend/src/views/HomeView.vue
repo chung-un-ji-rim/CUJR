@@ -1,6 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import PostTypeLabel from '../components/PostTypeLabel.vue'
+import { previewTopics } from '../topics'
 import { toPlainText } from '../markdown'
 import AppLogo from '../components/AppLogo.vue'
 import {
@@ -14,9 +16,9 @@ import {
   CalendarDays,
   ChevronRight,
 } from 'lucide-vue-next'
+import { API_URL } from '../config'
 
 const router = useRouter()
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const email = ref('')
 const name = ref('')
@@ -280,7 +282,7 @@ onMounted(async () => {
           @click="openPost(post.id)"
         >
           <span class="notice-topic">공지</span>
-          <strong>{{ post.title }}</strong>
+          <strong><PostTypeLabel :type="post.post_type" />{{ post.title }}</strong>
         </article>
       </div>
 
@@ -303,19 +305,26 @@ onMounted(async () => {
           <div class="post-top">
             <div class="post-badges">
               <span
-                v-for="(topic, index) in (post.topics?.length ? post.topics : [post.topic])"
+                v-for="(topic, index) in previewTopics(post).shown"
                 :key="topic"
                 class="topic-badge"
                 :class="{ primary: index === 0 }"
               >
                 {{ topic }}
               </span>
-              <span v-if="post.sensitive_types?.length" class="sensitive-badge">민감 콘텐츠</span>
+              <span
+                v-if="previewTopics(post).hidden.length"
+                class="topic-badge"
+                :title="previewTopics(post).hidden.join(', ')"
+              >
+                +{{ previewTopics(post).hidden.length }}
+              </span>
+              <span v-if="post.sensitive_types?.length" class="sensitive-badge">민감</span>
             </div>
             <span class="post-date">{{ formatDate(post.created_at) }}</span>
           </div>
 
-          <h2>{{ post.title }}</h2>
+          <h2><PostTypeLabel :type="post.post_type" />{{ post.title }}</h2>
 
           <p v-if="!post.sensitive_types?.length" class="post-preview">
             {{ toPlainText(post.content) }}

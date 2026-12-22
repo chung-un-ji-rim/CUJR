@@ -4,6 +4,7 @@ from werkzeug.utils import secure_filename
 
 from flask import Blueprint, request, jsonify, Response
 
+from post_settings import LIMITS, megabytes
 from database.users import generate_user_hash
 from database.images import register_post_image, get_post_images, get_post_image, delete_post_image
 from api.common import (
@@ -31,7 +32,7 @@ def api_upload_post_image():
     if not unique_name:
         return jsonify({"error": "이미지 고유 이름을 입력해주세요."}), 400
 
-    if len(unique_name) > 80 or not all(c.isalnum() or c in "-_" for c in unique_name):
+    if len(unique_name) > LIMITS["image_name"] or not all(c.isalnum() or c in "-_" for c in unique_name):
         return jsonify({"error": "고유 이름은 영문, 숫자, '-' 또는 '_'만 사용할 수 있습니다."}), 400
 
     if not file.mimetype.startswith("image/"):
@@ -46,8 +47,8 @@ def api_upload_post_image():
 
     filename = f"{unique_name}{extension}"
     image_data = file.read()
-    if len(image_data) > 5 * 1024 * 1024:
-        return jsonify({"error": "이미지는 5MB 이하만 업로드할 수 있습니다."}), 413
+    if len(image_data) > megabytes(LIMITS["post_image_mb"]):
+        return jsonify({"error": f"이미지는 {LIMITS['post_image_mb']}MB 이하만 업로드할 수 있습니다."}), 413
 
     uploader_hash = generate_user_hash(email)
     post_id = int(post_id_text) if post_id_text.isdigit() else None

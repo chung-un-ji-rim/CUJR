@@ -5,6 +5,8 @@ import { ArrowLeft, Camera, Trash2, Save, User, Monitor, Sun, Moon } from 'lucid
 import { getTheme, setTheme, getFont, setFont, loadAllFonts } from '../theme'
 import InstallAppButton from '../components/InstallAppButton.vue'
 import { isInstalled } from '../install'
+import { sensitiveOptions, limits, loadPostSettings } from '../post_settings'
+import { API_URL } from '../config'
 
 const router = useRouter()
 
@@ -39,7 +41,6 @@ function chooseFont(value) {
 
 // 글꼴 버튼마다 그 글꼴로 미리보기를 보여주기 위해, 이 화면에서는 모든 글꼴을 불러온다
 loadAllFonts()
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 const name = ref('')
 const email = ref('')
@@ -47,13 +48,6 @@ const profileImage = ref('')
 const joinedAt = ref('')
 const memberStatus = ref('active')
 const hiddenSensitiveTypes = ref([])
-const sensitiveOptions = [
-  { value: 'politics', label: '정치' },
-  { value: 'sex', label: '성' },
-  { value: 'violence', label: '폭력' },
-  { value: 'crime', label: '범죄' },
-  { value: 'medical', label: '의학' },
-]
 const loading = ref(true)
 const saving = ref(false)
 const errorMessage = ref('')
@@ -118,8 +112,9 @@ function handleImageChange(event) {
     return
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    errorMessage.value = '사진은 5MB 이하만 사용할 수 있습니다.'
+  const maxMb = limits.value.profile_image_mb
+  if (maxMb && file.size > maxMb * 1024 * 1024) {
+    errorMessage.value = `사진은 ${maxMb}MB 이하만 사용할 수 있습니다.`
     event.target.value = ''
     return
   }
@@ -185,7 +180,12 @@ async function saveProfile() {
   }
 }
 
-onMounted(loadProfile)
+onMounted(() => {
+  loadPostSettings().catch((error) => {
+    errorMessage.value = error.message
+  })
+  loadProfile()
+})
 </script>
 
 <template>
@@ -241,7 +241,7 @@ onMounted(loadProfile)
           id="name"
           v-model="name"
           type="text"
-          maxlength="30"
+          :maxlength="limits.name"
           placeholder="사용할 이름을 입력하세요"
         />
 

@@ -8,7 +8,8 @@ from flask_cors import CORS
 from werkzeug.middleware.proxy_fix import ProxyFix
 from authlib.integrations.flask_client import OAuth
 
-from database import init_db
+from database.schema import init_db
+from post_settings import LIMITS, megabytes
 from api import register_api
 
 
@@ -35,7 +36,17 @@ TRUST_PROXY = (
     os.getenv("TRUST_PROXY", "false").lower() == "true"
 )
 
-if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+# 미리보기용: 구글 로그인 없이 공용 게스트 계정으로 들어갈 수 있게 한다 (POST /auth/preview).
+# 켜 두면 주소를 아는 누구나 로그인되니, 미리보기 서버에서만 켠다.
+PREVIEW_LOGIN = (
+    os.getenv("PREVIEW_LOGIN", "false").lower() == "true"
+)
+PREVIEW_EMAIL = os.getenv("PREVIEW_EMAIL", "preview@chungunjirim.local").strip().lower()
+
+GOOGLE_CONFIGURED = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
+
+# 미리보기 모드에서는 구글 키가 없어도 실행된다 (구글 로그인 버튼만 숨겨짐)
+if not GOOGLE_CONFIGURED and not PREVIEW_LOGIN:
     raise RuntimeError("Google OAuth 환경변수가 설정되지 않았습니다.")
 
 if not FLASK_SECRET_KEY:
@@ -50,7 +61,18 @@ if TRUST_PROXY:
 app.config["SECRET_KEY"] = FLASK_SECRET_KEY
 app.config["FRONTEND_URL"] = FRONTEND_URL
 app.config["COOKIE_SECURE"] = COOKIE_SECURE
-app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
+# 요청 전체 크기 상한: post_settings.json의 이미지 제한보다 커야 한다 (프로필 사진은 base64라 약 4/3배) + 여유 1MB
+app.config["MAX_CONTENT_LENGTH"] = max(
+    megabytes(LIMITS["post_image_mb"]),
+    megabytes(LIMITS["profile_image_mb"]) * 4 // 3,
+) + megabytes(1)
+app.config["PREVIEW_LOGIN"] = PREVIEW_LOGIN
+app.config["PREVIEW_EMAIL"] = PREVIEW_EMAIL
+
+if PREVIEW_LOGIN:
+    app.logger.warning(
+        "PREVIEW_LOGIN이 켜져 있습니다: 누구나 %s 계정으로 로그인할 수 있습니다.", PREVIEW_EMAIL
+    )
 
 CORS(
     app,
@@ -64,7 +86,7 @@ CORS(
 
 oauth = OAuth(app)
 
-google = oauth.register(
+google = None if not GOOGLE_CONFIGURED else oauth.register(
     name="google",
     client_id=GOOGLE_CLIENT_ID,
     client_secret=GOOGLE_CLIENT_SECRET,
@@ -95,5 +117,7 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True
+        debug=True,
+        # .py 말고도 글 설정 파일을 고치면 자동 재시작
+        extra_files=[str(BASE_DIR / "post_settings.json")]
     )

@@ -3,7 +3,8 @@ from datetime import date
 
 from flask import Blueprint, request, jsonify
 
-from database.core import POST_TOPICS, local_date
+from post_settings import POST_TOPICS
+from database.core import local_date
 from database.users import get_public_profile, get_public_profile_by_slug, get_user_profile, generate_user_hash
 from database.settings import get_recognition_threshold
 from database.posts import get_posts_by_author

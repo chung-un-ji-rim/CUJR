@@ -3,7 +3,8 @@ from datetime import date
 
 from flask import Blueprint, request, jsonify
 
-from database.core import POST_TOPICS, SENSITIVE_TYPES, local_date
+from post_settings import POST_TOPICS, POST_TYPES, MAX_POST_TOPICS, SENSITIVE_TYPES, SENSITIVE_TYPE_OPTIONS, LIMITS
+from database.core import local_date
 from database.users import get_user_profile, generate_user_hash
 from database.posts import create_post, get_posts, get_posts_by_author, get_post, update_post, delete_post
 from database.evaluations import get_post_user_actions, mark_post_read
@@ -17,6 +18,18 @@ from api.common import (
 )
 
 posts_bp = Blueprint("posts", __name__)
+
+
+@posts_bp.route("/api/post-options", methods=["GET"])
+def api_get_post_options():
+    """화면에서 쓰는 글 선택지. 값은 backend/post_settings.json 한 곳에서만 관리한다."""
+    return jsonify({
+        "topics": POST_TOPICS,
+        "types": POST_TYPES,
+        "max_topics": MAX_POST_TOPICS,
+        "sensitive_types": SENSITIVE_TYPE_OPTIONS,
+        "limits": LIMITS,
+    })
 
 
 @posts_bp.route("/api/posts", methods=["GET"])
@@ -98,28 +111,29 @@ def api_create_post():
     is_notice = data.get("is_notice", False)
     sensitive_types = data.get("sensitive_types", [])
     topics = data.get("topics", [topic])
-    if not isinstance(topics, list) or not 1 <= len(topics) <= 3 or any(item not in POST_TOPICS for item in topics):
-        return jsonify({"error": "대분야는 1~3개를 선택해야 합니다."}), 400
+    post_type = data.get("post_type", "")
+    if not isinstance(topics, list) or not 1 <= len(topics) <= MAX_POST_TOPICS or any(item not in POST_TOPICS for item in topics):
+        return jsonify({"error": f"대분야는 1~{MAX_POST_TOPICS}개를 선택해야 합니다."}), 400
     topics = list(dict.fromkeys(topics))
     topic = topics[0]
 
-    if not validate_text(title, 100):
-        return jsonify({"error": "제목은 1~100자로 입력해주세요."}), 400
+    if not validate_text(title, LIMITS["title"]):
+        return jsonify({"error": f"제목은 1~{LIMITS['title']}자로 입력해주세요."}), 400
 
-    if not validate_text(content, 20000):
+    if not validate_text(content, LIMITS["content"]):
         return jsonify({"error": "내용을 확인해주세요."}), 400
 
     if topic not in POST_TOPICS:
         return jsonify({"error": "올바른 주제를 선택해주세요."}), 400
 
-    if not isinstance(source_info, str) or len(source_info) > 5000:
-        return jsonify({"error": "출처 정보는 5000자 이하로 입력해주세요."}), 400
+    if not isinstance(source_info, str) or len(source_info) > LIMITS["source_info"]:
+        return jsonify({"error": f"출처 정보는 {LIMITS['source_info']}자 이하로 입력해주세요."}), 400
 
-    if not isinstance(tags, list) or len(tags) > 10:
-        return jsonify({"error": "태그는 최대 10개까지 입력할 수 있습니다."}), 400
+    if not isinstance(tags, list) or len(tags) > LIMITS["tags"]:
+        return jsonify({"error": f"태그는 최대 {LIMITS['tags']}개까지 입력할 수 있습니다."}), 400
 
-    if any(not isinstance(tag, str) or len(tag.strip()) > 30 for tag in tags):
-        return jsonify({"error": "각 태그는 1~30자로 입력해주세요."}), 400
+    if any(not isinstance(tag, str) or len(tag.strip()) > LIMITS["tag_length"] for tag in tags):
+        return jsonify({"error": f"각 태그는 1~{LIMITS['tag_length']}자로 입력해주세요."}), 400
 
     if not isinstance(is_notice, bool):
         return jsonify({"error": "공지 설정이 올바르지 않습니다."}), 400
@@ -128,11 +142,14 @@ def api_create_post():
         return jsonify({"error": "민감 콘텐츠 유형이 올바르지 않습니다."}), 400
     sensitive_types = list(dict.fromkeys(sensitive_types))
 
+    if post_type not in POST_TYPES and not (is_notice and post_type == ""):
+        return jsonify({"error": f"글 유형({'·'.join(POST_TYPES)})을 선택해주세요."}), 400
+
     if is_notice and not is_admin_email(email):
         return jsonify({"error": "공지글은 완장만 작성할 수 있습니다."}), 403
 
     user_hash = generate_user_hash(email)
-    post_id = create_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash, is_notice, sensitive_types, topics)
+    post_id = create_post(title.strip(), content.strip(), topic, source_info.strip(), tags, user_hash, is_notice, sensitive_types, topics, post_type)
     draft_key = data.get("draft_key", "").strip()
     if draft_key:
         assign_post_images(draft_key, post_id, user_hash)
@@ -182,28 +199,29 @@ def api_update_post(post_id):
     is_notice = data.get("is_notice", bool(post.get("is_notice", 0)))
     sensitive_types = data.get("sensitive_types", post.get("sensitive_types", []))
     topics = data.get("topics", post.get("topics", [topic]))
-    if not isinstance(topics, list) or not 1 <= len(topics) <= 3 or any(item not in POST_TOPICS for item in topics):
-        return jsonify({"error": "대분야는 1~3개를 선택해야 합니다."}), 400
+    post_type = data.get("post_type", post.get("post_type", ""))
+    if not isinstance(topics, list) or not 1 <= len(topics) <= MAX_POST_TOPICS or any(item not in POST_TOPICS for item in topics):
+        return jsonify({"error": f"대분야는 1~{MAX_POST_TOPICS}개를 선택해야 합니다."}), 400
     topics = list(dict.fromkeys(topics))
     topic = topics[0]
 
-    if not validate_text(title, 100):
-        return jsonify({"error": "제목은 1~100자로 입력해주세요."}), 400
+    if not validate_text(title, LIMITS["title"]):
+        return jsonify({"error": f"제목은 1~{LIMITS['title']}자로 입력해주세요."}), 400
 
-    if not validate_text(content, 20000):
+    if not validate_text(content, LIMITS["content"]):
         return jsonify({"error": "내용을 확인해주세요."}), 400
 
     if topic not in POST_TOPICS:
         return jsonify({"error": "올바른 주제를 선택해주세요."}), 400
 
-    if not isinstance(source_info, str) or len(source_info) > 5000:
-        return jsonify({"error": "출처 정보는 5000자 이하로 입력해주세요."}), 400
+    if not isinstance(source_info, str) or len(source_info) > LIMITS["source_info"]:
+        return jsonify({"error": f"출처 정보는 {LIMITS['source_info']}자 이하로 입력해주세요."}), 400
 
-    if not isinstance(tags, list) or len(tags) > 10:
-        return jsonify({"error": "태그는 최대 10개까지 입력할 수 있습니다."}), 400
+    if not isinstance(tags, list) or len(tags) > LIMITS["tags"]:
+        return jsonify({"error": f"태그는 최대 {LIMITS['tags']}개까지 입력할 수 있습니다."}), 400
 
-    if any(not isinstance(tag, str) or len(tag.strip()) > 30 for tag in tags):
-        return jsonify({"error": "각 태그는 1~30자로 입력해주세요."}), 400
+    if any(not isinstance(tag, str) or len(tag.strip()) > LIMITS["tag_length"] for tag in tags):
+        return jsonify({"error": f"각 태그는 1~{LIMITS['tag_length']}자로 입력해주세요."}), 400
 
     if not isinstance(is_notice, bool):
         return jsonify({"error": "공지 설정이 올바르지 않습니다."}), 400
@@ -212,10 +230,13 @@ def api_update_post(post_id):
         return jsonify({"error": "민감 콘텐츠 유형이 올바르지 않습니다."}), 400
     sensitive_types = list(dict.fromkeys(sensitive_types))
 
+    if post_type not in POST_TYPES and not (is_notice and post_type == ""):
+        return jsonify({"error": f"글 유형({'·'.join(POST_TYPES)})을 선택해주세요."}), 400
+
     if is_notice and not is_admin_email(email):
         return jsonify({"error": "공지글은 완장만 작성할 수 있습니다."}), 403
 
-    update_post(post_id, title.strip(), content.strip(), topic, source_info.strip(), tags, is_notice, sensitive_types, topics)
+    update_post(post_id, title.strip(), content.strip(), topic, source_info.strip(), tags, is_notice, sensitive_types, topics, post_type)
     return jsonify({"message": "게시글이 수정되었습니다."})
 
 
