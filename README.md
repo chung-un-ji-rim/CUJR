@@ -117,3 +117,7 @@ start-ngrok.ps1       ngrok 공개용 실행 스크립트
 - 자동 테스트는 없습니다. 바꾼 뒤에는 바꾼 API를 직접 호출해 보고, `npm run build`가 성공하는지 확인하세요.
 
 코드 규칙과 주의할 점은 [AGENTS.md](AGENTS.md)에 자세히 있습니다.
+
+## 라이선스
+
+[MIT License](LICENSE)
