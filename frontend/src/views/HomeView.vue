@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import PostTypeLabel from '../components/PostTypeLabel.vue'
 import { previewTopics } from '../topics'
@@ -28,6 +28,11 @@ const isCurator = ref(false)
 const currentUserHash = ref('')
 
 const posts = ref([])
+const postsForList = computed(() =>
+  posts.value
+    .filter((post) => !post.is_notice)
+    .map((post) => ({ post, preview: previewTopics(post) })),
+)
 const topics = ref([])
 const selectedTopic = ref('')
 const loading = ref(true)
@@ -301,11 +306,11 @@ onMounted(async () => {
       </div>
 
       <div v-else class="post-list">
-        <article v-for="post in posts.filter((post) => !post.is_notice)" :key="post.id" class="post-card" @click="openPost(post.id)">
+        <article v-for="{ post, preview } in postsForList" :key="post.id" class="post-card" @click="openPost(post.id)">
           <div class="post-top">
             <div class="post-badges">
               <span
-                v-for="(topic, index) in previewTopics(post).shown"
+                v-for="(topic, index) in preview.shown"
                 :key="topic"
                 class="topic-badge"
                 :class="{ primary: index === 0 }"
@@ -313,11 +318,11 @@ onMounted(async () => {
                 {{ topic }}
               </span>
               <span
-                v-if="previewTopics(post).hidden.length"
+                v-if="preview.hidden.length"
                 class="topic-badge"
-                :title="previewTopics(post).hidden.join(', ')"
+                :title="preview.hidden.join(', ')"
               >
-                +{{ previewTopics(post).hidden.length }}
+                +{{ preview.hidden.length }}
               </span>
               <span v-if="post.sensitive_types?.length" class="sensitive-badge">민감</span>
             </div>

@@ -12,19 +12,23 @@ const loading = ref(false)
 const errorMessage = ref('')
 
 // 서버 설정에 따라 보여줄 로그인 버튼 (미리보기 서버는 게스트 로그인을 켠다)
-const googleLogin = ref(true)
+const googleLogin = ref(null) // null = 로딩 중 (버튼 숨김), true/false = 서버 응답 반영
 const previewLogin = ref(false)
 const previewLoading = ref(false)
 
 async function loadAuthOptions() {
   try {
     const response = await fetch(`${API_URL}/api/auth/options`, { credentials: 'include' })
-    if (!response.ok) return
+    if (!response.ok) {
+      googleLogin.value = true
+      return
+    }
     const data = await response.json()
     googleLogin.value = data.google_login
     previewLogin.value = data.preview_login
   } catch {
     // 옛 서버이거나 연결 실패: 구글 로그인만 보여준다
+    googleLogin.value = true
   }
 }
 

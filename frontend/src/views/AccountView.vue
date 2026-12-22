@@ -112,8 +112,8 @@ function handleImageChange(event) {
     return
   }
 
-  const maxMb = limits.value.profile_image_mb
-  if (maxMb && file.size > maxMb * 1024 * 1024) {
+  const maxMb = limits.value.profile_image_mb ?? 5
+  if (file.size > maxMb * 1024 * 1024) {
     errorMessage.value = `사진은 ${maxMb}MB 이하만 사용할 수 있습니다.`
     event.target.value = ''
     return

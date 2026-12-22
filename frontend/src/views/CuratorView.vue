@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import PostTypeLabel from '../components/PostTypeLabel.vue'
+import { allTopics } from '../topics'
 import { ArrowLeft, Shield, Trash2, CheckCircle } from 'lucide-vue-next'
 import { API_URL } from '../config'
 
@@ -109,7 +110,7 @@ onMounted(loadPosts)
 
       <article v-for="post in posts" :key="post.id" class="report-card">
         <div>
-          <span class="topic">{{ (post.topics?.length ? post.topics : [post.topic]).join(' · ') }}</span>
+          <span class="topic">{{ allTopics(post).join(' · ') }}</span>
           <h2><PostTypeLabel :type="post.post_type" />{{ post.title }}</h2>
           <p>{{ post.author_name }} · 신고 {{ post.report_count }}회</p>
         </div>

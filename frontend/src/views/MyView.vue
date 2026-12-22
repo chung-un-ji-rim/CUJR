@@ -21,6 +21,9 @@ import { API_URL } from '../config'
 const router = useRouter()
 
 const posts = ref([])
+const postsForList = computed(() =>
+  posts.value.map((post) => ({ post, preview: previewTopics(post) })),
+)
 const topics = ref([])
 const selectedTopic = ref('')
 const loading = ref(true)
@@ -272,12 +275,12 @@ onMounted(() => {
       </div>
 
       <div v-else class="post-list">
-        <article v-for="post in posts" :key="post.id" :class="['post-card', { 'unrecognized-post': post.journal_recognized === false }]">
+        <article v-for="{ post, preview } in postsForList" :key="post.id" :class="['post-card', { 'unrecognized-post': post.journal_recognized === false }]">
           <div class="post-main" @click="openPost(post.id)">
             <div class="post-top">
               <div class="post-badges">
                 <span
-                  v-for="(topic, index) in previewTopics(post).shown"
+                  v-for="(topic, index) in preview.shown"
                   :key="topic"
                   class="topic-badge"
                   :class="{ primary: index === 0 }"
@@ -285,11 +288,11 @@ onMounted(() => {
                   {{ topic }}
                 </span>
                 <span
-                  v-if="previewTopics(post).hidden.length"
+                  v-if="preview.hidden.length"
                   class="topic-badge"
-                  :title="previewTopics(post).hidden.join(', ')"
+                  :title="preview.hidden.join(', ')"
                 >
-                  +{{ previewTopics(post).hidden.length }}
+                  +{{ preview.hidden.length }}
                 </span>
                 <span v-if="post.sensitive_types?.length" class="sensitive-badge">민감</span>
               </div>
