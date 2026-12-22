@@ -8,7 +8,7 @@ from database.users import generate_user_hash
 def get_address_list():
     with get_db() as conn:
         rows = conn.execute("""
-            SELECT user_hash AS id, email, hcu_generation, jirim_generation, created_at
+            SELECT user_hash AS id, email, name, hcu_generation, jirim_generation, created_at
             FROM users ORDER BY created_at DESC
         """).fetchall()
 
@@ -37,10 +37,11 @@ def is_allowed_email(email):
     return row is not None
 
 
-def add_address(email, hcu_generation, jirim_generation):
+def add_address(email, hcu_generation, jirim_generation, name=''):
     email = email.strip().lower()
     hcu_generation = str(hcu_generation).strip()
     jirim_generation = str(jirim_generation).strip()
+    name = str(name).strip()
 
     if not email or not hcu_generation or not jirim_generation:
         raise ValueError("모든 항목을 입력해주세요.")
@@ -53,8 +54,8 @@ def add_address(email, hcu_generation, jirim_generation):
                 INSERT INTO users
                 (user_hash, email, name, profile_image, created_at, joined_at,
                  member_status, hcu_generation, jirim_generation)
-                VALUES (?, ?, '', '', ?, '', 'active', ?, ?)
-            """, (user_hash, email, now(), hcu_generation, jirim_generation))
+                VALUES (?, ?, ?, '', ?, '', 'active', ?, ?)
+            """, (user_hash, email, name, now(), hcu_generation, jirim_generation))
     except sqlite3.IntegrityError:
         raise ValueError("이미 등록된 이메일입니다.")
 

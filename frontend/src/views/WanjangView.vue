@@ -12,6 +12,7 @@ const loading = ref(true)
 const saving = ref(false)
 
 const newEmail = ref('')
+const newName = ref('')
 const newHcuGeneration = ref('')
 const newJirimGeneration = ref('')
 
@@ -102,6 +103,7 @@ async function addAddress() {
       },
       body: JSON.stringify({
         email,
+        name: newName.value.trim(),
         hcu_generation: hcu,
         jirim_generation: jirim,
       }),
@@ -114,6 +116,7 @@ async function addAddress() {
     }
 
     newEmail.value = ''
+    newName.value = ''
     newHcuGeneration.value = ''
     newJirimGeneration.value = ''
 
@@ -242,6 +245,17 @@ onMounted(() => {
             />
           </div>
 
+          <div class="input-group">
+            <label for="name">이름 (선택)</label>
+            <input
+              id="name"
+              v-model="newName"
+              type="text"
+              placeholder="예: 홍길동"
+              autocomplete="off"
+            />
+          </div>
+
           <div class="generation-row">
             <div class="input-group">
               <label for="hcu">청운고 기수</label>
@@ -301,7 +315,8 @@ onMounted(() => {
         <div v-else class="account-list">
           <article v-for="account in visibleAddressList" :key="account.id" class="account-card">
             <div class="account-info">
-              <strong>{{ account.email }}</strong>
+              <strong>{{ account.name || account.email }}</strong>
+              <span v-if="account.name" class="account-email">{{ account.email }}</span>
 
               <div class="generation-info">
                 <span>청운고 {{ account.hcu_generation }}기</span>
@@ -636,6 +651,14 @@ onMounted(() => {
 .account-info strong {
   display: block;
   font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.account-email {
+  display: block;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  margin-top: 2px;
   overflow-wrap: anywhere;
 }
 
