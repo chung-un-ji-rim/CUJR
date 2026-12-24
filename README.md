@@ -42,7 +42,7 @@ FLASK_SECRET_KEY=아무도-모르는-긴-문자열
 | `FLASK_SECRET_KEY` | ✅ | 세션 서명용 비밀키 |
 | `FRONTEND_URL` | | 로그인 후 돌아갈 주소. 기본값 `http://localhost:5173` |
 | `COOKIE_SECURE` | | `true`면 HTTPS에서만 쿠키 전송 |
-| `TRUST_PROXY` | | `true`면 프록시의 `X-Forwarded-*` 헤더를 믿음 (ngrok 등 HTTPS 프록시 뒤에서만) |
+| `TRUST_PROXY` | | `true`면 프록시의 `X-Forwarded-*` 헤더를 믿음 (HTTPS 프록시 뒤에서만) |
 | `LOCAL_ADMIN_EMAILS` | | 로컬 전용 관리자 이메일 (쉼표로 구분) |
 | `PREVIEW_LOGIN` | | `true`면 구글 없이 공용 게스트 계정으로 둘러볼 수 있음. **미리보기 서버에서만 켜세요** |
 | `PREVIEW_EMAIL` | | 게스트 계정 이메일. 기본값 `preview@chungunjirim.local` |
@@ -63,7 +63,7 @@ npm install
 npm run dev
 ```
 
-개발할 때는 <http://localhost:5173>을 엽니다. 프론트는 `VITE_API_URL`(기본값 `http://localhost:5000`)로 백엔드에 요청합니다. 이 값은 **빌드할 때 코드에 들어가므로** 주소가 바뀌면 다시 빌드해야 합니다.
+개발할 때는 <http://localhost:5173>을 엽니다. 개발 서버에서는 프론트가 `http://localhost:5000`으로 백엔드에 요청하고, 빌드 결과는 지금 열려 있는 주소로 요청합니다. 그래서 도메인이 바뀌어도 다시 빌드할 필요가 없습니다.
 
 ## 휴대폰에서 테스트하기 (ngrok)
 
