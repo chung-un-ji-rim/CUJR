@@ -15,6 +15,10 @@ import {
   Eye,
   CalendarDays,
   ChevronRight,
+  Menu,
+  House,
+  Megaphone,
+  FolderOpen,
 } from 'lucide-vue-next'
 import { API_URL } from '../config'
 
@@ -38,6 +42,7 @@ const selectedTopic = ref('')
 const loading = ref(true)
 const errorMessage = ref('')
 const settingsOpen = ref(false)
+const menuOpen = ref(false)
 const hasMore = ref(false)
 const loadingMore = ref(false)
 const selectedDate = ref('')
@@ -118,6 +123,22 @@ function openPost(postId) {
 
 function writePost() {
   router.push('/post/write')
+}
+
+// 메뉴와 설정은 같은 자리에 열리므로 하나만 열어 둔다
+function toggleMenu() {
+  menuOpen.value = !menuOpen.value
+  settingsOpen.value = false
+}
+
+function toggleSettings() {
+  settingsOpen.value = !settingsOpen.value
+  menuOpen.value = false
+}
+
+function openHome() {
+  menuOpen.value = false
+  router.push('/home')
 }
 
 function openAccount() {
@@ -205,9 +226,44 @@ onMounted(async () => {
           </div>
         </div>
 
-        <button class="settings-button" @click="settingsOpen = !settingsOpen" aria-label="설정">
+        <button
+          class="settings-button"
+          aria-label="메뉴"
+          :aria-expanded="menuOpen"
+          @click="toggleMenu"
+        >
+          <Menu :size="20" />
+        </button>
+
+        <button class="settings-button" @click="toggleSettings" aria-label="설정">
           <Settings :size="20" />
         </button>
+
+        <div v-if="menuOpen" class="settings-menu">
+          <button @click="openHome">
+            <House :size="16" />
+            홈
+          </button>
+
+          <!-- 아직 페이지가 없는 항목 -->
+          <button disabled>
+            <Megaphone :size="16" />
+            공지사항
+            <span class="coming-soon">준비 중</span>
+          </button>
+
+          <button disabled>
+            <FolderOpen :size="16" />
+            자료실
+            <span class="coming-soon">준비 중</span>
+          </button>
+
+          <button disabled>
+            <CalendarDays :size="16" />
+            캘린더
+            <span class="coming-soon">준비 중</span>
+          </button>
+        </div>
 
         <div v-if="settingsOpen" class="settings-menu">
           <button @click="openAccount">
@@ -491,6 +547,17 @@ onMounted(async () => {
 
 .settings-menu button:hover {
   background: var(--color-surface-muted);
+}
+
+.settings-menu button:disabled {
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.coming-soon {
+  margin-left: auto;
+  font-size: 11px;
 }
 
 .settings-menu .logout {
