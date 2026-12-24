@@ -29,7 +29,7 @@ COOKIE_SECURE = (
     os.getenv("COOKIE_SECURE", "false").lower() == "true"
 )
 
-# ngrok 같은 HTTPS 프록시 뒤에서 실행할 때만 켠다.
+# HTTPS 프록시(nginx, 터널 등) 뒤에서 실행할 때만 켠다.
 # 켜면 X-Forwarded-Proto/Host를 믿어서, 구글 로그인 콜백 주소를 https://<프록시 주소>로 만든다.
 # 프록시 없이 직접 노출된 서버에서 켜면 요청자가 헤더로 주소를 속일 수 있으니 주의.
 TRUST_PROXY = (

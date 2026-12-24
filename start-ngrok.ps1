@@ -42,16 +42,14 @@ if (-not $python) { throw "No venv found (.venv or backend/.venv). Create one fi
 if (-not (Get-Command ngrok -ErrorAction SilentlyContinue)) { throw "ngrok is not installed or not on PATH." }
 if (-not (Test-Path (Join-Path $frontend 'node_modules'))) { throw "Run 'npm install' in frontend first." }
 
-# --- Build the frontend with the ngrok address ---
+# --- Build the frontend (the build calls the API on whatever address it is opened from) ---
 if (-not $SkipBuild) {
-    Write-Host "Building frontend (VITE_API_URL=$url)..." -ForegroundColor Cyan
+    Write-Host "Building frontend..." -ForegroundColor Cyan
     Push-Location $frontend
     try {
-        $env:VITE_API_URL = $url
         npm run build
         if ($LASTEXITCODE -ne 0) { throw "Frontend build failed." }
     } finally {
-        Remove-Item Env:VITE_API_URL -ErrorAction SilentlyContinue
         Pop-Location
     }
 }

@@ -40,7 +40,7 @@ python app.py
 | `FLASK_SECRET_KEY` | ✅ | Flask 비밀키 |
 | `FRONTEND_URL` | | 로그인 후 돌아갈 주소. 기본값 `http://localhost:5173` |
 | `COOKIE_SECURE` | | `true`면 HTTPS 전용 쿠키 |
-| `TRUST_PROXY` | | `true`면 프록시의 `X-Forwarded-*` 헤더를 믿음 (ngrok 등 HTTPS 프록시 뒤에서만) |
+| `TRUST_PROXY` | | `true`면 프록시의 `X-Forwarded-*` 헤더를 믿음 (HTTPS 프록시 뒤에서만) |
 | `LOCAL_ADMIN_EMAILS` | | 로컬 전용 관리자 이메일 (쉼표 구분) |
 | `PREVIEW_LOGIN` | | `true`면 로그인 화면에 "로그인 없이 둘러보기"가 생기고, 누구나 공용 게스트 계정으로 로그인됨. **미리보기 서버에서만 켜세요** |
 | `PREVIEW_EMAIL` | | 게스트 계정 이메일. 기본값 `preview@chungunjirim.local` (관리자 아님. 완장 화면까지 보려면 `LOCAL_ADMIN_EMAILS`에 추가) |
@@ -63,9 +63,10 @@ npm install
 npm run dev        # 빌드: npm run build, 포맷: npm run format
 ```
 
-- 개발 서버(`npm run dev`)에는 Vite 프록시가 없습니다. 프론트는 `VITE_API_URL`(기본 `http://localhost:5000`)로 백엔드에 직접 요청하고, 백엔드는 CORS + 쿠키로 받습니다.
+- 개발 서버(`npm run dev`)에는 Vite 프록시가 없습니다. 프론트는 `http://localhost:5000`으로 백엔드에 직접 요청하고, 백엔드는 CORS + 쿠키로 받습니다.
 - 개발할 때는 :5173을 여세요.
-- **`VITE_API_URL`은 빌드할 때 코드에 박힙니다.** 실행 중에 바꿀 수 없으니, 주소가 바뀌면 다시 빌드해야 합니다. 값이 비어 있으면 `localhost:5000`으로 돌아갑니다.
+- **빌드 결과는 지금 열려 있는 주소로 API를 요청합니다.** 도메인이 바뀌어도 다시 빌드할 필요가 없지만, 화면을 서비스하는 서버가 `/api`, `/auth`를 백엔드로 넘겨야 합니다 (`npm run preview`는 설정돼 있음).
+- `VITE_API_URL`은 화면과 API의 주소가 다르게 배포할 때만 지정합니다. 빌드할 때 코드에 박히므로 평소에는 비워 두세요.
 
 ### ngrok으로 외부 공개 (휴대폰 테스트)
 
@@ -74,7 +75,7 @@ npm run dev        # 빌드: npm run build, 포맷: npm run format
 1. ngrok 대시보드에서 고정 도메인을 받습니다 (무료 1개).
 2. 구글 OAuth 클라이언트의 승인된 리디렉션 URI에 `https://<도메인>/auth/google/callback`을 추가합니다.
 3. `backend/.env`: `FRONTEND_URL=https://<도메인>`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`
-4. 저장소 루트에서 `powershell -ExecutionPolicy Bypass -File .\start-ngrok.ps1`을 실행합니다. `.env`의 `FRONTEND_URL`로 `VITE_API_URL`을 넣어 빌드한 뒤, 백엔드·프리뷰·ngrok을 각각 새 창에서 켭니다. 프론트를 안 바꿨으면 `-SkipBuild`를 붙이세요.
+4. 저장소 루트에서 `powershell -ExecutionPolicy Bypass -File .\start-ngrok.ps1`을 실행합니다. 프론트를 빌드한 뒤, 백엔드·프리뷰·ngrok을 각각 새 창에서 켭니다. 프론트를 안 바꿨으면 `-SkipBuild`를 붙이세요.
 
 - 로컬 개발로 돌아갈 때는 `.env`의 세 값을 `http://localhost:5173`, `false`, `false`로 되돌리고 백엔드를 재시작하세요. 안 그러면 localhost 로그인이 실패합니다.
 - `app.py`는 `debug=True`로 실행됩니다. 외부에 오래 열어 둘 때는 디버그를 끄세요 (오류 화면에 코드가 노출될 수 있음).
@@ -128,7 +129,7 @@ frontend/src/
   views/              화면 (라우트 하나당 파일 하나)
   components/         여러 화면에서 쓰는 컴포넌트 (AppLogo, RichEditor, InstallAppButton)
   router/index.js     라우트
-  config.js           API_URL(VITE_API_URL)을 정의하는 유일한 곳. 다른 파일은 여기서 import
+  config.js           API_URL(백엔드 주소)을 정의하는 유일한 곳. 다른 파일은 여기서 import
   install.js          PWA 설치 상태 (main.js에서 가장 먼저 import)
   post_settings.js    글 설정을 서버에서 받아 두는 곳. 대분야·글 유형·민감 유형 목록과 글자 수 제한(limits)을 화면에 직접 적지 말고 여기서 꺼내 쓸 것
   theme.js            테마·글꼴 설정 (localStorage)
