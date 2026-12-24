@@ -19,6 +19,8 @@ import {
   House,
   Megaphone,
   FolderOpen,
+  TreeDeciduous,
+  Gamepad2,
 } from 'lucide-vue-next'
 import { API_URL } from '../config'
 
@@ -141,6 +143,11 @@ function openHome() {
   router.push('/home')
 }
 
+function openMyPage() {
+  menuOpen.value = false
+  router.push('/my')
+}
+
 function openAccount() {
   settingsOpen.value = false
   router.push('/account')
@@ -245,7 +252,18 @@ onMounted(async () => {
             홈
           </button>
 
+          <button @click="openMyPage">
+            <UserRound :size="16" />
+            마이페이지
+          </button>
+
           <!-- 아직 페이지가 없는 항목 -->
+          <button disabled>
+            <TreeDeciduous :size="16" />
+            지림
+            <span class="coming-soon">준비 중</span>
+          </button>
+
           <button disabled>
             <Megaphone :size="16" />
             공지사항
@@ -261,6 +279,12 @@ onMounted(async () => {
           <button disabled>
             <CalendarDays :size="16" />
             캘린더
+            <span class="coming-soon">준비 중</span>
+          </button>
+
+          <button disabled>
+            <Gamepad2 :size="16" />
+            미니게임
             <span class="coming-soon">준비 중</span>
           </button>
         </div>

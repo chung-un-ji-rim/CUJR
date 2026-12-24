@@ -113,13 +113,13 @@ backend/
   api/                HTTP 라우트 (기능별 블루프린트)
     common.py         상수, require_login / require_admin, validate_text, get_post_offset
     auth.py account.py admin.py posts.py drafts.py comments.py evaluations.py
-    appendages.py reports.py curator.py images.py profiles.py
+    bookmarks.py appendages.py reports.py curator.py images.py profiles.py
     __init__.py       BLUEPRINTS 목록, register_api
   database/           SQL과 DB 접근 함수 (기능별 모듈)
     core.py           DB 연결(get_db, DB_PATH)과 시각 도우미(now, local_date, local_today)만
     schema.py         init_db: CREATE TABLE + 마이그레이션
     users.py sessions.py address_list.py settings.py posts.py drafts.py comments.py
-    appendages.py evaluations.py reports.py curator.py activity.py images.py
+    appendages.py evaluations.py bookmarks.py reports.py curator.py activity.py images.py
     __init__.py       비어 있음. 이름을 다시 내보내지 않으니 `from database.<모듈> import X`로 쓸 것
   post_settings.json  글 설정(대분야·대분야 최대 개수·글 유형·민감 유형과 이름·입력 제한 limits)의 유일한 원본. 화면은 /api/post-options로 받음
   post_settings.py    post_settings.json을 읽어 POST_TOPICS·MAX_POST_TOPICS·POST_TYPES·SENSITIVE_TYPES·LIMITS로 내보냄 (DB와 무관한 설정이라 database 밖에 둠)

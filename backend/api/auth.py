@@ -1,5 +1,6 @@
 """Google 로그인, 미리보기 로그인, 로그아웃, 현재 사용자"""
 import secrets
+from urllib.parse import urlsplit
 
 from flask import Blueprint, request, jsonify, redirect, current_app, url_for
 
@@ -54,11 +55,29 @@ def preview_login():
     return start_session(jsonify({"message": "미리보기 계정으로 로그인되었습니다."}), email)
 
 
+def should_login_on_frontend_url():
+    """FRONTEND_URL이 아닌 주소(예: localhost:4173)로 연 화면에서 로그인을 눌렀는지.
+
+    구글은 등록된 콜백 주소만 허용하고, 로그인 후에는 FRONTEND_URL로 돌아가므로 로그인도 거기서 시작해야 한다.
+    화면과 API가 같은 주소일 때만 해당한다: 개발 서버(:5173 → :5000)처럼 주소가 다르면
+    FRONTEND_URL에 /auth가 없을 수 있어 넘기지 않는다. 넘어간 뒤에는 Referer와 Host가 달라 반복되지 않는다.
+    """
+    frontend = urlsplit(current_app.config["FRONTEND_URL"])
+    page_host = urlsplit(request.headers.get("Referer", "")).netloc
+    return (
+        frontend.hostname not in ("localhost", "127.0.0.1")
+        and page_host == request.host
+        and request.host != frontend.netloc
+    )
+
+
 @auth_bp.route("/auth/google")
 def google_login():
     google = current_app.extensions["google"]
     if google is None:
         return redirect(current_app.config["FRONTEND_URL"] + "/?error=login_failed")
+    if should_login_on_frontend_url():
+        return redirect(current_app.config["FRONTEND_URL"].rstrip("/") + "/auth/google")
     redirect_uri = url_for("auth.google_callback", _external=True)
     # select_account: 매번 구글 계정 선택 화면을 띄운다.
     # 없으면 구글이 마지막 계정으로 자동 로그인해서, 허용되지 않은 계정으로 실패한 뒤 다른 계정을 고를 수 없다.

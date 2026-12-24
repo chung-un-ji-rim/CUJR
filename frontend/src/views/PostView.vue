@@ -13,6 +13,7 @@ import {
   Eye,
   ThumbsUp,
   ThumbsDown,
+  Bookmark,
 } from 'lucide-vue-next'
 
 import { renderMarkdown } from '../markdown'
@@ -29,6 +30,8 @@ const currentUserName = ref('')
 const currentUserImage = ref('')
 const currentRating = ref(null)
 const recommended = ref(false)
+const bookmarked = ref(false)
+const bookmarkSaving = ref(false)
 const appendageInput = ref('')
 const editingAppendageId = ref(null)
 const editAppendageContent = ref('')
@@ -117,6 +120,7 @@ async function loadData() {
     appendages.value = loadedAppendages
     currentRating.value = postData.actions?.rating ?? null
     recommended.value = postData.actions?.recommended ?? false
+    bookmarked.value = postData.actions?.bookmarked ?? false
   } catch (error) {
     errorMessage.value = error.message
   } finally {
@@ -347,6 +351,26 @@ async function toggleRecommendation() {
     )
   } catch (error) {
     errorMessage.value = error.message
+  }
+}
+
+async function toggleBookmark() {
+  if (bookmarkSaving.value) return
+  bookmarkSaving.value = true
+  errorMessage.value = ''
+
+  try {
+    const response = await fetch(`${API_URL}/api/posts/${postId.value}/bookmark`, {
+      method: bookmarked.value ? 'DELETE' : 'PUT',
+      credentials: 'include',
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '저장하지 못했습니다.')
+    bookmarked.value = data.bookmarked
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    bookmarkSaving.value = false
   }
 }
 
@@ -623,6 +647,17 @@ onMounted(() => {
 
         <div class="engagement-panel">
           <div class="engagement-row">
+            <button
+              type="button"
+              :class="['bookmark-button', { saved: bookmarked }]"
+              :disabled="bookmarkSaving"
+              :aria-pressed="bookmarked"
+              @click="toggleBookmark"
+            >
+              <Bookmark :size="17" :fill="bookmarked ? 'currentColor' : 'none'" />
+              {{ bookmarked ? '저장됨' : '저장' }}
+            </button>
+
             <button
               :class="['recommend-button', { active: recommended }]"
               @click="toggleJournalRecognition"
@@ -1101,8 +1136,13 @@ onMounted(() => {
 
 .engagement-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.engagement-row button {
+  white-space: nowrap;
 }
 
 .recommend-button,
@@ -1207,6 +1247,20 @@ onMounted(() => {
   color: var(--color-on-primary);
   font-size: 14px;
   cursor: pointer;
+}
+
+.engagement-panel .bookmark-button {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--color-primary-soft);
+  color: var(--color-link);
+}
+
+.engagement-panel .bookmark-button.saved {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .engagement-panel .active {

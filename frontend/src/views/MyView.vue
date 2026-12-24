@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import PostTypeLabel from '../components/PostTypeLabel.vue'
 import { previewTopics } from '../topics'
 import { toPlainText } from '../markdown'
@@ -15,10 +15,17 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Bookmark,
+  BookmarkX,
 } from 'lucide-vue-next'
 import { API_URL } from '../config'
 
 const router = useRouter()
+const route = useRoute()
+
+// 'mine' = 내가 쓴 글, 'saved' = 저장한 글. 글을 보고 뒤로 와도 유지되도록 주소(?tab=saved)에 남긴다
+const activeTab = ref(route.query.tab === 'saved' ? 'saved' : 'mine')
+let latestRequest = 0
 
 const posts = ref([])
 const postsForList = computed(() =>
@@ -95,6 +102,8 @@ function formatCalendarDay(value) {
 }
 
 async function fetchPosts(append = false) {
+  const requestId = ++latestRequest
+  const saved = activeTab.value === 'saved'
   if (append) loadingMore.value = true
   else loading.value = true
   errorMessage.value = ''
@@ -102,9 +111,11 @@ async function fetchPosts(append = false) {
   try {
     const params = new URLSearchParams()
     if (selectedTopic.value) params.set('topic', selectedTopic.value)
-    if (selectedDate.value) params.set('at', selectedDate.value)
+    if (selectedDate.value && !saved) params.set('at', selectedDate.value)
+    if (append) params.set('offset', posts.value.length)
     const query = params.toString() ? `?${params.toString()}` : ''
-    const response = await fetch(`${API_URL}/api/my/posts${query}`, { credentials: 'include' })
+    const path = saved ? '/api/my/bookmarks' : '/api/my/posts'
+    const response = await fetch(`${API_URL}${path}${query}`, { credentials: 'include' })
 
     if (response.status === 401) {
       router.replace('/')
@@ -112,16 +123,20 @@ async function fetchPosts(append = false) {
     }
 
     const data = await response.json()
-    if (!response.ok) throw new Error(data.error || '내 게시글을 불러오지 못했습니다.')
+    // 그 사이 탭이나 주제를 바꿨으면 늦게 온 응답은 버린다
+    if (requestId !== latestRequest) return
+    if (!response.ok) throw new Error(data.error || '게시글을 불러오지 못했습니다.')
 
     posts.value = append ? [...posts.value, ...data.posts] : data.posts
     topics.value = data.topics
     hasMore.value = data.has_more === true
   } catch (error) {
-    errorMessage.value = error.message
+    if (requestId === latestRequest) errorMessage.value = error.message
   } finally {
-    loading.value = false
-    loadingMore.value = false
+    if (requestId === latestRequest) {
+      loading.value = false
+      loadingMore.value = false
+    }
   }
 }
 
@@ -139,6 +154,30 @@ async function fetchActivity() {
     }
   } catch {
     activityDays.value = []
+  }
+}
+
+function selectTab(tab) {
+  if (activeTab.value === tab) return
+  activeTab.value = tab
+  selectedTopic.value = ''
+  router.replace({ query: tab === 'saved' ? { tab } : {} })
+  fetchPosts()
+}
+
+async function removeBookmark(postId) {
+  try {
+    const response = await fetch(`${API_URL}/api/posts/${postId}/bookmark`, {
+      method: 'DELETE',
+      credentials: 'include',
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '저장을 취소하지 못했습니다.')
+    posts.value = posts.value.filter((post) => post.id !== postId)
+    // 화면의 글을 다 지웠는데 뒤에 더 있으면 이어서 불러온다
+    if (posts.value.length === 0 && hasMore.value) fetchPosts()
+  } catch (error) {
+    errorMessage.value = error.message
   }
 }
 
@@ -214,7 +253,16 @@ onMounted(() => {
     </header>
 
     <section class="page-content">
-      <section class="activity-calendar">
+      <div class="view-tabs">
+        <button type="button" :class="{ active: activeTab === 'mine' }" @click="selectTab('mine')">
+          내 글
+        </button>
+        <button type="button" :class="{ active: activeTab === 'saved' }" @click="selectTab('saved')">
+          저장한 글
+        </button>
+      </div>
+
+      <section v-if="activeTab === 'mine'" class="activity-calendar">
         <div class="calendar-heading">
           <h2>활동 캘린더 <small>1인 1주 3지 7리</small></h2>
           <div v-if="selectedWeek" class="calendar-week-controls">
@@ -266,16 +314,23 @@ onMounted(() => {
 
       <div v-else-if="errorMessage" class="state-message error">
         {{ errorMessage }}
-        <button @click="fetchPosts">다시 시도</button>
+        <button @click="fetchPosts()">다시 시도</button>
       </div>
 
       <div v-else-if="posts.length === 0" class="empty-state">
-        <MessageCircle :size="35" />
-        <strong>작성한 글이 없습니다.</strong>
+        <template v-if="activeTab === 'saved'">
+          <Bookmark :size="35" />
+          <strong>저장한 글이 없습니다.</strong>
+          <span>글 아래의 저장 버튼을 누르면 여기에 모입니다.</span>
+        </template>
+        <template v-else>
+          <MessageCircle :size="35" />
+          <strong>작성한 글이 없습니다.</strong>
+        </template>
       </div>
 
       <div v-else class="post-list">
-        <article v-for="{ post, preview } in postsForList" :key="post.id" :class="['post-card', { 'unrecognized-post': post.journal_recognized === false }]">
+        <article v-for="{ post, preview } in postsForList" :key="post.id" :class="['post-card', { 'unrecognized-post': activeTab === 'mine' && post.journal_recognized === false }]">
           <div class="post-main" @click="openPost(post.id)">
             <div class="post-top">
               <div class="post-badges">
@@ -312,13 +367,18 @@ onMounted(() => {
               <div class="post-meta">
                 <span><MessageCircle :size="15" />{{ post.comment_count }}</span>
                 <span><Eye :size="15" />{{ post.read_count || 0 }}</span>
-                <span class="unrecognized-count"><ThumbsDown :size="15" />{{ post.unrecognized_count || 0 }}</span>
+                <span v-if="activeTab === 'mine'" class="unrecognized-count"><ThumbsDown :size="15" />{{ post.unrecognized_count || 0 }}</span>
                 <ChevronRight :size="17" />
               </div>
             </div>
           </div>
 
-          <div class="post-actions">
+          <div v-if="activeTab === 'saved'" class="post-actions">
+            <button type="button" class="edit-button" @click.stop="removeBookmark(post.id)">
+              <BookmarkX :size="15" /> 저장 취소
+            </button>
+          </div>
+          <div v-else class="post-actions">
             <button type="button" class="edit-button" @click.stop="editPost(post.id)">
               <Pencil :size="15" /> 수정
             </button>
@@ -385,6 +445,27 @@ onMounted(() => {
   max-width: 850px;
   margin: 0 auto;
   padding: 35px 20px 70px;
+}
+.view-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--color-border);
+}
+.view-tabs button {
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.view-tabs button.active {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-text);
 }
 .activity-calendar {
   margin-bottom: 24px;
