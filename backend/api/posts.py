@@ -8,6 +8,7 @@ from database.core import local_date
 from database.users import get_user_profile, generate_user_hash
 from database.posts import create_post, get_posts, get_posts_by_author, get_post, update_post, delete_post
 from database.evaluations import get_post_user_actions, mark_post_read
+from database.bookmarks import is_bookmarked
 from database.images import assign_post_images
 from api.common import (
     is_admin_email,
@@ -174,6 +175,7 @@ def api_get_post(post_id):
         return jsonify({"error": "이 게시글은 설정한 민감 콘텐츠 유형에 따라 숨겨져 있습니다."}), 404
 
     actions = get_post_user_actions(post_id, viewer_hash)
+    actions["bookmarked"] = is_bookmarked(post_id, viewer_hash)
     return jsonify({"post": post, "actions": actions})
 
 

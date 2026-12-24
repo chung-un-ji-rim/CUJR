@@ -6,6 +6,7 @@ from api.posts import posts_bp
 from api.drafts import drafts_bp
 from api.comments import comments_bp
 from api.evaluations import evaluations_bp
+from api.bookmarks import bookmarks_bp
 from api.appendages import appendages_bp
 from api.reports import reports_bp
 from api.curator import curator_bp
@@ -20,6 +21,7 @@ BLUEPRINTS = (
     drafts_bp,
     comments_bp,
     evaluations_bp,
+    bookmarks_bp,
     appendages_bp,
     reports_bp,
     curator_bp,
