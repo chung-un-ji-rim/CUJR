@@ -39,6 +39,8 @@ foreach ($key in 'COOKIE_SECURE', 'TRUST_PROXY') {
 }
 
 if (-not $python) { throw "No venv found (.venv or backend/.venv). Create one first (see AGENTS.md)." }
+& $python -c "import importlib.util, sys; sys.exit(importlib.util.find_spec('waitress') is None)"
+if ($LASTEXITCODE -ne 0) { throw "waitress is not installed. Run: & '$python' -m pip install -r backend/requirements.txt" }
 if (-not (Get-Command ngrok -ErrorAction SilentlyContinue)) { throw "ngrok is not installed or not on PATH." }
 if (-not (Test-Path (Join-Path $frontend 'node_modules'))) { throw "Run 'npm install' in frontend first." }
 
@@ -60,7 +62,7 @@ function Start-ServerWindow($title, $dir, $command) {
     Start-Process powershell -WorkingDirectory $dir -ArgumentList '-NoExit', '-Command', $script
 }
 
-Start-ServerWindow 'CUJR backend :5000' $backend "& '$python' app.py"
+Start-ServerWindow 'CUJR backend :5000' $backend "& '$python' serve.py"
 Start-ServerWindow 'CUJR frontend :4173' $frontend 'npm run preview'
 Start-ServerWindow 'CUJR ngrok' $root "ngrok http 4173 --url=$url"
 

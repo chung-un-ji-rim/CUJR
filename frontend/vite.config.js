@@ -1,10 +1,17 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import { Agent } from 'node:http'
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// 프리뷰 서버가 백엔드로 넘길 때 연결을 재사용한다. 요청마다 새 연결을 열면 접속이 몰릴 때
+// 백엔드가 연결을 거부해 502가 난다. maxSockets를 넘는 요청은 실패하지 않고 차례를 기다린다.
+// timeout은 백엔드(waitress)가 쉬는 연결을 끊는 120초보다 짧아야 한다.
+const backendAgent = new Agent({ keepAlive: true, maxSockets: 64, timeout: 60_000 })
+const backendProxy = { target: 'http://localhost:5000', changeOrigin: false, agent: backendAgent }
 
 const manifest = {
   name: '청운지림',
@@ -106,8 +113,8 @@ export default defineConfig({
   preview: {
     // changeOrigin: false → Host(접속한 주소)를 그대로 넘겨야 Flask가 구글 콜백 주소를 그 주소로 만든다
     proxy: {
-      '/api': { target: 'http://localhost:5000', changeOrigin: false },
-      '/auth': { target: 'http://localhost:5000', changeOrigin: false },
+      '/api': backendProxy,
+      '/auth': backendProxy,
     },
     // localhost가 아닌 주소로 열 때 허용할 도메인 (외부 공개용 터널). 터널을 안 쓰면 지워도 된다.
     allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.devtunnels.ms'],

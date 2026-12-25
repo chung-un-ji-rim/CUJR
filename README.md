@@ -91,13 +91,14 @@ npm run dev
 | 색과 다크 모드 | `frontend/src/assets/theme.css` |
 | 꾸미기 테마(스킨) 추가 | `frontend/src/skins/` (방법은 그 안의 `README.md`) |
 
-`post_settings.json`을 고친 뒤에는 백엔드가 자동으로 재시작됩니다(`python app.py`로 실행 중일 때). 화면은 새로고침하면 반영됩니다.
+`post_settings.json`을 고친 뒤에는 백엔드가 자동으로 재시작됩니다(`python app.py`로 실행 중일 때). `start-ngrok.ps1`(`python serve.py`)로 실행 중이면 백엔드 창을 닫고 다시 켜야 합니다. 화면은 새로고침하면 반영됩니다.
 
 ## 폴더 구조
 
 ```text
 backend/
-  app.py              Flask 앱, 구글 로그인, 라우트 등록
+  app.py              Flask 앱, 구글 로그인, 라우트 등록 (개발용 실행)
+  serve.py            외부 공개용 실행 (waitress)
   api/                HTTP 라우트 (기능별 파일)
   database/           DB 접근 함수 (기능별 파일), schema.py에 테이블 정의
   post_settings.json  글 설정과 입력 제한
