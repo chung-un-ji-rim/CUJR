@@ -421,7 +421,7 @@ onMounted(() => {
   align-items: center;
   gap: 14px;
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--border-width) var(--border-style) var(--color-border);
 }
 
 .back-button {
@@ -479,8 +479,9 @@ onMounted(() => {
 .list-section {
   padding: 20px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(12px * var(--radius-scale));
+  box-shadow: var(--shadow-surface);
   margin-bottom: 20px;
 }
 
@@ -523,8 +524,8 @@ onMounted(() => {
   height: 44px;
   padding: 0 12px;
   box-sizing: border-box;
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(7px * var(--radius-scale));
   outline: none;
   font-size: 13px;
   background: var(--color-surface);
@@ -549,7 +550,7 @@ onMounted(() => {
   justify-content: center;
   gap: 8px;
   border: none;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: var(--color-text);
   color: var(--color-surface);
   font-size: 13px;
@@ -563,7 +564,7 @@ onMounted(() => {
 
 .error-message {
   padding: 12px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-danger-soft);
   color: var(--color-danger);
   font-size: 13px;
@@ -588,8 +589,8 @@ onMounted(() => {
   height: 42px;
   padding: 0 12px;
   margin-bottom: 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(7px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text-subtle);
 }
@@ -617,7 +618,7 @@ onMounted(() => {
   justify-content: center;
   gap: 6px;
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: var(--border-width) var(--border-style) var(--color-border);
   background: transparent;
   color: var(--color-text-muted);
   font-size: 13px;
@@ -641,7 +642,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 16px 0;
-  border-top: 1px solid var(--color-border);
+  border-top: var(--border-width) var(--border-style) var(--color-border);
 }
 
 .account-info {
@@ -671,7 +672,7 @@ onMounted(() => {
 
 .generation-info span {
   padding: 5px 8px;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--radius-scale));
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
   font-size: 11px;
@@ -685,7 +686,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: transparent;
   color: var(--color-danger);
   cursor: pointer;
@@ -708,7 +709,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 16px 0;
-  border-top: 1px solid var(--color-border);
+  border-top: var(--border-width) var(--border-style) var(--color-border);
 }
 
 .curator-info {
@@ -724,7 +725,7 @@ onMounted(() => {
 .status {
   display: inline-block;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   font-size: 12px;
   font-weight: 500;
 }
@@ -737,7 +738,7 @@ onMounted(() => {
 .toggle-button {
   padding: 8px 12px;
   border: none;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--radius-scale));
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-size: 13px;
@@ -751,7 +752,7 @@ onMounted(() => {
 
 .curator-toggle {
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-primary-soft);
   color: var(--color-link);
   padding: 8px 10px;

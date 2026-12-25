@@ -1,9 +1,13 @@
-// 화면 설정: 테마와 글꼴. 둘 다 이 기기(브라우저)에만 저장된다.
+// 화면 설정: 밝기 테마, 스킨, 글꼴. 모두 이 기기(브라우저)에만 저장된다.
 // index.html의 인라인 스크립트도 같은 키로 첫 화면 깜빡임을 막으니, 키나 값을 바꾸면 둘 다 바꿀 것.
 //  - 테마 색: assets/theme.css
+//  - 스킨(꾸미기 테마): skins/ (추가 방법은 skins/README.md)
 //  - 글꼴: assets/fonts.css
 
+import { SKINS } from './skins'
+
 const THEME_KEY = 'cj-theme'
+const SKIN_KEY = 'cj-skin'
 const FONT_KEY = 'cj-font'
 
 // 'system' = OS 설정 따름
@@ -42,6 +46,16 @@ export function getTheme() {
 
 export function setTheme(theme) {
   applySetting(THEME_KEY, 'data-theme', THEMES.includes(theme) ? theme : 'system', 'system')
+}
+
+const SKIN_IDS = SKINS.map((skin) => skin.id)
+
+export function getSkin() {
+  return readSetting(SKIN_KEY, SKIN_IDS, 'default')
+}
+
+export function setSkin(skin) {
+  applySetting(SKIN_KEY, 'data-skin', SKIN_IDS.includes(skin) ? skin : 'default', 'default')
 }
 
 // 글꼴 CSS는 필요할 때만 불러온다. 한글 글꼴은 @font-face 선언만으로도 수백 KB라서

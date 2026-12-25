@@ -1,0 +1,33 @@
+/* 청사진: 제도지 같은 파란 점선 테두리 */
+[data-skin='blueprint'] {
+  /* 배경 */
+  --color-bg: light-dark(#edf3fb, #0a1a33);
+  --color-surface: light-dark(#f9fbff, #0f2342);
+  --color-surface-muted: light-dark(#dfe9f7, #173056);
+
+  /* 글자 */
+  --color-text: light-dark(#10294d, #e3edfb);
+  --color-text-secondary: light-dark(#34507a, #b3c8e6);
+  --color-text-muted: light-dark(#4d668d, #8ba6cc);
+  --color-text-subtle: light-dark(#8aa0c2, #6581a9);
+
+  /* 테두리 */
+  --color-border: light-dark(#8fb0dc, #3a639c);
+  --color-border-strong: light-dark(#6f97cd, #4f7bb8);
+  --color-divider: light-dark(#c3d5ed, #274978);
+
+  /* 주 색 (버튼·링크) */
+  --color-primary: light-dark(#1f5fae, #2f74c9);
+  --color-primary-hover: light-dark(#184d8f, #2563b0);
+  --color-on-primary: light-dark(#ffffff, #ffffff);
+  --color-link: light-dark(#1b569f, #8cc0ff);
+  --color-logo: light-dark(#1b569f, #8cc0ff);
+  --color-primary-soft: light-dark(#e0ecfb, #163a69);
+  --color-primary-soft-border: light-dark(#9fc1ec, #3a6fb3);
+  --color-focus-ring: light-dark(#1f5fae33, #8cc0ff59);
+
+  /* 형태 */
+  --radius-scale: 0.3;
+  --radius-avatar: 4px;
+  --border-style: dashed;
+}

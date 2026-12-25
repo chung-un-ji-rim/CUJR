@@ -133,7 +133,8 @@ frontend/src/
   install.js          PWA 설치 상태 (main.js에서 가장 먼저 import)
   post_settings.js    글 설정을 서버에서 받아 두는 곳. 대분야·글 유형·민감 유형 목록과 글자 수 제한(limits)을 화면에 직접 적지 말고 여기서 꺼내 쓸 것
   theme.js            테마·글꼴 설정 (localStorage)
-  assets/theme.css    색 팔레트 (CSS 변수)
+  assets/theme.css    색 팔레트와 형태 (CSS 변수)
+  skins/              꾸미기 테마(스킨). 추가 방법은 skins/README.md
   assets/fonts.css    글꼴 규칙
 ```
 
@@ -169,8 +170,9 @@ frontend/src/
 
 - 요청은 `fetch(`${API_URL}/api/...`, { credentials: 'include' })` 형식입니다. 쿠키 인증이라 `credentials`를 빼면 안 됩니다.
 - **색은 hex로 쓰지 말고 `var(--color-...)`를 씁니다.** 토큰과 의미는 `assets/theme.css` 맨 위에 있습니다. 다크 모드 값은 파일 안에 두 번 들어 있습니다(직접 선택 / OS 설정). 색을 고칠 때는 두 곳을 같이 고치세요.
+- **모서리와 테두리도 변수를 씁니다.** `border-radius: calc(10px * var(--radius-scale))`, `border: var(--border-width) var(--border-style) var(--color-border)`, 프로필 사진은 `var(--radius-avatar)`, 카드 그림자는 `var(--shadow-surface)`입니다. px로 적으면 스킨을 바꿔도 그 부분만 그대로 남습니다.
 - 버튼 위 글자색은 배경에 맞는 `--color-on-primary`, `--color-on-danger`, `--color-on-accent`를 씁니다. 다크 모드에서는 이 값이 흰색이 아닐 수 있습니다.
-- 테마·글꼴 설정은 `theme.js`에 있고 `localStorage`의 `cj-theme`, `cj-font`에 저장됩니다. 같은 키를 `index.html`의 인라인 스크립트도 읽습니다(첫 화면 깜빡임 방지). 키나 값을 바꾸면 두 곳을 같이 바꾸세요.
+- 테마·글꼴 설정은 `theme.js`에 있고 `localStorage`의 `cj-theme`(밝기), `cj-skin`(스킨), `cj-font`에 저장됩니다. 같은 키를 `index.html`의 인라인 스크립트도 읽습니다(첫 화면 깜빡임 방지). 키나 값을 바꾸면 두 곳을 같이 바꾸세요.
 - 글꼴 CSS는 선택했을 때만 동적으로 불러옵니다 (`theme.js`의 `FONT_LOADERS`). `main.js`에서 글꼴 CSS를 정적으로 import하지 마세요. 한글 글꼴 선언만으로도 수백 KB가 늘어납니다.
 - 게시글 본문은 마크다운입니다. `marked`로 변환한 뒤 **반드시 `DOMPurify.sanitize`를 거쳐서** `v-html`에 넣습니다. 밑줄은 `<u>` 태그로 저장합니다.
 - 화면 문구는 한국어로 씁니다.

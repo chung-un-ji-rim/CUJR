@@ -654,7 +654,7 @@ onMounted(() => {
               :aria-pressed="bookmarked"
               @click="toggleBookmark"
             >
-              <Bookmark :size="17" :fill="bookmarked ? 'currentColor' : 'none'" />
+              <Bookmark :size="17" :fill="bookmarked ? 'var(--color-star)' : 'none'" />
               {{ bookmarked ? '저장됨' : '저장' }}
             </button>
 
@@ -662,7 +662,7 @@ onMounted(() => {
               :class="['recommend-button', { active: recommended }]"
               @click="toggleJournalRecognition"
             >
-              <ThumbsDown :size="17" :fill="recommended ? 'currentColor' : 'none'" />
+              <ThumbsDown :size="17" :fill="recommended ? 'var(--color-star)' : 'none'" />
               {{ recommended ? '일지로 미인정 취소' : '일지로 미인정' }}
             </button>
 
@@ -694,7 +694,7 @@ onMounted(() => {
               >
                 <Star
                   :size="27"
-                  :fill="star <= (hoverRating || currentRating || 0) ? '#facc15' : 'none'"
+                  :fill="star <= (hoverRating || currentRating || 0) ? 'var(--color-star)' : 'none'"
                   :class="{ selected: star <= (hoverRating || currentRating || 0) }"
                 />
               </button>
@@ -980,7 +980,7 @@ onMounted(() => {
   gap: 13px;
   padding: 0 20px;
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--border-width) var(--border-style) var(--color-border);
   font-size: 15px;
   font-weight: 700;
 }
@@ -989,7 +989,7 @@ onMounted(() => {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--radius-scale));
   background: var(--color-surface-muted);
   display: grid;
   place-items: center;
@@ -1003,14 +1003,15 @@ onMounted(() => {
   margin: 20px auto 0;
   padding: 25px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 15px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(15px * var(--radius-scale));
+  box-shadow: var(--shadow-surface);
 }
 
 .post-category {
   display: inline-block;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: var(--color-primary-soft);
   color: var(--color-link);
   font-size: 12px;
@@ -1034,10 +1035,10 @@ onMounted(() => {
   display: inline-block;
   margin: 10px 0 0 8px;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: var(--color-warning-soft);
   color: var(--color-warning);
-  border: 1px solid var(--color-warning-soft-border);
+  border: var(--border-width) var(--border-style) var(--color-warning-soft-border);
   font-size: 12px;
   font-weight: 700;
 }
@@ -1061,7 +1062,7 @@ onMounted(() => {
 .avatar-placeholder {
   width: 38px;
   height: 38px;
-  border-radius: 50%;
+  border-radius: var(--radius-avatar);
   object-fit: cover;
 }
 
@@ -1092,7 +1093,7 @@ onMounted(() => {
   min-height: 150px;
   margin-top: 30px;
   padding: 25px 0;
-  border-top: 1px solid var(--color-divider);
+  border-top: var(--border-width) var(--border-style) var(--color-divider);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.8;
@@ -1106,8 +1107,8 @@ onMounted(() => {
 .source-section {
   margin-top: 15px;
   padding: 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-success-soft);
   color: var(--color-success);
 }
@@ -1121,7 +1122,7 @@ onMounted(() => {
 
 .post-tags span {
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--radius-scale));
   background: var(--color-tag-soft);
   color: var(--color-tag);
   font-size: 12px;
@@ -1149,7 +1150,7 @@ onMounted(() => {
 .report-button {
   height: 38px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1170,7 +1171,7 @@ onMounted(() => {
 
 .recommend-button span {
   min-width: 20px;
-  border-radius: 999px;
+  border-radius: calc(999px * var(--radius-scale));
   background: rgba(255, 255, 255, 0.18);
   padding: 2px 6px;
   font-size: 12px;
@@ -1241,7 +1242,7 @@ onMounted(() => {
 
 .engagement-panel button {
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   padding: 10px;
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -1297,7 +1298,7 @@ onMounted(() => {
 .comment-actions button,
 .small-actions button {
   border: 0;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   padding: 7px 10px;
   background: var(--color-surface-muted);
   color: var(--color-text-secondary);
@@ -1330,14 +1331,14 @@ button.delete {
   align-items: flex-end;
   gap: 9px;
   padding-bottom: 22px;
-  border-bottom: 1px solid var(--color-divider);
+  border-bottom: var(--border-width) var(--border-style) var(--color-divider);
 }
 
 textarea {
   width: 100%;
   resize: vertical;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 9px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(9px * var(--radius-scale));
   padding: 11px;
   font: inherit;
   font-size: 13px;
@@ -1352,7 +1353,7 @@ textarea:focus {
 .comment-write button,
 .reply-write button {
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   padding: 9px 14px;
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -1369,14 +1370,14 @@ textarea:focus {
 
 .comment {
   padding: 20px 0;
-  border-bottom: 1px solid var(--color-divider);
+  border-bottom: var(--border-width) var(--border-style) var(--color-divider);
 }
 
 .comment-author img,
 .mini-placeholder {
   width: 27px;
   height: 27px;
-  border-radius: 50%;
+  border-radius: var(--radius-avatar);
   object-fit: cover;
 }
 
@@ -1487,14 +1488,14 @@ textarea:focus {
 
 .response-dots span.active {
   width: 18px;
-  border-radius: 999px;
+  border-radius: calc(999px * var(--radius-scale));
   background: var(--color-primary);
 }
 
 .response-comments {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--color-divider);
+  border-top: var(--border-width) var(--border-style) var(--color-divider);
 }
 
 .response-comment-write {
@@ -1510,8 +1511,8 @@ textarea:focus {
   flex: 1;
   width: 100%;
   height: auto;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(8px * var(--radius-scale));
   padding: 9px;
   font: inherit;
   font-size: 12px;
@@ -1522,7 +1523,7 @@ textarea:focus {
 .response-comment-write button,
 .response-comment > button {
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   padding: 9px 14px;
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -1532,19 +1533,19 @@ textarea:focus {
 
 .response-comment {
   padding: 20px 0;
-  border-bottom: 1px solid var(--color-divider);
+  border-bottom: var(--border-width) var(--border-style) var(--color-divider);
 }
 
 .appendage {
   padding: 18px 0;
-  border-bottom: 1px solid var(--color-divider);
+  border-bottom: var(--border-width) var(--border-style) var(--color-divider);
 }
 
 .appendage-author img,
 .mini-placeholder {
   width: 27px;
   height: 27px;
-  border-radius: 50%;
+  border-radius: var(--radius-avatar);
   object-fit: cover;
 }
 
@@ -1627,7 +1628,7 @@ textarea:focus {
   object-fit: contain;
   box-sizing: border-box;
   margin: 12px 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
 }
 
 .rendered-markdown a {
@@ -1656,7 +1657,7 @@ textarea:focus {
 .comment-profile-link:focus-visible {
   outline: 2px solid var(--color-primary-soft-border);
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
 }
 
 @media (max-width: 480px) {

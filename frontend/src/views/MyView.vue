@@ -423,7 +423,7 @@ onMounted(() => {
   height: 66px;
   padding: 0 22px;
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--border-width) var(--border-style) var(--color-border);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -435,7 +435,7 @@ onMounted(() => {
   width: 38px;
   height: 38px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-surface-muted);
   display: grid;
   place-items: center;
@@ -450,7 +450,7 @@ onMounted(() => {
   display: flex;
   gap: 4px;
   margin-bottom: 18px;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--border-width) var(--border-style) var(--color-border);
 }
 .view-tabs button {
   padding: 10px 14px;
@@ -471,8 +471,8 @@ onMounted(() => {
   margin-bottom: 24px;
   padding: 18px;
   background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(14px * var(--radius-scale));
 }
 .activity-calendar h2 {
   margin: 0;
@@ -496,8 +496,8 @@ onMounted(() => {
 .calendar-week-controls button {
   width: 30px;
   height: 30px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-link);
   display: grid;
@@ -521,9 +521,9 @@ onMounted(() => {
 }
 .calendar-day {
   padding: 10px;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--radius-scale));
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: var(--border-width) var(--border-style) var(--color-border);
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -579,10 +579,10 @@ onMounted(() => {
 }
 .topic-list button {
   flex-shrink: 0;
-  border: 1px solid var(--color-border);
+  border: var(--border-width) var(--border-style) var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-muted);
-  border-radius: 20px;
+  border-radius: calc(20px * var(--radius-scale));
   padding: 8px 13px;
   font-size: 12px;
   cursor: pointer;
@@ -602,7 +602,7 @@ onMounted(() => {
   margin: 18px auto 0;
   min-width: 130px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-primary-soft);
   color: var(--color-link);
   padding: 9px 14px;
@@ -616,8 +616,9 @@ onMounted(() => {
 .post-card {
   position: relative;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 15px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(15px * var(--radius-scale));
+  box-shadow: var(--shadow-surface);
   padding: 18px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -659,15 +660,15 @@ onMounted(() => {
 }
 .topic-badge {
   padding: 5px 9px;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: var(--color-primary-soft);
   color: var(--color-link);
   font-size: 11px;
 }
 .sensitive-badge {
   padding: 3px 8px;
-  border: 1px solid var(--color-warning-soft-border);
-  border-radius: 999px;
+  border: var(--border-width) var(--border-style) var(--color-warning-soft-border);
+  border-radius: calc(999px * var(--radius-scale));
   background: var(--color-warning-soft);
   color: var(--color-warning);
   font-size: 11px;
@@ -707,7 +708,7 @@ onMounted(() => {
 .mini-avatar {
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: var(--radius-avatar);
   object-fit: cover;
 }
 .mini-avatar {
@@ -737,7 +738,7 @@ onMounted(() => {
 .post-actions button {
   height: 38px;
   border: 0;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--radius-scale));
   padding: 0 10px;
   display: flex;
   align-items: center;
@@ -774,7 +775,7 @@ onMounted(() => {
   background: var(--color-primary-soft);
   color: var(--color-link);
   padding: 9px 14px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   cursor: pointer;
 }
 .error {
@@ -793,7 +794,7 @@ onMounted(() => {
   position: relative;
   width: min(420px, 100%);
   background: var(--color-surface);
-  border-radius: 18px;
+  border-radius: calc(18px * var(--radius-scale));
   padding: 28px;
   text-align: center;
   box-shadow: 0 20px 55px rgba(15, 23, 42, 0.24);
@@ -805,7 +806,7 @@ onMounted(() => {
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--radius-scale));
   background: var(--color-surface-muted);
   display: grid;
   place-items: center;
@@ -834,7 +835,7 @@ onMounted(() => {
   flex: 1;
   height: 44px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   font-weight: 700;
   cursor: pointer;
 }

@@ -230,9 +230,9 @@ defineExpose({ insertImage })
   gap: 6px;
   flex-wrap: wrap;
   padding: 8px;
-  border: 1px solid var(--color-border-strong);
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
   border-bottom: 0;
-  border-radius: 10px 10px 0 0;
+  border-radius: calc(10px * var(--radius-scale)) calc(10px * var(--radius-scale)) 0 0;
   background: var(--color-bg);
 }
 
@@ -240,7 +240,7 @@ defineExpose({ insertImage })
   height: 34px;
   min-width: 34px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text-secondary);
   display: inline-flex;
@@ -261,7 +261,7 @@ defineExpose({ insertImage })
   align-items: center;
   gap: 6px;
   padding: 8px;
-  border: 1px solid var(--color-border-strong);
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
   border-bottom: 0;
   background: var(--color-bg);
 }
@@ -271,8 +271,8 @@ defineExpose({ insertImage })
   min-width: 0;
   height: 34px;
   padding: 0 10px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
@@ -293,7 +293,7 @@ defineExpose({ insertImage })
   min-width: 34px;
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text-secondary);
   display: inline-flex;
@@ -330,8 +330,8 @@ defineExpose({ insertImage })
 .rich-content :deep(.tiptap) {
   min-height: 300px;
   padding: 14px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0 0 10px 10px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: 0 0 calc(10px * var(--radius-scale)) calc(10px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text);
   line-height: 1.7;
@@ -370,7 +370,7 @@ defineExpose({ insertImage })
   display: block;
   max-width: 100%;
   height: auto;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
 }
 
 .rich-content :deep(.tiptap img.ProseMirror-selectednode),

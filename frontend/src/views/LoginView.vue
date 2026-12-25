@@ -148,7 +148,7 @@ onMounted(() => {
   width: 100%;
   height: 54px;
   border: none;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-size: 16px;
@@ -177,7 +177,7 @@ onMounted(() => {
   gap: 12px;
   background: #ffffff;
   border: 1px solid #dadce0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   color: #3c4043;
   font-size: 16px;
   font-weight: 600;

@@ -51,8 +51,8 @@ async function install() {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 14px;
@@ -67,7 +67,7 @@ async function install() {
 .install-guide {
   margin: 0;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
   font-size: 13px;
