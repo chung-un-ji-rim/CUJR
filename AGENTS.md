@@ -75,10 +75,10 @@ npm run dev        # 빌드: npm run build, 포맷: npm run format
 1. ngrok 대시보드에서 고정 도메인을 받습니다 (무료 1개).
 2. 구글 OAuth 클라이언트의 승인된 리디렉션 URI에 `https://<도메인>/auth/google/callback`을 추가합니다.
 3. `backend/.env`: `FRONTEND_URL=https://<도메인>`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`
-4. 저장소 루트에서 `powershell -ExecutionPolicy Bypass -File .\start-ngrok.ps1`을 실행합니다. 프론트를 빌드한 뒤, 백엔드·프리뷰·ngrok을 각각 새 창에서 켭니다. 프론트를 안 바꿨으면 `-SkipBuild`를 붙이세요.
+4. 저장소 루트에서 `powershell -ExecutionPolicy Bypass -File .\start-ngrok.ps1`을 실행합니다. 프론트를 빌드한 뒤, 이미 켜진 서버를 끄고 백엔드·프리뷰·ngrok을 그 창 하나에서 켭니다. 다시 켤 때도 같은 명령을 실행하면 됩니다. Ctrl+C를 누르거나 창을 닫으면 셋 다 꺼지고, 하나가 멈춰도 나머지를 같이 끕니다. 프론트를 안 바꿨으면 `-SkipBuild`를 붙이세요.
 
 - 로컬 개발로 돌아갈 때는 `.env`의 세 값을 `http://localhost:5173`, `false`, `false`로 되돌리고 백엔드를 재시작하세요. 안 그러면 localhost 로그인이 실패합니다.
-- 공개용 백엔드는 `python serve.py`(waitress)로 실행합니다. `python app.py`는 `debug=True`라 오류 화면에 코드가 노출되고 접속이 몰리면 연결을 거부하니 외부에 공개하지 마세요. `serve.py`는 자동 재시작이 없어서 **코드, `.env`, `post_settings.json`을 바꾸면 직접 재시작**해야 합니다.
+- 공개용 백엔드는 `python serve.py`(waitress)로 실행합니다. `start-ngrok.ps1`의 기본값이고, `-Dev`를 붙이면 `app.py`로 켭니다(휴대폰으로 확인하며 고칠 때만 잠깐). `python app.py`는 `debug=True`라 오류 화면에 코드가 노출되고 접속이 몰리면 연결을 거부하니 외부에 공개하지 마세요. `serve.py`는 자동 재시작이 없어서 **코드, `.env`, `post_settings.json`을 바꾸면 직접 재시작**해야 합니다.
 - **문서·설명에 `<도메인>` 같은 자리표시자를 쓸 때, 그 값을 그대로 빌드나 `.env`에 넣지 마세요.** 실제로 `https://<ngrok-domain>`이 빌드에 들어가 로그인 버튼이 멈춘 적이 있습니다.
 
 ### PWA (앱 설치)
