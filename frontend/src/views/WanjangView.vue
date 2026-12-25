@@ -194,7 +194,7 @@ async function setCurator(user, enabled) {
     if (!response.ok) throw new Error(data.error || '권한 변경에 실패했습니다.')
     await loadCurators()
   } catch (error) {
-    errorMessage.value = error.message
+    alert(error.message) // 목록이 페이지 아래쪽이라 위쪽 오류 문구는 보이지 않는다
   }
 }
 
