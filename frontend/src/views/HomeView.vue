@@ -455,7 +455,7 @@ onMounted(async () => {
 
 .home-page {
   min-height: 100vh;
-  background: var(--color-bg);
+  background: transparent;
   color: var(--color-text);
 }
 
@@ -467,6 +467,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  border-image: var(--topbar-frame);
 }
 
 .brand {
@@ -519,6 +520,9 @@ onMounted(async () => {
   height: 36px;
   border-radius: var(--radius-avatar);
   object-fit: cover;
+  border: 0 solid;
+  border-image: var(--avatar-image) 33.34% fill / 33.34% / calc(36px * var(--avatar-outset)) stretch;
+  box-shadow: 0 0 0 calc(36px * var(--avatar-outset)) transparent;
 }
 
 .default-avatar,
@@ -538,6 +542,8 @@ onMounted(async () => {
   display: grid;
   place-items: center;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .settings-menu {
@@ -625,6 +631,7 @@ onMounted(async () => {
   cursor: pointer;
   font-size: 12px;
   overflow: hidden;
+  border-image: var(--small-button-frame);
 }
 .calendar-button input {
   position: absolute;
@@ -642,6 +649,8 @@ onMounted(async () => {
   padding: 8px 12px;
   cursor: pointer;
   font-size: 12px;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 .selected-date-info {
   margin: -4px 0 12px;
@@ -681,6 +690,8 @@ onMounted(async () => {
   color: var(--color-on-primary);
   font-weight: 700;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--button-frame);
 }
 
 .topic-list {
@@ -704,6 +715,7 @@ onMounted(async () => {
   padding: 8px 13px;
   font-size: 12px;
   cursor: pointer;
+  border-image: var(--small-button-frame);
 }
 
 .topic-list button.active {
@@ -797,6 +809,8 @@ onMounted(async () => {
   transition:
     border-color 0.15s,
     transform 0.15s;
+  border-image: var(--frame);
+  background-image: var(--surface-image);
 }
 
 .post-card:hover {
@@ -823,6 +837,8 @@ onMounted(async () => {
   background: var(--color-primary-soft);
   color: var(--color-link);
   font-size: 11px;
+  border: 0 solid;
+  border-image: var(--badge-frame);
 }
 
 .post-date {
@@ -868,6 +884,9 @@ onMounted(async () => {
   height: 24px;
   border-radius: var(--radius-avatar);
   object-fit: cover;
+  border: 0 solid;
+  border-image: var(--avatar-image) 33.34% fill / 33.34% / calc(24px * var(--avatar-outset)) stretch;
+  box-shadow: 0 0 0 calc(24px * var(--avatar-outset)) transparent;
 }
 
 .post-meta {
@@ -913,6 +932,8 @@ onMounted(async () => {
   padding: 9px 14px;
   border-radius: calc(8px * var(--radius-scale));
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .error {

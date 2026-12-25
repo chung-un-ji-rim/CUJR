@@ -58,6 +58,7 @@ async function install() {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  border-image: var(--small-button-frame);
 }
 
 .install-button:hover {

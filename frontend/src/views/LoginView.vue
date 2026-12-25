@@ -154,6 +154,8 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--button-frame);
 }
 
 .preview-login:disabled {

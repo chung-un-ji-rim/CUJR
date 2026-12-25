@@ -7,6 +7,7 @@ export const SKINS = [
   { id: 'blossom', name: '벚꽃', description: '연분홍, 아주 둥근 모서리' },
   { id: 'blueprint', name: '청사진', description: '파란 점선 테두리' },
   { id: 'retro', name: '레트로', description: '굵은 테두리와 그림자' },
+  { id: 'dancheong', name: '단청', description: '그림 액자와 버튼, 처마 장식' },
 ]
 
 // 이 폴더의 CSS를 모두 불러온다 (_로 시작하는 템플릿 제외)

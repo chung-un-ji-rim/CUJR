@@ -649,7 +649,7 @@ onMounted(() => {
           <div class="engagement-row">
             <button
               type="button"
-              :class="['bookmark-button', { saved: bookmarked }]"
+              :class="['bookmark-button', { active: bookmarked }]"
               :disabled="bookmarkSaving"
               :aria-pressed="bookmarked"
               @click="toggleBookmark"
@@ -960,7 +960,7 @@ onMounted(() => {
 
 .post-page {
   min-height: 100vh;
-  background: var(--color-bg);
+  background: transparent;
   color: var(--color-text);
   padding-bottom: 60px;
   display: flex;
@@ -983,6 +983,7 @@ onMounted(() => {
   border-bottom: var(--border-width) var(--border-style) var(--color-border);
   font-size: 15px;
   font-weight: 700;
+  border-image: var(--topbar-frame);
 }
 
 .back-button {
@@ -994,6 +995,8 @@ onMounted(() => {
   display: grid;
   place-items: center;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .post-content,
@@ -1006,6 +1009,8 @@ onMounted(() => {
   border: var(--border-width) var(--border-style) var(--color-border);
   border-radius: calc(15px * var(--radius-scale));
   box-shadow: var(--shadow-surface);
+  border-image: var(--frame);
+  background-image: var(--surface-image);
 }
 
 .post-category {
@@ -1015,6 +1020,8 @@ onMounted(() => {
   background: var(--color-primary-soft);
   color: var(--color-link);
   font-size: 12px;
+  border: 0 solid;
+  border-image: var(--badge-frame);
 }
 .post-categories {
   display: flex;
@@ -1064,6 +1071,9 @@ onMounted(() => {
   height: 38px;
   border-radius: var(--radius-avatar);
   object-fit: cover;
+  border: 0 solid;
+  border-image: var(--avatar-image) 33.34% fill / 33.34% / calc(38px * var(--avatar-outset)) stretch;
+  box-shadow: 0 0 0 calc(38px * var(--avatar-outset)) transparent;
 }
 
 .avatar-placeholder,
@@ -1098,6 +1108,7 @@ onMounted(() => {
   overflow-wrap: anywhere;
   line-height: 1.8;
   font-size: 14px;
+  border-image: var(--divider-top);
 }
 
 .post-body.blurred {
@@ -1222,6 +1233,7 @@ onMounted(() => {
   color: var(--color-text-subtle);
   padding: 2px;
   border-radius: 0;
+  border-image-source: none;
 }
 
 .engagement-panel .rating-stars button:hover {
@@ -1248,6 +1260,8 @@ onMounted(() => {
   color: var(--color-on-primary);
   font-size: 14px;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--button-frame);
 }
 
 .engagement-panel .bookmark-button {
@@ -1255,17 +1269,11 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background: var(--color-primary-soft);
-  color: var(--color-link);
-}
-
-.engagement-panel .bookmark-button.saved {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
 }
 
 .engagement-panel .active {
   background: var(--color-primary-hover);
+  border-image-source: none;
 }
 
 .post-view-stats {
@@ -1304,6 +1312,8 @@ onMounted(() => {
   color: var(--color-text-secondary);
   font-size: 12px;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 button.delete {
@@ -1332,6 +1342,7 @@ button.delete {
   gap: 9px;
   padding-bottom: 22px;
   border-bottom: var(--border-width) var(--border-style) var(--color-divider);
+  border-image: var(--divider-bottom);
 }
 
 textarea {
@@ -1359,6 +1370,8 @@ textarea:focus {
   color: var(--color-on-primary);
   font-size: 12px;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--button-frame);
 }
 
 .no-comments {
@@ -1371,6 +1384,7 @@ textarea:focus {
 .comment {
   padding: 20px 0;
   border-bottom: var(--border-width) var(--border-style) var(--color-divider);
+  border-image: var(--divider-bottom);
 }
 
 .comment-author img,
@@ -1379,6 +1393,10 @@ textarea:focus {
   height: 27px;
   border-radius: var(--radius-avatar);
   object-fit: cover;
+  border: 0 solid;
+  border-image: var(--avatar-image) 33.34% fill / 33.34% / calc(27px * var(--avatar-outset)) stretch;
+  box-shadow: 0 0 0 calc(27px * var(--avatar-outset)) transparent;
+  margin: 0 calc(27px * var(--avatar-outset) * var(--avatar-room)); /* 액자가 스크롤 상자에 잘리지 않게 */
 }
 
 .comment-author strong {
@@ -1496,6 +1514,7 @@ textarea:focus {
   margin-top: 14px;
   padding-top: 12px;
   border-top: var(--border-width) var(--border-style) var(--color-divider);
+  border-image: var(--divider-top);
 }
 
 .response-comment-write {
@@ -1529,16 +1548,20 @@ textarea:focus {
   color: var(--color-on-primary);
   font-size: 12px;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--button-frame);
 }
 
 .response-comment {
   padding: 20px 0;
   border-bottom: var(--border-width) var(--border-style) var(--color-divider);
+  border-image: var(--divider-bottom);
 }
 
 .appendage {
   padding: 18px 0;
   border-bottom: var(--border-width) var(--border-style) var(--color-divider);
+  border-image: var(--divider-bottom);
 }
 
 .appendage-author img,
@@ -1547,6 +1570,10 @@ textarea:focus {
   height: 27px;
   border-radius: var(--radius-avatar);
   object-fit: cover;
+  border: 0 solid;
+  border-image: var(--avatar-image) 33.34% fill / 33.34% / calc(27px * var(--avatar-outset)) stretch;
+  box-shadow: 0 0 0 calc(27px * var(--avatar-outset)) transparent;
+  margin: 0 calc(27px * var(--avatar-outset) * var(--avatar-room)); /* 액자가 스크롤 상자에 잘리지 않게 */
 }
 
 .appendage-author strong {
