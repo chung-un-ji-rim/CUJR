@@ -142,6 +142,7 @@ frontend/src/
   post_settings.js    글 설정을 서버에서 받아 두는 곳. 대분야·글 유형·민감 유형 목록과 글자 수 제한(limits)을 화면에 직접 적지 말고 여기서 꺼내 쓸 것
   theme.js            테마·글꼴 설정 (localStorage)
   assets/theme.css    색 팔레트와 형태 (CSS 변수)
+  intro/              기본 테마의 로그인 화면 구름 연출. 그림은 clouds/, 시간과 높이는 CloudIntro.vue 위쪽 값
   skins/              꾸미기 테마(스킨). 추가 방법은 skins/README.md
   assets/fonts.css    글꼴 규칙
 ```

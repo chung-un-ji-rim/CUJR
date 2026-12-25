@@ -1,12 +1,33 @@
 <script setup>
 import AppLogo from '../components/AppLogo.vue'
 import InstallAppButton from '../components/InstallAppButton.vue'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { API_URL } from '../config'
+import { getSkin } from '../theme'
+import CloudIntro from '../intro/CloudIntro.vue'
 
 
 const router = useRouter()
+
+// 구름 연출은 기본 테마의 로그인 화면에만 나온다. 화면을 누르면 건너뛴다.
+// 로그인에 실패해 돌아왔을 때는 오류 문구가 바로 보이도록 가라앉은 모습에서 시작한다
+const showIntro = getSkin() === 'default'
+const introPlaying = ref(showIntro && !new URLSearchParams(window.location.search).has('error'))
+const cloudIntro = ref(null)
+
+// 구름이 화면을 다 덮을 때까지 기다린다. 다른 테마에서는 바로 끝난다
+function coverWithClouds() {
+  introPlaying.value = false
+  return cloudIntro.value?.cover()
+}
+
+// 구글 화면에서 뒤로 가기로 돌아오면 떠나기 직전 모습(덮인 구름, 눌린 버튼)이 되살아나므로 되돌린다
+function handlePageShow(event) {
+  if (!event.persisted) return
+  loading.value = false
+  cloudIntro.value?.uncover()
+}
 
 const loading = ref(false)
 const errorMessage = ref('')
@@ -34,27 +55,35 @@ async function loginAsPreview() {
   errorMessage.value = ''
 
   try {
-    const response = await fetch(`${API_URL}/auth/preview`, {
-      method: 'POST',
-      credentials: 'include',
-    })
+    const [response] = await Promise.all([
+      fetch(`${API_URL}/auth/preview`, {
+        method: 'POST',
+        credentials: 'include',
+      }),
+      coverWithClouds(),
+    ])
     if (!response.ok) throw new Error()
     router.push('/home')
   } catch {
     errorMessage.value = '미리보기 로그인에 실패했습니다.'
+    cloudIntro.value?.uncover()
   } finally {
     previewLoading.value = false
   }
 }
 
-function loginWithGoogle() {
+async function loginWithGoogle() {
   loading.value = true
   errorMessage.value = ''
 
+  await coverWithClouds()
   window.location.href = `${API_URL}/auth/google`
 }
 
+onBeforeUnmount(() => window.removeEventListener('pageshow', handlePageShow))
+
 onMounted(() => {
+  window.addEventListener('pageshow', handlePageShow)
   loadAuthOptions()
 
   const params = new URLSearchParams(window.location.search)
@@ -76,7 +105,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="home">
+  <main class="home" :class="{ 'intro-playing': introPlaying }" @pointerdown="introPlaying = false">
+    <CloudIntro v-if="showIntro" ref="cloudIntro" :playing="introPlaying" @done="introPlaying = false" />
     <div class="content">
       <h1 class="logo"><AppLogo height="120px" /></h1>
 
@@ -142,6 +172,29 @@ onMounted(() => {
   justify-content: center;
   margin: 0;
   line-height: 0;
+}
+
+/* 버튼은 구름보다 위에 두고, 구름이 가라앉을 때 떠오르게 한다 */
+.login-actions {
+  position: relative;
+  z-index: 2;
+}
+
+.intro-playing .login-actions {
+  animation: actions-in 0.4s ease-out 1.35s backwards;
+}
+
+@keyframes actions-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-playing .login-actions {
+    animation: none;
+  }
 }
 
 .preview-login {
