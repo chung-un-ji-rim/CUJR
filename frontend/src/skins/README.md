@@ -47,3 +47,4 @@ CSS 불러오기, 설정 화면의 미리보기 카드, 저장은 자동으로 �
 - 색은 라이트와 다크를 모두 정하고, 두 밝기에서 글자가 잘 읽히는지 확인하세요 (글자와 배경의 명암비 4.5 이상 권장).
 - 공개한 스킨의 id는 바꾸지 마세요. 사용자가 고른 스킨이 id로 저장됩니다.
 - 코드에서 적용할 때는 `theme.js`의 `setSkin('night-sky')`, 화면 일부에만 입힐 때는 그 요소에 `data-skin="night-sky"`를 붙입니다.
+- 비개발자용 메뉴얼 : https://claude.ai/artifact/JGxpCr44DB9TFfSbKiptFd#images
