@@ -2,6 +2,7 @@
 import hashlib
 
 from database.core import get_db
+from database.profile_images import image_version
 
 
 def _user_hash(email):
@@ -24,6 +25,7 @@ def init_db():
                 email TEXT NOT NULL UNIQUE COLLATE NOCASE,
                 name TEXT NOT NULL DEFAULT '',
                 profile_image TEXT NOT NULL DEFAULT '',
+                profile_image_version TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 joined_at TEXT NOT NULL DEFAULT '',
                 member_status TEXT NOT NULL DEFAULT 'active',
@@ -310,6 +312,17 @@ def init_db():
             conn.execute("ALTER TABLE users ADD COLUMN hcu_generation TEXT NOT NULL DEFAULT ''")
         if "jirim_generation" not in user_columns:
             conn.execute("ALTER TABLE users ADD COLUMN jirim_generation TEXT NOT NULL DEFAULT ''")
+
+        if "profile_image_version" not in user_columns:
+            conn.execute("ALTER TABLE users ADD COLUMN profile_image_version TEXT NOT NULL DEFAULT ''")
+        for row in conn.execute("""
+            SELECT user_hash, profile_image FROM users
+            WHERE profile_image_version = '' AND profile_image LIKE 'data:%'
+        """).fetchall():
+            conn.execute(
+                "UPDATE users SET profile_image_version = ? WHERE user_hash = ?",
+                (image_version(row["profile_image"]), row["user_hash"]),
+            )
 
         report_columns = {
             row["name"]

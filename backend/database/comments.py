@@ -1,5 +1,6 @@
 """댓글·대댓글"""
 from database.core import now, get_db
+from database.profile_images import profile_image_sql
 
 
 def create_comment(post_id, parent_id, content, author_hash, appendage_id=None):
@@ -21,24 +22,24 @@ def create_comment(post_id, parent_id, content, author_hash, appendage_id=None):
 def get_comments(post_id, appendage_id=None):
     with get_db() as conn:
         if appendage_id is None:
-            rows = conn.execute("""
+            rows = conn.execute(f"""
             SELECT
                 c.id, c.post_id, c.appendage_id, c.parent_id, c.content,
                 c.created_at, c.updated_at, c.author_hash, u.email AS author_email,
                 u.name AS author_name,
-                u.profile_image AS author_image
+                {profile_image_sql("u")} AS author_image
             FROM comments c
             JOIN users u ON u.user_hash = c.author_hash
             WHERE c.post_id = ? AND c.appendage_id IS NULL
             ORDER BY c.created_at ASC, c.id ASC
             """, (post_id,)).fetchall()
         else:
-            rows = conn.execute("""
+            rows = conn.execute(f"""
             SELECT
                 c.id, c.post_id, c.appendage_id, c.parent_id, c.content,
                 c.created_at, c.updated_at, c.author_hash, u.email AS author_email,
                 u.name AS author_name,
-                u.profile_image AS author_image
+                {profile_image_sql("u")} AS author_image
             FROM comments c
             JOIN users u ON u.user_hash = c.author_hash
             WHERE c.post_id = ? AND c.appendage_id = ?

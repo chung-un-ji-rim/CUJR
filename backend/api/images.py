@@ -1,13 +1,17 @@
-"""게시글 이미지 업로드·조회·삭제"""
+"""게시글 이미지 업로드·조회·삭제, 프로필 사진 조회"""
+import base64
 import os
+from functools import lru_cache
+
 from werkzeug.utils import secure_filename
 
 from flask import Blueprint, request, jsonify, Response
 
 from post_settings import LIMITS, megabytes
-from image_convert import EXTENSIONS, to_webp
+from image_convert import EXTENSIONS, to_thumbnail, to_webp
 from database.users import generate_user_hash
 from database.images import register_post_image, get_post_images, get_post_image, delete_post_image
+from database.profile_images import get_profile_image_data, get_profile_image_version
 from api.common import (
     require_login,
     POST_IMAGE_DIR,
@@ -114,3 +118,29 @@ def api_delete_post_image(unique_name):
         os.remove(filepath)
 
     return jsonify({"message": "이미지가 삭제되었습니다."})
+
+
+@lru_cache(maxsize=128)
+def load_profile_thumbnail(user_hash, version):
+    # version은 사진이 바뀌면 새로 만들게 하는 캐시 키
+    header, data = get_profile_image_data(user_hash).split(",", 1)
+    mime_type = header.removeprefix("data:").split(";")[0]
+    return to_thumbnail(base64.b64decode(data), mime_type)
+
+
+@images_bp.route("/api/profile-images/<user_hash>", methods=["GET"])
+def api_get_profile_image(user_hash):
+    _, error = require_login()
+    if error:
+        return error
+
+    version = get_profile_image_version(user_hash)
+    if not version:
+        return jsonify({"error": "사진을 찾을 수 없습니다."}), 404
+
+    image_data, mime_type = load_profile_thumbnail(user_hash, version)
+    response = Response(image_data, mimetype=mime_type)
+    # 사진이 바뀌면 주소의 v도 바뀌므로 오래 캐시해도 된다. 옛 주소로 온 요청은 캐시하지 않는다
+    is_current = request.args.get("v") == version
+    response.headers["Cache-Control"] = "private, max-age=31536000, immutable" if is_current else "no-store"
+    return response

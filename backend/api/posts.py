@@ -4,9 +4,8 @@ from datetime import date
 from flask import Blueprint, request, jsonify
 
 from post_settings import POST_TOPICS, POST_TYPES, MAX_POST_TOPICS, SENSITIVE_TYPES, SENSITIVE_TYPE_OPTIONS, LIMITS
-from database.core import local_date
 from database.users import get_user_profile, generate_user_hash
-from database.posts import create_post, get_posts, get_posts_by_author, get_post, update_post, delete_post
+from database.posts import create_post, find_posts, get_post, update_post, delete_post
 from database.evaluations import get_post_user_actions, mark_post_read
 from database.bookmarks import is_bookmarked
 from database.images import assign_post_images
@@ -54,15 +53,8 @@ def api_get_posts():
             return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
     user_hash = generate_user_hash(email)
-    hidden = set((get_user_profile(email) or {}).get("hidden_sensitive_types", []))
-    posts = [post for post in get_posts() if post["author_hash"] == user_hash or not hidden.intersection(post.get("sensitive_types", []))]
-
-    if at:
-        posts = [post for post in posts if local_date(post["created_at"]) == at]
-    if topic:
-        posts = [post for post in posts if post["topic"] == topic]
-    total_count = len(posts)
-    posts = posts[offset:offset + POST_LIST_LIMIT]
+    hidden = (get_user_profile(email) or {}).get("hidden_sensitive_types", [])
+    posts, total_count = find_posts(POST_LIST_LIMIT, offset, user_hash, hidden_types=hidden, topic=topic, day=at)
 
     return jsonify({"posts": posts, "topics": POST_TOPICS, "has_more": offset + len(posts) < total_count, "total_count": total_count})
 
@@ -86,13 +78,8 @@ def api_get_my_posts():
         except ValueError:
             return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
-    posts = get_posts_by_author(generate_user_hash(email))
-    if at:
-        posts = [post for post in posts if local_date(post["created_at"]) == at]
-    if topic:
-        posts = [post for post in posts if post["topic"] == topic]
-    total_count = len(posts)
-    posts = posts[offset:offset + POST_LIST_LIMIT]
+    user_hash = generate_user_hash(email)
+    posts, total_count = find_posts(POST_LIST_LIMIT, offset, user_hash, author_hash=user_hash, topic=topic, day=at)
 
     return jsonify({"posts": posts, "topics": POST_TOPICS, "has_more": offset + len(posts) < total_count, "total_count": total_count})
 

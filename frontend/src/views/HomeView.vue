@@ -23,7 +23,7 @@ import {
   Gamepad2,
   Palette,
 } from 'lucide-vue-next'
-import { API_URL } from '../config'
+import { API_URL, profileImageSrc } from '../config'
 import { loadInventory } from '../inventory'
 
 const router = useRouter()
@@ -234,7 +234,7 @@ onMounted(async () => {
             <span>{{ email }}</span>
           </div>
 
-          <img v-if="profileImage" :src="profileImage" class="avatar" alt="프로필 사진" />
+          <img v-if="profileImage" :src="profileImageSrc(profileImage)" class="avatar" alt="프로필 사진" />
 
           <div v-else class="avatar default-avatar">
             <UserRound :size="20" />
@@ -433,7 +433,7 @@ onMounted(async () => {
               class="author"
               @click.stop="openAuthorProfile(post.author_hash, post.author_email)"
             >
-              <img v-if="post.author_image" :src="post.author_image" alt="" />
+              <img v-if="post.author_image" :src="profileImageSrc(post.author_image)" alt="" />
               <div v-else class="mini-avatar">
                 <UserRound :size="14" />
               </div>

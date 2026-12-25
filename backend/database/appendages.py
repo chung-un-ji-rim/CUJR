@@ -1,13 +1,14 @@
 """리스폰스"""
 from database.core import now, get_db
-from database.posts import get_posts
+from database.posts import find_post_rows, get_post_summaries
+from database.profile_images import profile_image_sql
 
 
 def get_appendages(post_id):
     """인정된 리스폰스를 먼저, 그 안에서는 쓴 순서로 돌려준다."""
     with get_db() as conn:
-        rows = conn.execute("""
-            SELECT a.*, u.email AS author_email, u.name AS author_name, u.profile_image AS author_image
+        rows = conn.execute(f"""
+            SELECT a.*, u.email AS author_email, u.name AS author_name, {profile_image_sql("u")} AS author_image
             FROM appendages a
             JOIN users u ON u.user_hash = a.author_hash
             WHERE a.post_id = ?
@@ -16,24 +17,23 @@ def get_appendages(post_id):
     return [dict(row) for row in rows]
 
 
-def get_responded_posts(author_hash):
-    """내가 리스폰스를 단 원글을 최근에 단 순서로 돌려준다. 내 리스폰스는 my_response에 담는다."""
-    with get_db() as conn:
-        rows = conn.execute("""
-            SELECT post_id, content, recognized, created_at FROM appendages
-            WHERE author_hash = ?
-            ORDER BY created_at DESC, id DESC
-        """, (author_hash,)).fetchall()
-
-    if not rows:
-        return []
-    posts = {post["id"]: post for post in get_posts()}
+def get_responded_posts(author_hash, limit, offset, **filters):
+    """내가 리스폰스를 단 원글을 최근에 단 순서로 돌려준다: (posts, total_count). 내 리스폰스는 my_response에 담는다."""
+    rows, total_count = find_post_rows(
+        limit, offset, author_hash,
+        columns="p.id, a.content, a.recognized, a.created_at",
+        join="JOIN appendages a ON a.post_id = p.id AND a.author_hash = ?",
+        join_params=(author_hash,),
+        order="a.created_at DESC, a.id DESC",
+        **filters,
+    )
+    posts = get_post_summaries(row["id"] for row in rows)
     return [
-        {**posts[row["post_id"]], "my_response": {
+        {**posts[row["id"]], "my_response": {
             "content": row["content"], "recognized": bool(row["recognized"]), "created_at": row["created_at"],
         }}
-        for row in rows if row["post_id"] in posts
-    ]
+        for row in rows if row["id"] in posts
+    ], total_count
 
 
 def create_appendage(post_id, content, author_hash):

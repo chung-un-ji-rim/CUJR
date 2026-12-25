@@ -65,6 +65,6 @@ def get_post_offset():
         offset = int(raw_offset)
     except (TypeError, ValueError):
         return None, (jsonify({"error": "게시글 시작 위치가 올바르지 않습니다."}), 400)
-    if offset < 0:
+    if not 0 <= offset < 2**63:  # SQLite 정수 범위
         return None, (jsonify({"error": "게시글 시작 위치가 올바르지 않습니다."}), 400)
     return offset, None

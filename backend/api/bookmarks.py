@@ -51,14 +51,7 @@ def api_get_my_bookmarks():
         return jsonify({"error": "잘못된 주제입니다."}), 400
 
     user_hash = generate_user_hash(email)
-    hidden = set((get_user_profile(email) or {}).get("hidden_sensitive_types", []))
-    posts = [
-        post for post in get_bookmarked_posts(user_hash)
-        if post["author_hash"] == user_hash or not hidden.intersection(post.get("sensitive_types", []))
-    ]
-    if topic:
-        posts = [post for post in posts if post["topic"] == topic]
-    total_count = len(posts)
-    posts = posts[offset:offset + POST_LIST_LIMIT]
+    hidden = (get_user_profile(email) or {}).get("hidden_sensitive_types", [])
+    posts, total_count = get_bookmarked_posts(user_hash, POST_LIST_LIMIT, offset, hidden_types=hidden, topic=topic)
 
     return jsonify({"posts": posts, "topics": POST_TOPICS, "has_more": offset + len(posts) < total_count, "total_count": total_count})

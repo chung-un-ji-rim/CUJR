@@ -9,7 +9,7 @@ import SkinPreview from '../components/SkinPreview.vue'
 import InstallAppButton from '../components/InstallAppButton.vue'
 import { isInstalled } from '../install'
 import { sensitiveOptions, limits, loadPostSettings } from '../post_settings'
-import { API_URL } from '../config'
+import { API_URL, profileImageSrc } from '../config'
 
 const router = useRouter()
 
@@ -210,7 +210,7 @@ onMounted(() => {
     <section v-else class="content">
       <div class="profile-section">
         <div class="profile-image-wrapper">
-          <img v-if="profileImage" :src="profileImage" class="profile-image" alt="프로필 사진" />
+          <img v-if="profileImage" :src="profileImageSrc(profileImage)" class="profile-image" alt="프로필 사진" />
 
           <div v-else class="default-profile">
             <User :size="42" />
