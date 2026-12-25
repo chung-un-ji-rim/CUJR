@@ -3,7 +3,7 @@ from flask import Blueprint, request, jsonify
 
 from database.address_list import get_address_list, add_address, delete_address
 from database.settings import get_setting, set_app_setting
-from database.curator import set_curator, get_curator_candidates
+from database.curator import MAX_CURATORS, set_curator, get_curator_candidates, get_curator_names
 from database.users import generate_user_hash
 from api.common import (
     require_admin,
@@ -75,6 +75,9 @@ def api_set_curator(email):
         return jsonify({"error": "권한 설정이 올바르지 않습니다."}), 400
 
     if not set_curator(email, data["enabled"]):
+        names = get_curator_names()
+        if data["enabled"] and len(names) >= MAX_CURATORS:
+            return jsonify({"error": f"큐레이터는 {MAX_CURATORS}명까지 지정할 수 있습니다. 먼저 {', '.join(names)} 중 한 명을 해제해주세요."}), 409
         return jsonify({"error": "사용자를 찾을 수 없습니다."}), 404
 
     return jsonify({"message": "큐레이터 권한이 변경되었습니다."})
