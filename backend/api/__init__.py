@@ -12,6 +12,7 @@ from api.reports import reports_bp
 from api.curator import curator_bp
 from api.images import images_bp
 from api.profiles import profiles_bp
+from api.inventory import inventory_bp
 
 BLUEPRINTS = (
     auth_bp,
@@ -27,6 +28,7 @@ BLUEPRINTS = (
     curator_bp,
     images_bp,
     profiles_bp,
+    inventory_bp,
 )
 
 

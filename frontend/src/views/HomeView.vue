@@ -21,8 +21,10 @@ import {
   FolderOpen,
   TreeDeciduous,
   Gamepad2,
+  Backpack,
 } from 'lucide-vue-next'
 import { API_URL } from '../config'
+import { loadInventory } from '../inventory'
 
 const router = useRouter()
 
@@ -148,6 +150,11 @@ function openMyPage() {
   router.push('/my')
 }
 
+function openInventory() {
+  menuOpen.value = false
+  router.push('/inventory')
+}
+
 function openAccount() {
   settingsOpen.value = false
   router.push('/account')
@@ -201,6 +208,7 @@ onMounted(async () => {
   const authenticated = await fetchUser()
 
   if (authenticated) {
+    loadInventory().catch(() => {}) // 회수된 테마를 쓰고 있으면 기본 테마로 되돌린다
     await fetchPosts()
   }
 })
@@ -255,6 +263,11 @@ onMounted(async () => {
           <button @click="openMyPage">
             <UserRound :size="16" />
             마이페이지
+          </button>
+
+          <button @click="openInventory">
+            <Backpack :size="16" />
+            보관함
           </button>
 
           <!-- 아직 페이지가 없는 항목 -->

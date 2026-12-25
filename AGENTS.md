@@ -114,16 +114,17 @@ backend/
   api/                HTTP 라우트 (기능별 블루프린트)
     common.py         상수, require_login / require_admin, validate_text, get_post_offset
     auth.py account.py admin.py posts.py drafts.py comments.py evaluations.py
-    bookmarks.py appendages.py reports.py curator.py images.py profiles.py
+    bookmarks.py appendages.py reports.py curator.py images.py profiles.py inventory.py
     __init__.py       BLUEPRINTS 목록, register_api
   database/           SQL과 DB 접근 함수 (기능별 모듈)
     core.py           DB 연결(get_db, DB_PATH)과 시각 도우미(now, local_date, local_today)만
     schema.py         init_db: CREATE TABLE + 마이그레이션
     users.py sessions.py address_list.py settings.py posts.py drafts.py comments.py
-    appendages.py evaluations.py bookmarks.py reports.py curator.py activity.py images.py
+    appendages.py evaluations.py bookmarks.py reports.py curator.py activity.py images.py inventory.py
     __init__.py       비어 있음. 이름을 다시 내보내지 않으니 `from database.<모듈> import X`로 쓸 것
   post_settings.json  글 설정(대분야·대분야 최대 개수·글 유형·민감 유형과 이름·입력 제한 limits)의 유일한 원본. 화면은 /api/post-options로 받음
   post_settings.py    post_settings.json을 읽어 POST_TOPICS·MAX_POST_TOPICS·POST_TYPES·SENSITIVE_TYPES·LIMITS로 내보냄 (DB와 무관한 설정이라 database 밖에 둠)
+  image_convert.py    업로드한 이미지를 WebP로 변환 (to_webp)
   add_local_admin.py  로컬 개발용 계정 등록 매크로
 start-ngrok.ps1       ngrok 공개용 실행 스크립트 (빌드 + 서버 3개)
 frontend/src/
@@ -156,6 +157,7 @@ frontend/src/
 - 모듈 의존은 한 방향입니다 (`core` ← `settings` ← `posts` ← `drafts` 등). 순환 import를 만들지 마세요.
 - `database/` 모듈은 `post_settings`를 import하지 않습니다. 글 설정 검증은 API(`api/`)에서 합니다.
 - 글자 수·개수·이미지 크기 제한은 숫자로 적지 말고 `post_settings.LIMITS["title"]`처럼 씁니다. 값을 바꿀 때는 `post_settings.json`의 `limits`만 고치면 서버 검사와 화면 입력칸이 같이 바뀝니다.
+- 사용자가 올린 이미지는 저장하기 전에 `image_convert.to_webp()`를 거칩니다. JPG·PNG·GIF(움직이는 것 포함)를 WebP로 바꾸고, 작아지지 않으면 원본을 돌려주므로 MIME은 반드시 돌려받은 값을 쓰세요. 용량 제한은 변환 전 원본에 적용합니다.
 - `with get_db() as conn:` 블록은 정상 종료 시 commit, 예외 시 rollback합니다. 직접 commit하지 않습니다.
 - SQL에는 항상 `?` 자리표시자를 씁니다. 문자열로 값을 끼워 넣지 마세요.
 - **컬럼을 추가할 때는 두 곳을 같이 고칩니다.** `schema.py`의 `CREATE TABLE`과, 그 아래 마이그레이션 블록(`PRAGMA table_info` → `ALTER TABLE ... ADD COLUMN`)입니다. 두 곳의 타입과 기본값이 같아야 합니다. `CREATE TABLE IF NOT EXISTS`는 이미 있는 테이블을 바꾸지 않기 때문에, 마이그레이션 블록이 없으면 기존 DB에는 컬럼이 생기지 않습니다.
@@ -174,6 +176,7 @@ frontend/src/
 - **모서리와 테두리도 변수를 씁니다.** `border-radius: calc(10px * var(--radius-scale))`, `border: var(--border-width) var(--border-style) var(--color-border)`, 프로필 사진은 `var(--radius-avatar)`, 카드 그림자는 `var(--shadow-surface)`입니다. 카드 상자에는 규칙 **맨 끝에** `border-image: var(--frame); background-image: var(--surface-image);`도 넣습니다(이미지 스킨용). 버튼·분류표·프로필·구분선·상단바용 변수는 `theme.css`의 "이미지 스킨" 아래에 있습니다. `border` 단축 속성은 `border-image`를 지우니 항상 그 앞에 적습니다. 화면 최상위 요소의 배경은 `transparent`로 둡니다. px로 적으면 스킨을 바꿔도 그 부분만 그대로 남습니다.
 - 버튼 위 글자색은 배경에 맞는 `--color-on-primary`, `--color-on-danger`, `--color-on-accent`를 씁니다. 다크 모드에서는 이 값이 흰색이 아닐 수 있습니다.
 - 테마·글꼴 설정은 `theme.js`에 있고 `localStorage`의 `cj-theme`(밝기), `cj-skin`(스킨), `cj-font`에 저장됩니다. 같은 키를 `index.html`의 인라인 스크립트도 읽습니다(첫 화면 깜빡임 방지). 키나 값을 바꾸면 두 곳을 같이 바꾸세요.
+- 보관함(`/inventory`): 어떤 스킨을 쓸 수 있는지는 서버가 정합니다(`database/inventory.py`). `default`는 모두가, 나머지는 관리자(완장)이거나 `user_items`에 받은 기록이 있는 회원만 씁니다. 장착한 스킨은 기기에만 저장되고, `frontend/src/inventory.js`가 홈과 보관함을 열 때 쓸 수 있는지 확인합니다. 스킨 CSS는 누구에게나 내려가므로 이 잠금은 보안 장치가 아닙니다. 지급과 회수는 관리자 API(`/api/admin/skins`)만 있고 화면은 없습니다. 자동 획득 규칙은 아직 미정입니다.
 - 글꼴 CSS는 선택했을 때만 동적으로 불러옵니다 (`theme.js`의 `FONT_LOADERS`). `main.js`에서 글꼴 CSS를 정적으로 import하지 마세요. 한글 글꼴 선언만으로도 수백 KB가 늘어납니다.
 - 게시글 본문은 마크다운입니다. `marked`로 변환한 뒤 **반드시 `DOMPurify.sanitize`를 거쳐서** `v-html`에 넣습니다. 밑줄은 `<u>` 태그로 저장합니다.
 - 화면 문구는 한국어로 씁니다.

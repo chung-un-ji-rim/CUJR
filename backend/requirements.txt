@@ -4,3 +4,4 @@ Authlib
 python-dotenv
 requests
 Werkzeug
+Pillow
