@@ -336,24 +336,6 @@ async function ratePost(score) {
   }
 }
 
-async function toggleRecommendation() {
-  try {
-    const response = await fetch(`${API_URL}/api/posts/${postId.value}/recommend`, {
-      method: 'POST',
-      credentials: 'include',
-    })
-    const data = await response.json()
-    if (!response.ok) throw new Error(data.error || '추천에 실패했습니다.')
-    recommended.value = data.recommended
-    post.value.recommendation_count = Math.max(
-      0,
-      (post.value.recommendation_count || 0) + (data.recommended ? 1 : -1),
-    )
-  } catch (error) {
-    errorMessage.value = error.message
-  }
-}
-
 async function toggleBookmark() {
   if (bookmarkSaving.value) return
   bookmarkSaving.value = true
@@ -660,10 +642,12 @@ onMounted(() => {
 
             <button
               :class="['recommend-button', { active: recommended }]"
+              :disabled="!post.recognition_open"
+              :title="post.recognition_open ? undefined : '작성된 지 1주가 지나 집계가 끝났습니다.'"
               @click="toggleJournalRecognition"
             >
               <ThumbsDown :size="17" :fill="recommended ? 'var(--color-star)' : 'none'" />
-              {{ recommended ? '일지로 미인정 취소' : '일지로 미인정' }}
+              {{ !post.recognition_open ? '미인정 집계 종료' : recommended ? '일지로 미인정 취소' : '일지로 미인정' }}
             </button>
 
             <button
@@ -1178,6 +1162,11 @@ onMounted(() => {
 .recommend-button.active {
   background: var(--color-accent);
   color: var(--color-on-accent);
+}
+
+.recommend-button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .recommend-button span {

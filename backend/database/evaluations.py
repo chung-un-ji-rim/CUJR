@@ -1,6 +1,6 @@
-"""게시글 평가: 평점, 추천, 읽음, 인정 비율"""
+"""게시글 평가: 평점, 일지 미인정(recommendations 테이블), 읽음"""
 from database.core import now, get_db
-from database.settings import get_recognition_threshold
+from database.recognition import in_window_sql, is_recognized
 
 
 def rate_post(post_id, user_hash, score):
@@ -56,12 +56,11 @@ def mark_post_read(post_id, user_hash):
         conn.execute("INSERT OR IGNORE INTO post_reads(post_id, user_hash, created_at) VALUES (?, ?, ?)", (post_id, user_hash, now()))
 
 
-def get_post_recognition_ratio(post_id):
-    with get_db() as conn:
-        rejected = conn.execute("SELECT COUNT(*) AS n FROM recommendations WHERE post_id = ?", (post_id,)).fetchone()["n"]
-        reads = conn.execute("SELECT COUNT(*) AS n FROM post_reads WHERE post_id = ?", (post_id,)).fetchone()["n"]
-    return rejected / reads if reads else 0
-
-
 def is_post_recognized(post_id):
-    return get_post_recognition_ratio(post_id) <= get_recognition_threshold()
+    with get_db() as conn:
+        row = conn.execute(f"""
+            SELECT (SELECT COUNT(*) FROM recommendations r WHERE r.post_id = p.id AND {in_window_sql("r", "p")}) AS unrecognized,
+                   (SELECT COUNT(*) FROM post_reads pr WHERE pr.post_id = p.id AND {in_window_sql("pr", "p")}) AS reads
+            FROM posts p WHERE p.id = ?
+        """, (post_id,)).fetchone()
+    return is_recognized(row["unrecognized"], row["reads"])

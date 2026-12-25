@@ -2,7 +2,7 @@
 import json
 
 from database.core import now, get_db
-from database.settings import get_recognition_threshold
+from database.recognition import in_window_sql, is_recognition_open, is_recognized
 
 
 def create_post(title, content, topic, source_info, tags, author_hash, is_notice=False, sensitive_types=None, topics=None, post_type=""):
@@ -74,15 +74,14 @@ def _decode_post(post):
     for field in ("sensitive_types", "topics"):
         try: post[field] = json.loads(post.get(field) or "[]")
         except (TypeError, json.JSONDecodeError): post[field] = []
-    reads = int(post.get("read_count") or 0)
-    unrecognized = int(post.get("unrecognized_count") or 0)
-    post["journal_recognized"] = reads == 0 or unrecognized / reads <= get_recognition_threshold()
+    post["journal_recognized"] = is_recognized(post["unrecognized_count"], post.pop("window_read_count"))
+    post["recognition_open"] = is_recognition_open(post["created_at"])
     return post
 
 
 def get_posts():
     with get_db() as conn:
-        rows = conn.execute("""
+        rows = conn.execute(f"""
             SELECT p.id, p.title, p.content, p.topic, p.source_info,
                    p.report_count, p.report_blocked, p.is_notice, p.sensitive_types, p.topics, p.post_type,
                    p.created_at, p.updated_at, p.author_hash, u.email AS author_email,
@@ -90,7 +89,8 @@ def get_posts():
                    u.profile_image AS author_image,
                    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
                    (SELECT COUNT(*) FROM post_reads pr WHERE pr.post_id = p.id) AS read_count,
-                   (SELECT COUNT(*) FROM recommendations ur WHERE ur.post_id = p.id) AS unrecognized_count,
+                   (SELECT COUNT(*) FROM post_reads wr WHERE wr.post_id = p.id AND {in_window_sql("wr", "p")}) AS window_read_count,
+                   (SELECT COUNT(*) FROM recommendations ur WHERE ur.post_id = p.id AND {in_window_sql("ur", "p")}) AS unrecognized_count,
                    (SELECT COUNT(*) FROM ratings r WHERE r.post_id = p.id) AS rating_count,
                    (SELECT COALESCE(AVG(r.score) / 2.0, 0) FROM ratings r WHERE r.post_id = p.id) AS rating_average,
                    (SELECT COUNT(*) FROM recommendations rc WHERE rc.post_id = p.id) AS recommendation_count
@@ -109,7 +109,7 @@ def get_posts():
 
 def get_posts_by_author(author_hash):
     with get_db() as conn:
-        rows = conn.execute("""
+        rows = conn.execute(f"""
             SELECT p.id, p.title, p.content, p.topic, p.source_info,
                    p.report_count, p.report_blocked, p.is_notice, p.sensitive_types, p.topics, p.post_type,
                    p.created_at, p.updated_at, p.author_hash, u.email AS author_email,
@@ -117,7 +117,8 @@ def get_posts_by_author(author_hash):
                    u.profile_image AS author_image,
                    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
                    (SELECT COUNT(*) FROM post_reads pr WHERE pr.post_id = p.id) AS read_count,
-                   (SELECT COUNT(*) FROM recommendations ur WHERE ur.post_id = p.id) AS unrecognized_count,
+                   (SELECT COUNT(*) FROM post_reads wr WHERE wr.post_id = p.id AND {in_window_sql("wr", "p")}) AS window_read_count,
+                   (SELECT COUNT(*) FROM recommendations ur WHERE ur.post_id = p.id AND {in_window_sql("ur", "p")}) AS unrecognized_count,
                    (SELECT COUNT(*) FROM ratings r WHERE r.post_id = p.id) AS rating_count,
                    (SELECT COALESCE(AVG(r.score) / 2.0, 0) FROM ratings r WHERE r.post_id = p.id) AS rating_average,
                    (SELECT COUNT(*) FROM recommendations rc WHERE rc.post_id = p.id) AS recommendation_count
@@ -136,7 +137,7 @@ def get_posts_by_author(author_hash):
 
 def get_post(post_id):
     with get_db() as conn:
-        row = conn.execute("""
+        row = conn.execute(f"""
             SELECT p.id, p.title, p.content, p.topic, p.source_info,
                    p.report_count, p.report_blocked, p.is_notice, p.sensitive_types, p.topics, p.post_type,
                    p.created_at, p.updated_at, p.author_hash,
@@ -144,7 +145,8 @@ def get_post(post_id):
                    CASE WHEN p.is_notice = 1 THEN '공지' ELSE u.name END AS author_name,
                    u.profile_image AS author_image,
                    (SELECT COUNT(*) FROM post_reads pr WHERE pr.post_id = p.id) AS read_count,
-                   (SELECT COUNT(*) FROM recommendations ur WHERE ur.post_id = p.id) AS unrecognized_count,
+                   (SELECT COUNT(*) FROM post_reads wr WHERE wr.post_id = p.id AND {in_window_sql("wr", "p")}) AS window_read_count,
+                   (SELECT COUNT(*) FROM recommendations ur WHERE ur.post_id = p.id AND {in_window_sql("ur", "p")}) AS unrecognized_count,
                    (SELECT COUNT(*) FROM ratings r WHERE r.post_id = p.id) AS rating_count,
                    (SELECT COALESCE(AVG(r.score) / 2.0, 0) FROM ratings r WHERE r.post_id = p.id) AS rating_average,
                    (SELECT COUNT(*) FROM recommendations rc WHERE rc.post_id = p.id) AS recommendation_count

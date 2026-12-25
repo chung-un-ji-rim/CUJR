@@ -118,6 +118,7 @@ backend/
     __init__.py       BLUEPRINTS 목록, register_api
   database/           SQL과 DB 접근 함수 (기능별 모듈)
     core.py           DB 연결(get_db, DB_PATH)과 시각 도우미(now, local_date, local_today)만
+    recognition.py    일지 인정 규칙 (3명 이상이고 30% 이상이면 미인정, 1주만 집계). 기준값은 여기에만 둘 것
     schema.py         init_db: CREATE TABLE + 마이그레이션
     users.py sessions.py address_list.py settings.py posts.py drafts.py comments.py
     appendages.py evaluations.py bookmarks.py reports.py curator.py activity.py images.py inventory.py

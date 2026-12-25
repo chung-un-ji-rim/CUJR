@@ -6,7 +6,6 @@ from flask import Blueprint, request, jsonify
 from post_settings import POST_TOPICS
 from database.core import local_date
 from database.users import get_public_profile, get_public_profile_by_slug, get_user_profile, generate_user_hash
-from database.settings import get_recognition_threshold
 from database.posts import get_posts_by_author
 from database.activity import get_activity
 from api.common import (
@@ -25,7 +24,7 @@ def api_get_activity(user_hash):
         return error
     if not get_public_profile(user_hash):
         return jsonify({"error": "프로필을 찾을 수 없습니다."}), 404
-    return jsonify({"days": get_activity(user_hash), "recognition_threshold": get_recognition_threshold()})
+    return jsonify({"days": get_activity(user_hash)})
 
 
 @profiles_bp.route("/api/profiles/<user_hash>", methods=["GET"])
