@@ -176,7 +176,7 @@ frontend/src/
 - **모서리와 테두리도 변수를 씁니다.** `border-radius: calc(10px * var(--radius-scale))`, `border: var(--border-width) var(--border-style) var(--color-border)`, 프로필 사진은 `var(--radius-avatar)`, 카드 그림자는 `var(--shadow-surface)`입니다. 카드 상자에는 규칙 **맨 끝에** `border-image: var(--frame); background-image: var(--surface-image);`도 넣습니다(이미지 스킨용). 버튼·분류표·프로필·구분선·상단바용 변수는 `theme.css`의 "이미지 스킨" 아래에 있습니다. `border` 단축 속성은 `border-image`를 지우니 항상 그 앞에 적습니다. 화면 최상위 요소의 배경은 `transparent`로 둡니다. px로 적으면 스킨을 바꿔도 그 부분만 그대로 남습니다.
 - 버튼 위 글자색은 배경에 맞는 `--color-on-primary`, `--color-on-danger`, `--color-on-accent`를 씁니다. 다크 모드에서는 이 값이 흰색이 아닐 수 있습니다.
 - 테마·글꼴 설정은 `theme.js`에 있고 `localStorage`의 `cj-theme`(밝기), `cj-skin`(스킨), `cj-font`에 저장됩니다. 같은 키를 `index.html`의 인라인 스크립트도 읽습니다(첫 화면 깜빡임 방지). 키나 값을 바꾸면 두 곳을 같이 바꾸세요.
-- 보관함(`/inventory`): 어떤 스킨을 쓸 수 있는지는 서버가 정합니다(`database/inventory.py`). `default`는 모두가, 나머지는 관리자(완장)이거나 `user_items`에 받은 기록이 있는 회원만 씁니다. 장착한 스킨은 기기에만 저장되고, `frontend/src/inventory.js`가 홈과 보관함을 열 때 쓸 수 있는지 확인합니다. 스킨 CSS는 누구에게나 내려가므로 이 잠금은 보안 장치가 아닙니다. 지급과 회수는 관리자 API(`/api/admin/skins`)만 있고 화면은 없습니다. 자동 획득 규칙은 아직 미정입니다.
+- 꾸미기 화면(`/inventory`): 어떤 스킨을 쓸 수 있는지는 서버가 정합니다(`database/inventory.py`). `default`는 모두가, 나머지는 관리자(완장)이거나 `user_items`에 받은 기록이 있는 회원만 씁니다. 장착한 스킨은 기기에만 저장되고, `frontend/src/inventory.js`가 홈과 꾸미기 화면을 열 때 쓸 수 있는지 확인합니다. 스킨 CSS는 누구에게나 내려가므로 이 잠금은 보안 장치가 아닙니다. 지급과 회수는 관리자 API(`/api/admin/skins`)만 있고 화면은 없습니다. 자동 획득 규칙은 아직 미정입니다.
 - 글꼴 CSS는 선택했을 때만 동적으로 불러옵니다 (`theme.js`의 `FONT_LOADERS`). `main.js`에서 글꼴 CSS를 정적으로 import하지 마세요. 한글 글꼴 선언만으로도 수백 KB가 늘어납니다.
 - 게시글 본문은 마크다운입니다. `marked`로 변환한 뒤 **반드시 `DOMPurify.sanitize`를 거쳐서** `v-html`에 넣습니다. 밑줄은 `<u>` 태그로 저장합니다.
 - 화면 문구는 한국어로 씁니다.

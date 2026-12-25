@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Camera, Trash2, Save, User, Monitor, Sun, Moon, Backpack } from 'lucide-vue-next'
+import { ArrowLeft, Camera, Trash2, Save, User, Monitor, Sun, Moon, Palette } from 'lucide-vue-next'
 import { getTheme, setTheme, getSkin, getFont, setFont, loadAllFonts } from '../theme'
 import { SKINS } from '../skins'
 import { loadSkinImages } from '../skins/images'
@@ -26,7 +26,7 @@ function chooseTheme(value) {
   setTheme(value)
 }
 
-// 스킨(꾸미기 테마)은 보관함에서 바꾼다. 여기서는 장착한 것만 보여준다
+// 스킨(꾸미기 테마)은 꾸미기 화면에서 바꾼다. 여기서는 장착한 것만 보여준다
 const equippedSkin = SKINS.find((skin) => skin.id === getSkin())
 loadSkinImages(equippedSkin.id)
 
@@ -301,8 +301,8 @@ onMounted(() => {
           </div>
         </div>
         <button type="button" class="inventory-button" @click="router.push('/inventory')">
-          <Backpack :size="16" />
-          보관함에서 바꾸기
+          <Palette :size="16" />
+          꾸미기에서 바꾸기
         </button>
       </div>
 
