@@ -1,11 +1,12 @@
 """게시글: 목록, 내 글, 작성, 상세, 수정, 삭제"""
+import unicodedata
 from datetime import date
 
 from flask import Blueprint, request, jsonify
 
 from post_settings import POST_TOPICS, POST_TYPES, MAX_POST_TOPICS, SENSITIVE_TYPES, SENSITIVE_TYPE_OPTIONS, LIMITS
 from database.users import get_user_profile, generate_user_hash
-from database.posts import create_post, find_posts, get_post, update_post, delete_post
+from database.posts import SEARCH_FIELDS, create_post, find_posts, get_post, update_post, delete_post
 from database.evaluations import get_post_user_actions, mark_post_read
 from database.bookmarks import is_bookmarked
 from database.images import assign_post_images
@@ -52,9 +53,18 @@ def api_get_posts():
         except ValueError:
             return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
+    # 맥에서 온 글자는 자모가 풀려 있을 수 있어 하나로 합친다
+    search = unicodedata.normalize("NFC", request.args.get("q", "")).strip()
+    search_field = request.args.get("in") or None
+    if len(search) > LIMITS["search"]:
+        return jsonify({"error": f"검색어는 {LIMITS['search']}자 이하로 입력해주세요."}), 400
+    if search_field and search_field not in SEARCH_FIELDS:
+        return jsonify({"error": "잘못된 검색 범위입니다."}), 400
+
     user_hash = generate_user_hash(email)
     hidden = (get_user_profile(email) or {}).get("hidden_sensitive_types", [])
-    posts, total_count = find_posts(POST_LIST_LIMIT, offset, user_hash, hidden_types=hidden, topic=topic, day=at)
+    posts, total_count = find_posts(POST_LIST_LIMIT, offset, user_hash, hidden_types=hidden, topic=topic, day=at,
+                                    search=search, search_field=search_field)
 
     return jsonify({"posts": posts, "topics": POST_TOPICS, "has_more": offset + len(posts) < total_count, "total_count": total_count})
 

@@ -5,6 +5,7 @@ import PostTypeLabel from '../components/PostTypeLabel.vue'
 import { allTopics } from '../topics'
 import { ArrowLeft, Shield, Trash2, CheckCircle } from 'lucide-vue-next'
 import { API_URL } from '../config'
+import { clearPostLists } from '../postListCache'
 
 const router = useRouter()
 const posts = ref([])
@@ -45,6 +46,7 @@ async function clearReport(postId) {
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '신고 해제에 실패했습니다.')
+    clearPostLists()
     await loadPosts()
   } catch (error) {
     errorMessage.value = error.message
@@ -58,6 +60,7 @@ async function vote(postId, valid) {
   })
   const data = await response.json()
   if (!response.ok) throw new Error(data.error || '신고 처리에 실패했습니다.')
+  clearPostLists()
   await loadPosts()
 }
 
@@ -68,6 +71,7 @@ async function voteTarget(kind, id, valid) {
   })
   const data = await response.json()
   if (!response.ok) throw new Error(data.error || '신고 처리에 실패했습니다.')
+  clearPostLists()
   await loadPosts()
 }
 
@@ -84,6 +88,7 @@ async function forceDelete(postId) {
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '게시글 삭제에 실패했습니다.')
+    clearPostLists()
     await loadPosts()
   } catch (error) {
     errorMessage.value = error.message

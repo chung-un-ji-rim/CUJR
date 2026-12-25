@@ -12,6 +12,7 @@ import {
   loadPostSettings,
 } from '../post_settings'
 import { API_URL } from '../config'
+import { clearPostLists } from '../postListCache'
 
 const router = useRouter()
 const route = useRoute()
@@ -243,6 +244,7 @@ async function submitPost() {
     }
 
     const postId = isEdit.value ? route.params.id : data.id
+    clearPostLists()
     published = true // 서버가 임시저장을 이 글로 전환했으므로, 화면을 벗어날 때 다시 저장하지 않음
     router.replace(`/post/${postId}`)
   } catch (error) {

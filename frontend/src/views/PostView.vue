@@ -20,6 +20,7 @@ import { renderMarkdown } from '../markdown'
 import { sensitiveTypeLabel, limits, loadPostSettings } from '../post_settings'
 import { API_URL, profileImageSrc } from '../config'
 import { fetchMe, clearMe } from '../me'
+import { clearPostLists } from '../postListCache'
 const router = useRouter()
 const route = useRoute()
 
@@ -122,6 +123,11 @@ async function loadData() {
   }
 }
 
+// #은 똑같은 태그만 찾지만 띄어쓰기에서 끊기므로, 띄어쓴 태그는 태그 범위로 찾는다
+function tagQuery(tag) {
+  return /\s/.test(tag) ? { q: tag, in: 'tag' } : { q: `#${tag}` }
+}
+
 function isMyPost() {
   return post.value?.author_hash === currentUserHash.value
 }
@@ -162,6 +168,7 @@ async function submitComment(parentId = null) {
       throw new Error(data.error || '댓글 작성에 실패했습니다.')
     }
 
+    clearPostLists()
     commentInput.value = ''
     cancelReply()
     comments.value.push({
@@ -228,6 +235,7 @@ async function removeComment(commentId) {
       throw new Error(data.error || '댓글 삭제에 실패했습니다.')
     }
 
+    clearPostLists()
     comments.value = comments.value.filter(
       (comment) => comment.id !== commentId && comment.parent_id !== commentId,
     )
@@ -257,6 +265,7 @@ async function removePost() {
       throw new Error(data.error || '게시글 삭제에 실패했습니다.')
     }
 
+    clearPostLists()
     router.replace('/home')
   } catch (error) {
     errorMessage.value = error.message
@@ -397,6 +406,7 @@ async function submitResponseComment(appendage) {
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '리스폰스 댓글 작성에 실패했습니다.')
+    clearPostLists()
     responseCommentInputs.value[appendage.id] = ''
     appendage.comments.push({
       id: data.id,
@@ -450,6 +460,7 @@ async function removeResponseComment(appendage, commentId) {
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '댓글 삭제에 실패했습니다.')
+    clearPostLists()
     appendage.comments = appendage.comments.filter(
       (comment) => comment.id !== commentId && comment.parent_id !== commentId,
     )
@@ -555,6 +566,7 @@ async function removeAppendage(appendageId) {
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '리스폰스 삭제에 실패했습니다.')
+    clearPostLists() // 딸린 댓글도 지워져 댓글 수가 달라진다
     appendages.value = appendages.value.filter((appendage) => appendage.id !== appendageId)
   } catch (error) {
     errorMessage.value = error.message
@@ -650,7 +662,9 @@ onMounted(() => {
         </div>
 
         <div v-if="post.tags?.length" class="post-tags">
-          <span v-for="tag in post.tags" :key="tag">#{{ tag }}</span>
+          <RouterLink v-for="tag in post.tags" :key="tag" :to="{ path: '/home', query: tagQuery(tag) }"
+            >#{{ tag }}</RouterLink
+          >
         </div>
 
         <div class="engagement-panel">
@@ -1142,7 +1156,8 @@ onMounted(() => {
   gap: 8px;
 }
 
-.post-tags span {
+.post-tags a {
+  text-decoration: none;
   padding: 6px 10px;
   border-radius: calc(12px * var(--radius-scale));
   background: var(--color-tag-soft);

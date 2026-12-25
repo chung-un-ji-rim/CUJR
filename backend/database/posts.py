@@ -1,5 +1,6 @@
 """게시글과 태그"""
 import json
+import re
 
 from database.core import now, get_db
 from database.profile_images import profile_image_sql
@@ -84,7 +85,46 @@ def _decode_post(post, tags):
     return post
 
 
-def find_post_rows(limit, offset, viewer_hash, hidden_types=(), topic=None, day=None, author_hash=None,
+# 검색할 때 본문에서 뺄 것: 이미지, 링크 주소, HTML 태그 (화면에 글자로 보이지 않는 부분)
+_IMAGE = re.compile(r"!\[[^\[\]]*\]\([^()]*\)")
+_LINK = re.compile(r"\[([^\[\]]*)\]\([^()]*\)")
+_HTML_TAG = re.compile(r"</?[A-Za-z][^<>]*>")
+
+SEARCH_FIELDS = {
+    "title": "p.title LIKE ? ESCAPE '\\'",
+    "tag": """EXISTS (SELECT 1 FROM post_tags st JOIN tags t ON t.id = st.tag_id
+              WHERE st.post_id = p.id AND t.name LIKE ? ESCAPE '\\')""",
+    # 화면에 보이는 이름으로 찾는다. 공지는 쓴 사람 대신 '공지'로 보인다
+    "author": """CASE WHEN p.is_notice = 1 THEN '공지' ELSE (
+                SELECT COALESCE(NULLIF(su.name, ''), substr(su.email, 1, instr(su.email, '@') - 1))
+                FROM users su WHERE su.user_hash = p.author_hash) END LIKE ? ESCAPE '\\'""",
+    "content": "searchable_text(p.content) LIKE ? ESCAPE '\\'",
+}
+
+
+def _searchable_text(content):
+    return _HTML_TAG.sub("", _LINK.sub(r"\1", _IMAGE.sub("", content or "")))
+
+
+def _search_conditions(search, field):
+    """띄어쓴 낱말이 모두 들어 있는 글을 찾는 (조건 목록, 값 목록). #낱말은 이름이 똑같은 태그만 찾는다."""
+    where, params = [], []
+    for word in search.split():
+        exact_tag = word.startswith("#") and len(word) > 1
+        if exact_tag:
+            word = word[1:]
+        pattern = re.sub(r"([\\%_])", r"\\\1", word)
+        if exact_tag:
+            conditions = [SEARCH_FIELDS["tag"]]
+        else:
+            pattern = f"%{pattern}%"
+            conditions = [SEARCH_FIELDS[field]] if field else list(SEARCH_FIELDS.values())
+        where.append(f"({' OR '.join(conditions)})")
+        params += [pattern] * len(conditions)
+    return where, params
+
+
+def find_post_rows(limit, offset, viewer_hash, hidden_types=(), topic=None, day=None, author_hash=None, search="", search_field=None,
                    columns="p.id", join="", join_params=(), order="p.created_at DESC, p.id DESC"):
     """조건에 맞는 글의 한 페이지와 전체 개수를 돌려준다: (rows, total_count)
 
@@ -108,9 +148,15 @@ def find_post_rows(limit, offset, viewer_hash, hidden_types=(), topic=None, day=
     if day:  # 한국 날짜 (core.local_date와 같은 기준)
         where.append("date(p.created_at, '+9 hours') = ?")
         params.append(day)
+    if search:
+        search_where, search_params = _search_conditions(search, search_field)
+        where += search_where
+        params += search_params
     source = f"FROM posts p {join} WHERE {' AND '.join(where)}"
 
     with get_db() as conn:
+        if search:
+            conn.create_function("searchable_text", 1, _searchable_text, deterministic=True)
         total_count = conn.execute(f"SELECT COUNT(*) {source}", params).fetchone()[0]
         rows = conn.execute(
             f"SELECT {columns} {source} ORDER BY {order} LIMIT ? OFFSET ?", (*params, limit, offset)

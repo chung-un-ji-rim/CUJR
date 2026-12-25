@@ -35,6 +35,7 @@
     "response": 5000,
     "report_reason": 500,
     "name": 30,
+    "search": 100,
     "image_name": 80,
     "post_image_mb": 5,
     "profile_image_mb": 5
