@@ -21,7 +21,7 @@ import {
   FolderOpen,
   TreeDeciduous,
   Gamepad2,
-  Backpack,
+  Palette,
 } from 'lucide-vue-next'
 import { API_URL } from '../config'
 import { loadInventory } from '../inventory'
@@ -266,8 +266,8 @@ onMounted(async () => {
           </button>
 
           <button @click="openInventory">
-            <Backpack :size="16" />
-            보관함
+            <Palette :size="16" />
+            꾸미기
           </button>
 
           <!-- 아직 페이지가 없는 항목 -->

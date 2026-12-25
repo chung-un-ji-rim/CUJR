@@ -1,10 +1,9 @@
-"""게시글 평가: 퀄리티 평점, 추천, 인정"""
+"""게시글 평가: 퀄리티 평점, 일지 미인정"""
 from flask import Blueprint, request, jsonify
 
 from database.users import generate_user_hash
-from database.settings import get_recognition_threshold
 from database.posts import get_post
-from database.evaluations import rate_post, toggle_recommendation, get_post_recognition_ratio
+from database.evaluations import rate_post, toggle_recommendation, is_post_recognized
 from api.common import (
     require_login,
 )
@@ -43,25 +42,15 @@ def api_rate_post(post_id):
     })
 
 
-@evaluations_bp.route("/api/posts/<int:post_id>/recommend", methods=["POST"])
-def api_toggle_recommend(post_id):
-    email, error = require_login()
-    if error:
-        return error
-
-    if not get_post(post_id):
-        return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
-
-    recommended = toggle_recommendation(post_id, generate_user_hash(email))
-    return jsonify({"recommended": recommended})
-
-
 @evaluations_bp.route("/api/posts/<int:post_id>/recognition", methods=["POST"])
 def api_toggle_recognition(post_id):
     email, error = require_login()
     if error:
         return error
-    if not get_post(post_id):
+    post = get_post(post_id)
+    if not post:
         return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
+    if not post["recognition_open"]:
+        return jsonify({"error": "작성된 지 1주가 지난 글은 일지 인정 집계가 끝났습니다."}), 409
     rejected = toggle_recommendation(post_id, generate_user_hash(email))
-    return jsonify({"unrecognized": rejected, "recognized": get_post_recognition_ratio(post_id) <= get_recognition_threshold()})
+    return jsonify({"unrecognized": rejected, "recognized": is_post_recognized(post_id)})

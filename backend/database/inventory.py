@@ -1,4 +1,4 @@
-"""보관함: 회원이 받은 꾸미기 아이템"""
+"""꾸미기: 회원이 받은 꾸미기 아이템"""
 from database.core import now, get_db
 
 SKIN = "skin"

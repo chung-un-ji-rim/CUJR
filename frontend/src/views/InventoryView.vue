@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Backpack, Check, Lock } from 'lucide-vue-next'
+import { ArrowLeft, Palette, Check, Lock } from 'lucide-vue-next'
 import SkinPreview from '../components/SkinPreview.vue'
 import { getSkin, setSkin } from '../theme'
 import { loadAllSkinImages } from '../skins/images'
@@ -50,7 +50,7 @@ async function load() {
       router.replace('/')
       return
     }
-    errorMessage.value = '보관함을 불러오지 못했습니다.'
+    errorMessage.value = '테마를 불러오지 못했습니다.'
   }
   loading.value = false
 }
@@ -67,8 +67,8 @@ onMounted(() => {
       <button class="back-button" aria-label="뒤로가기" @click="router.push('/home')">
         <ArrowLeft :size="21" />
       </button>
-      <Backpack :size="19" />
-      <h1>보관함</h1>
+      <Palette :size="19" />
+      <h1>꾸미기</h1>
     </header>
 
     <div v-if="loading" class="content state">불러오는 중...</div>

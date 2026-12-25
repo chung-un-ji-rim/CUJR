@@ -1,4 +1,4 @@
-"""보관함: 내 테마 조회, 관리자의 테마 지급과 회수"""
+"""꾸미기: 내 테마 조회, 관리자의 테마 지급과 회수"""
 import re
 
 from flask import Blueprint, request, jsonify

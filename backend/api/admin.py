@@ -2,7 +2,7 @@
 from flask import Blueprint, request, jsonify
 
 from database.address_list import get_address_list, add_address, delete_address
-from database.settings import get_recognition_threshold, get_setting, set_app_setting
+from database.settings import get_setting, set_app_setting
 from database.curator import set_curator, get_curator_candidates
 from database.users import generate_user_hash
 from api.common import (
@@ -88,18 +88,15 @@ def api_settings():
     if request.method == "PUT":
         data = request.get_json(silent=True) or {}
         try:
-            threshold = float(data.get("recognition_threshold"))
             report_trigger_count = int(data.get("report_trigger_count", get_setting("report_trigger_count", 2)))
             report_valid_ratio = float(data.get("report_valid_ratio", get_setting("report_valid_ratio", 0.5)))
         except (TypeError, ValueError):
             return jsonify({"error": "비율은 숫자여야 합니다."}), 400
-        if not 0 <= threshold <= 1 or report_trigger_count < 1 or not 0 <= report_valid_ratio <= 1:
+        if report_trigger_count < 1 or not 0 <= report_valid_ratio <= 1:
             return jsonify({"error": "비율은 0~1 사이여야 합니다."}), 400
-        set_app_setting("recognition_threshold", threshold)
         set_app_setting("report_trigger_count", report_trigger_count)
         set_app_setting("report_valid_ratio", report_valid_ratio)
     return jsonify({
-        "recognition_threshold": get_recognition_threshold(),
         "report_trigger_count": int(float(get_setting("report_trigger_count", 2))),
         "report_valid_ratio": float(get_setting("report_valid_ratio", 0.5)),
     })

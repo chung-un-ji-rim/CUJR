@@ -1,4 +1,4 @@
-// 보관함: 어떤 테마(스킨)를 쓸 수 있는지 서버에 물어본다. 장착한 테마는 theme.js가 기기에 저장한다.
+// 꾸미기 화면: 어떤 테마(스킨)를 쓸 수 있는지 서버에 물어본다. 장착한 테마는 theme.js가 기기에 저장한다.
 import { SKINS } from './skins'
 import { getSkin, setSkin } from './theme'
 import { API_URL } from './config'
@@ -8,7 +8,7 @@ import { API_URL } from './config'
 export async function loadInventory() {
   const response = await fetch(`${API_URL}/api/inventory`, { credentials: 'include' })
   if (!response.ok) {
-    const error = new Error('보관함을 불러오지 못했습니다.')
+    const error = new Error('테마를 불러오지 못했습니다.')
     error.status = response.status
     throw error
   }
