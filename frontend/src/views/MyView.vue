@@ -23,8 +23,10 @@ import { API_URL } from '../config'
 const router = useRouter()
 const route = useRoute()
 
-// 'mine' = 내가 쓴 글, 'saved' = 저장한 글. 글을 보고 뒤로 와도 유지되도록 주소(?tab=saved)에 남긴다
-const activeTab = ref(route.query.tab === 'saved' ? 'saved' : 'mine')
+// 'mine' = 내가 쓴 글, 'responses' = 내가 리스폰스를 단 글, 'saved' = 저장한 글.
+// 글을 보고 뒤로 와도 유지되도록 주소(?tab=saved)에 남긴다
+const TAB_PATHS = { mine: '/api/my/posts', responses: '/api/my/responses', saved: '/api/my/bookmarks' }
+const activeTab = ref(['responses', 'saved'].includes(route.query.tab) ? route.query.tab : 'mine')
 let latestRequest = 0
 
 const posts = ref([])
@@ -103,7 +105,6 @@ function formatCalendarDay(value) {
 
 async function fetchPosts(append = false) {
   const requestId = ++latestRequest
-  const saved = activeTab.value === 'saved'
   if (append) loadingMore.value = true
   else loading.value = true
   errorMessage.value = ''
@@ -111,10 +112,10 @@ async function fetchPosts(append = false) {
   try {
     const params = new URLSearchParams()
     if (selectedTopic.value) params.set('topic', selectedTopic.value)
-    if (selectedDate.value && !saved) params.set('at', selectedDate.value)
+    if (selectedDate.value && activeTab.value === 'mine') params.set('at', selectedDate.value)
     if (append) params.set('offset', posts.value.length)
     const query = params.toString() ? `?${params.toString()}` : ''
-    const path = saved ? '/api/my/bookmarks' : '/api/my/posts'
+    const path = TAB_PATHS[activeTab.value]
     const response = await fetch(`${API_URL}${path}${query}`, { credentials: 'include' })
 
     if (response.status === 401) {
@@ -161,7 +162,7 @@ function selectTab(tab) {
   if (activeTab.value === tab) return
   activeTab.value = tab
   selectedTopic.value = ''
-  router.replace({ query: tab === 'saved' ? { tab } : {} })
+  router.replace({ query: tab === 'mine' ? {} : { tab } })
   fetchPosts()
 }
 
@@ -257,6 +258,9 @@ onMounted(() => {
         <button type="button" :class="{ active: activeTab === 'mine' }" @click="selectTab('mine')">
           내 글
         </button>
+        <button type="button" :class="{ active: activeTab === 'responses' }" @click="selectTab('responses')">
+          내 리스폰스
+        </button>
         <button type="button" :class="{ active: activeTab === 'saved' }" @click="selectTab('saved')">
           저장한 글
         </button>
@@ -323,6 +327,11 @@ onMounted(() => {
           <strong>저장한 글이 없습니다.</strong>
           <span>글 아래의 저장 버튼을 누르면 여기에 모입니다.</span>
         </template>
+        <template v-else-if="activeTab === 'responses'">
+          <MessageCircle :size="35" />
+          <strong>작성한 리스폰스가 없습니다.</strong>
+          <span>다른 회원의 글에 리스폰스를 달면 원글과 함께 여기에 모입니다.</span>
+        </template>
         <template v-else>
           <MessageCircle :size="35" />
           <strong>작성한 글이 없습니다.</strong>
@@ -357,6 +366,11 @@ onMounted(() => {
             <h2><PostTypeLabel :type="post.post_type" />{{ post.title }}</h2>
             <p v-if="!post.sensitive_types?.length" class="post-preview">{{ toPlainText(post.content) }}</p>
 
+            <div v-if="post.my_response" class="my-response">
+              <strong>내 리스폰스 · {{ post.my_response.recognized ? '인정' : '미인정' }}</strong>
+              <p>{{ post.my_response.content }}</p>
+            </div>
+
             <div class="post-bottom">
               <div class="author">
                 <img v-if="post.author_image" :src="post.author_image" alt="" />
@@ -378,7 +392,7 @@ onMounted(() => {
               <BookmarkX :size="15" /> 저장 취소
             </button>
           </div>
-          <div v-else class="post-actions">
+          <div v-else-if="activeTab === 'mine'" class="post-actions">
             <button type="button" class="edit-button" @click.stop="editPost(post.id)">
               <Pencil :size="15" /> 수정
             </button>
@@ -697,6 +711,29 @@ onMounted(() => {
 .post-preview {
   color: var(--color-text-muted);
   font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.my-response {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: calc(9px * var(--radius-scale));
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: 13px;
+}
+.my-response strong {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.my-response p {
+  margin: 4px 0 0;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow: hidden;

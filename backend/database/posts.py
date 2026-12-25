@@ -2,7 +2,7 @@
 import json
 
 from database.core import now, get_db
-from database.recognition import in_window_sql, is_recognition_open, is_recognized
+from database.recognition import in_window_sql, is_recognition_open, is_recognized, is_response_open
 
 
 def create_post(title, content, topic, source_info, tags, author_hash, is_notice=False, sensitive_types=None, topics=None, post_type=""):
@@ -76,6 +76,7 @@ def _decode_post(post):
         except (TypeError, json.JSONDecodeError): post[field] = []
     post["journal_recognized"] = is_recognized(post["unrecognized_count"], post.pop("window_read_count"))
     post["recognition_open"] = is_recognition_open(post["created_at"])
+    post["response_open"] = is_response_open(post["created_at"])
     return post
 
 

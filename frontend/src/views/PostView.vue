@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import PostTypeLabel from '../components/PostTypeLabel.vue'
 import {
@@ -379,6 +379,9 @@ async function toggleResponseRecognition(appendage) {
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '처리하지 못했습니다.')
     appendage.recognized = data.recognized ? 1 : 0
+    sortAppendages()
+    await nextTick()
+    showResponse(appendage.id)
   } catch (error) {
     errorMessage.value = error.message
   }
@@ -466,6 +469,30 @@ function handleResponseScroll(event) {
   if (width) currentResponseIndex.value = Math.round(event.currentTarget.scrollLeft / width)
 }
 
+// 인정된 리스폰스가 왼쪽에 오게 한다 (서버의 정렬과 같게)
+function sortAppendages() {
+  appendages.value.sort(
+    (left, right) =>
+      right.recognized - left.recognized ||
+      new Date(left.created_at) - new Date(right.created_at) ||
+      left.id - right.id,
+  )
+}
+
+function showResponse(appendageId) {
+  const track = responseTrack.value
+  const index = appendages.value.findIndex((appendage) => appendage.id === appendageId)
+  if (track && index >= 0) track.scrollTo({ left: index * track.clientWidth })
+}
+
+// 리스폰스를 쓸 수 없는 이유. 쓸 수 있으면 빈 문자열
+const responseBlockedReason = computed(() => {
+  if (isMyPost()) return '본인 글에는 리스폰스를 작성할 수 없습니다.'
+  if (appendages.value.some(isMyAppendage)) return '이 글에 이미 리스폰스를 작성했습니다.'
+  if (!post.value?.response_open) return '작성된 지 1주가 지난 글에는 리스폰스를 작성할 수 없습니다.'
+  return ''
+})
+
 async function submitAppendage() {
   if (!appendageInput.value.trim()) return
 
@@ -490,7 +517,12 @@ async function submitAppendage() {
       author_hash: currentUserHash.value,
       author_name: currentUserName.value,
       author_image: currentUserImage.value,
+      recognized: 1,
+      comments: [],
     })
+    sortAppendages()
+    await nextTick()
+    showResponse(data.id)
   } catch (error) {
     errorMessage.value = error.message
   }
@@ -823,7 +855,8 @@ onMounted(() => {
           리스폰스 {{ appendages.length }}개
         </h2>
 
-        <div class="comment-write">
+        <p v-if="responseBlockedReason" class="response-blocked">{{ responseBlockedReason }}</p>
+        <div v-else class="comment-write">
           <textarea
             v-model="appendageInput"
             placeholder="리스폰스를 입력해주세요."
@@ -1361,6 +1394,11 @@ textarea:focus {
   cursor: pointer;
   border: 0 solid;
   border-image: var(--button-frame);
+}
+
+.response-blocked {
+  color: var(--color-text-muted);
+  font-size: 13px;
 }
 
 .no-comments {
