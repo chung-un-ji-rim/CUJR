@@ -20,6 +20,7 @@ import { renderMarkdown } from '../markdown'
 import { sensitiveTypeLabel, limits, loadPostSettings } from '../post_settings'
 import { API_URL, profileImageSrc } from '../config'
 import { fetchMe, clearMe } from '../me'
+import { clearPostLists } from '../postListCache'
 const router = useRouter()
 const route = useRoute()
 
@@ -167,6 +168,7 @@ async function submitComment(parentId = null) {
       throw new Error(data.error || '댓글 작성에 실패했습니다.')
     }
 
+    clearPostLists()
     commentInput.value = ''
     cancelReply()
     comments.value.push({
@@ -233,6 +235,7 @@ async function removeComment(commentId) {
       throw new Error(data.error || '댓글 삭제에 실패했습니다.')
     }
 
+    clearPostLists()
     comments.value = comments.value.filter(
       (comment) => comment.id !== commentId && comment.parent_id !== commentId,
     )
@@ -262,6 +265,7 @@ async function removePost() {
       throw new Error(data.error || '게시글 삭제에 실패했습니다.')
     }
 
+    clearPostLists()
     router.replace('/home')
   } catch (error) {
     errorMessage.value = error.message
@@ -402,6 +406,7 @@ async function submitResponseComment(appendage) {
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '리스폰스 댓글 작성에 실패했습니다.')
+    clearPostLists()
     responseCommentInputs.value[appendage.id] = ''
     appendage.comments.push({
       id: data.id,
@@ -455,6 +460,7 @@ async function removeResponseComment(appendage, commentId) {
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '댓글 삭제에 실패했습니다.')
+    clearPostLists()
     appendage.comments = appendage.comments.filter(
       (comment) => comment.id !== commentId && comment.parent_id !== commentId,
     )
@@ -560,6 +566,7 @@ async function removeAppendage(appendageId) {
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '리스폰스 삭제에 실패했습니다.')
+    clearPostLists() // 딸린 댓글도 지워져 댓글 수가 달라진다
     appendages.value = appendages.value.filter((appendage) => appendage.id !== appendageId)
   } catch (error) {
     errorMessage.value = error.message

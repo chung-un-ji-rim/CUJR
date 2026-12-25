@@ -137,6 +137,7 @@ frontend/src/
   router/index.js     라우트
   config.js           API_URL(백엔드 주소)과 profileImageSrc(프로필 사진 주소)를 정의하는 유일한 곳. 다른 파일은 여기서 import
   me.js               내 정보(fetchMe). 1분 동안 기억하므로 로그아웃·프로필 변경·401 뒤에는 clearMe()를 부를 것
+  postListCache.js    홈 글 목록과 검색 결과를 1분 동안 기억. 글이나 댓글을 쓰고 고치고 지우는 기능을 추가하면 성공 뒤에 clearPostLists()를 부를 것
   install.js          PWA 설치 상태 (main.js에서 가장 먼저 import)
   post_settings.js    글 설정을 서버에서 받아 두는 곳. 대분야·글 유형·민감 유형 목록과 글자 수 제한(limits)을 화면에 직접 적지 말고 여기서 꺼내 쓸 것
   theme.js            테마·글꼴 설정 (localStorage)

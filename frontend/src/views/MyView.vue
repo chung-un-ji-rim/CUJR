@@ -19,6 +19,7 @@ import {
   BookmarkX,
 } from 'lucide-vue-next'
 import { API_URL, profileImageSrc } from '../config'
+import { clearPostLists } from '../postListCache'
 
 const router = useRouter()
 const route = useRoute()
@@ -218,6 +219,7 @@ async function confirmDelete() {
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '게시글 삭제에 실패했습니다.')
+    clearPostLists()
 
     posts.value = posts.value.filter((post) => post.id !== deleteTarget.value.id)
     closeDeletePopup()

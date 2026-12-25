@@ -28,6 +28,7 @@ import {
 import { API_URL, profileImageSrc } from '../config'
 import { fetchMe, clearMe } from '../me'
 import { checkEquippedSkin } from '../inventory'
+import { getPostList, savePostList, postListVersion } from '../postListCache'
 
 const router = useRouter()
 const route = useRoute()
@@ -56,6 +57,7 @@ const loadingMore = ref(false)
 const selectedDate = ref('')
 const totalCount = ref(0)
 let latestRequest = 0
+let listSavedAt = 0 // 지금 목록의 첫 페이지를 받은 시각
 
 // 검색어와 범위는 주소(?q=검색어&in=title)에 남겨, 글을 보고 뒤로 와도 결과가 유지되게 한다
 const SEARCH_FIELDS = [
@@ -90,18 +92,37 @@ async function fetchUser() {
 
 async function fetchPosts(append = false) {
   const requestId = ++latestRequest
-  if (append) loadingMore.value = true
-  else loading.value = true
+  const version = postListVersion()
   errorMessage.value = ''
 
+  const params = new URLSearchParams()
+  if (selectedTopic.value) params.set('topic', selectedTopic.value)
+  if (selectedDate.value) params.set('at', selectedDate.value)
+  if (searchQuery.value) {
+    params.set('q', searchQuery.value)
+    if (searchField.value) params.set('in', searchField.value)
+  }
+  const listKey = params.toString()
+
+  const saved = append ? null : getPostList(listKey)
+  if (saved) {
+    posts.value = saved.posts
+    topics.value = saved.topics
+    hasMore.value = saved.hasMore
+    totalCount.value = saved.totalCount
+    listSavedAt = saved.savedAt
+    loading.value = false
+    loadingMore.value = false
+    return
+  }
+
+  if (append) loadingMore.value = true
+  else {
+    loading.value = true
+    loadingMore.value = false
+  }
+
   try {
-    const params = new URLSearchParams()
-    if (selectedTopic.value) params.set('topic', selectedTopic.value)
-    if (selectedDate.value) params.set('at', selectedDate.value)
-    if (searchQuery.value) {
-      params.set('q', searchQuery.value)
-      if (searchField.value) params.set('in', searchField.value)
-    }
     if (append) params.set('offset', posts.value.length)
     const query = params.toString() ? `?${params.toString()}` : ''
 
@@ -127,6 +148,18 @@ async function fetchPosts(append = false) {
     topics.value = data.topics
     hasMore.value = data.has_more === true
     totalCount.value = data.total_count
+    if (!append) listSavedAt = Date.now()
+    savePostList(
+      listKey,
+      version,
+      {
+        posts: posts.value,
+        topics: topics.value,
+        hasMore: hasMore.value,
+        totalCount: totalCount.value,
+      },
+      listSavedAt,
+    )
   } catch (error) {
     if (requestId === latestRequest) errorMessage.value = error.message
   } finally {
