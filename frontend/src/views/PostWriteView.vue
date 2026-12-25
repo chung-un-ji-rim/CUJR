@@ -636,7 +636,7 @@ onBeforeUnmount(() => {
   width: 37px;
   height: 37px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-surface);
   display: grid;
   place-items: center;
@@ -647,8 +647,9 @@ onBeforeUnmount(() => {
   max-width: 760px;
   margin: 25px auto;
   padding: 25px;
-  border-radius: 16px;
-  border: 1px solid var(--color-border);
+  border-radius: calc(16px * var(--radius-scale));
+  box-shadow: var(--shadow-surface);
+  border: var(--border-width) var(--border-style) var(--color-border);
   background: var(--color-surface);
   display: flex;
   flex-direction: column;
@@ -666,8 +667,8 @@ onBeforeUnmount(() => {
 .form select,
 .form textarea {
   width: 100%;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 10px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(10px * var(--radius-scale));
   padding: 12px;
   font: inherit;
   font-size: 14px;
@@ -705,7 +706,7 @@ onBeforeUnmount(() => {
   width: 68px;
   height: 46px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-primary-soft);
   color: var(--color-link);
   font-weight: 700;
@@ -726,7 +727,7 @@ onBeforeUnmount(() => {
 
 .tag-chip {
   border: 0;
-  border-radius: 999px;
+  border-radius: calc(999px * var(--radius-scale));
   background: var(--color-divider);
   color: var(--color-text-secondary);
   padding: 7px 10px;
@@ -742,7 +743,7 @@ onBeforeUnmount(() => {
   height: 48px;
   margin-top: 15px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-weight: 700;
@@ -761,8 +762,8 @@ onBeforeUnmount(() => {
 .draft-notice {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--color-primary-soft-border);
-  border-radius: 8px;
+  border: var(--border-width) var(--border-style) var(--color-primary-soft-border);
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-primary-soft);
   color: var(--color-link);
   font-size: 13px;
@@ -784,8 +785,8 @@ onBeforeUnmount(() => {
 .preview {
   margin-top: 8px;
   padding: 12px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 10px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-surface-muted);
 }
 
@@ -800,7 +801,7 @@ onBeforeUnmount(() => {
 .image-upload-panel {
   margin-top: 0;
   padding: 10px;
-  border: 1px solid var(--color-border-strong);
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
   border-bottom: 0;
   background: var(--color-bg);
 }
@@ -808,8 +809,8 @@ onBeforeUnmount(() => {
 .image-file-field {
   height: 40px;
   min-width: 0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-surface);
   display: flex;
   align-items: center;
@@ -825,7 +826,7 @@ onBeforeUnmount(() => {
 .file-button {
   height: 28px;
   border: 0;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--radius-scale));
   background: var(--color-primary-soft);
   color: var(--color-link);
   display: inline-flex;
@@ -848,8 +849,8 @@ onBeforeUnmount(() => {
 
 .image-upload-fields > input {
   width: 100%;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(8px * var(--radius-scale));
   padding: 0 10px;
   background: var(--color-surface);
   font: inherit;
@@ -880,7 +881,7 @@ onBeforeUnmount(() => {
   width: 120px;
   height: 40px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-primary);
   color: var(--color-on-primary);
   display: inline-flex;
@@ -927,7 +928,7 @@ onBeforeUnmount(() => {
   color: var(--color-text);
   text-align: left;
   padding: 10px;
-  border-radius: 8px 8px 0 0;
+  border-radius: calc(8px * var(--radius-scale)) calc(8px * var(--radius-scale)) 0 0;
 }
 
 .uploaded-image-header span:nth-child(n + 3) {
@@ -940,7 +941,7 @@ onBeforeUnmount(() => {
   gap: 12px;
   box-sizing: border-box;
   padding: 10px;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--border-width) var(--border-style) var(--color-border);
   align-items: center;
   cursor: pointer;
   transition: background 0.15s ease;
@@ -965,7 +966,7 @@ onBeforeUnmount(() => {
   width: 92px;
   height: 36px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-danger-soft);
   color: var(--color-danger);
   display: inline-flex;
@@ -989,8 +990,8 @@ onBeforeUnmount(() => {
 
 .notice-checkbox {
   height: 44px;
-  border: 1px solid var(--color-primary-soft-border);
-  border-radius: 10px;
+  border: var(--border-width) var(--border-style) var(--color-primary-soft-border);
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-primary-soft);
   display: flex;
   align-items: center;
@@ -1017,8 +1018,8 @@ onBeforeUnmount(() => {
 
 .post-type-options button {
   height: 42px;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(9px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text-secondary);
   font: inherit;
@@ -1041,8 +1042,8 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin-top: 8px;
   padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(12px * var(--radius-scale));
   background: var(--color-bg);
   overflow: visible;
 }
@@ -1057,8 +1058,8 @@ onBeforeUnmount(() => {
   gap: 7px;
   min-width: 0;
   padding: 8px 9px;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(9px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text-secondary);
   font-size: 12px;
@@ -1087,7 +1088,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   flex: 0 0 auto;
   padding: 7px 10px 7px 7px;
-  border-radius: 999px;
+  border-radius: calc(999px * var(--radius-scale));
   background: var(--color-primary-hover);
   color: var(--color-on-primary);
   font-size: 12px;
@@ -1111,8 +1112,8 @@ onBeforeUnmount(() => {
 .sensitive-fieldset {
   margin: 6px 0 0;
   padding: 14px;
-  border: 1px solid var(--color-warning-soft-border);
-  border-radius: 12px;
+  border: var(--border-width) var(--border-style) var(--color-warning-soft-border);
+  border-radius: calc(12px * var(--radius-scale));
   background: var(--color-warning-soft);
 }
 

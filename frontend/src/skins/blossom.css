@@ -1,0 +1,32 @@
+/* 벚꽃: 연분홍, 아주 둥근 모서리 */
+[data-skin='blossom'] {
+  /* 배경 */
+  --color-bg: light-dark(#fff5f8, #1d1318);
+  --color-surface: light-dark(#ffffff, #281a21);
+  --color-surface-muted: light-dark(#fdeaf0, #35232c);
+
+  /* 글자 */
+  --color-text: light-dark(#3a1f2b, #f6e6ec);
+  --color-text-secondary: light-dark(#6b4656, #d8bcc7);
+  --color-text-muted: light-dark(#85606f, #b091a0);
+  --color-text-subtle: light-dark(#b894a3, #86697a);
+
+  /* 테두리 */
+  --color-border: light-dark(#f8d7e2, #432c37);
+  --color-border-strong: light-dark(#efbfcf, #5a3b49);
+  --color-divider: light-dark(#fbe5ec, #38252e);
+
+  /* 주 색 (버튼·링크) */
+  --color-primary: light-dark(#c2386b, #c2386b);
+  --color-primary-hover: light-dark(#a32c58, #a32c58);
+  --color-on-primary: light-dark(#ffffff, #ffffff);
+  --color-link: light-dark(#b32f60, #ff9dbd);
+  --color-logo: light-dark(#b32f60, #ff9dbd);
+  --color-primary-soft: light-dark(#ffe9f0, #45202f);
+  --color-primary-soft-border: light-dark(#f9bdd0, #7a3a54);
+  --color-focus-ring: light-dark(#c2386b33, #ff9dbd59);
+
+  /* 형태 */
+  --radius-scale: 1.8;
+  --shadow-surface: 0 4px 14px light-dark(#c2386b1f, #00000059);
+}

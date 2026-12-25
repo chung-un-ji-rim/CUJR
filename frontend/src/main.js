@@ -1,5 +1,6 @@
 import './install' // 설치 이벤트를 놓치지 않게 가장 먼저
 import './assets/theme.css'
+import './skins' // 기본 값을 덮어쓰므로 theme.css 다음에
 import './assets/fonts.css'
 import { getFont, loadFont } from './theme'
 

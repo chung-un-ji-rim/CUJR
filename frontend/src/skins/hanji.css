@@ -1,0 +1,32 @@
+/* 한지: 종이빛 바탕에 먹선과 인주색, 각진 모서리 */
+[data-skin='hanji'] {
+  /* 배경 */
+  --color-bg: light-dark(#f5efe2, #1a1713);
+  --color-surface: light-dark(#fdf9ef, #23201a);
+  --color-surface-muted: light-dark(#ece3d0, #2e2a22);
+
+  /* 글자 */
+  --color-text: light-dark(#2a241b, #efe7d8);
+  --color-text-secondary: light-dark(#554a3a, #c9beaa);
+  --color-text-muted: light-dark(#6e6250, #a39882);
+  --color-text-subtle: light-dark(#a09378, #7a705e);
+
+  /* 테두리 */
+  --color-border: light-dark(#cdbfa3, #453f33);
+  --color-border-strong: light-dark(#b3a385, #5c5444);
+  --color-divider: light-dark(#ddd2bb, #38332a);
+
+  /* 주 색 (버튼·링크) */
+  --color-primary: light-dark(#a63a2b, #b5432f);
+  --color-primary-hover: light-dark(#872d21, #983625);
+  --color-on-primary: light-dark(#ffffff, #ffffff);
+  --color-link: light-dark(#983325, #f0957f);
+  --color-logo: light-dark(#983325, #f0957f);
+  --color-primary-soft: light-dark(#f7e4d9, #42241c);
+  --color-primary-soft-border: light-dark(#dfae9c, #7d4536);
+  --color-focus-ring: light-dark(#a63a2b33, #f0957f59);
+
+  /* 형태 */
+  --radius-scale: 0;
+  --radius-avatar: 0;
+}

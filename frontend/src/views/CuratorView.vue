@@ -163,7 +163,7 @@ onMounted(loadPosts)
   width: 38px;
   height: 38px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-surface);
   display: grid;
   place-items: center;
@@ -176,8 +176,9 @@ onMounted(loadPosts)
 }
 .report-card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(14px * var(--radius-scale));
+  box-shadow: var(--shadow-surface);
   padding: 18px;
   margin-bottom: 12px;
   display: flex;
@@ -204,7 +205,7 @@ onMounted(loadPosts)
 .actions button {
   height: 38px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   display: flex;
   align-items: center;
   gap: 6px;

@@ -1,8 +1,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Camera, Trash2, Save, User, Monitor, Sun, Moon } from 'lucide-vue-next'
-import { getTheme, setTheme, getFont, setFont, loadAllFonts } from '../theme'
+import { ArrowLeft, Camera, Trash2, Save, User, Monitor, Sun, Moon, Check } from 'lucide-vue-next'
+import { getTheme, setTheme, getSkin, setSkin, getFont, setFont, loadAllFonts } from '../theme'
+import { SKINS } from '../skins'
 import InstallAppButton from '../components/InstallAppButton.vue'
 import { isInstalled } from '../install'
 import { sensitiveOptions, limits, loadPostSettings } from '../post_settings'
@@ -21,6 +22,14 @@ const themeOptions = [
 function chooseTheme(value) {
   theme.value = value
   setTheme(value)
+}
+
+// 스킨: 색·테두리·모서리를 바꾸는 꾸미기 테마. 라이트/다크와 따로 고른다
+const skin = ref(getSkin())
+
+function chooseSkin(id) {
+  skin.value = id
+  setSkin(id)
 }
 
 // 글꼴: 테마와 마찬가지로 이 기기에만 저장되고 즉시 적용
@@ -266,8 +275,8 @@ onMounted(() => {
       </div>
 
       <div class="theme-section">
-        <div class="theme-title">테마</div>
-        <div class="theme-options" role="radiogroup" aria-label="테마">
+        <div class="theme-title">화면 밝기</div>
+        <div class="theme-options" role="radiogroup" aria-label="화면 밝기">
           <button
             v-for="option in themeOptions"
             :key="option.value"
@@ -279,6 +288,34 @@ onMounted(() => {
           >
             <component :is="option.icon" :size="16" />
             {{ option.label }}
+          </button>
+        </div>
+        <p class="theme-description">이 기기에만 적용되며, 선택하는 즉시 바뀝니다.</p>
+      </div>
+
+      <div class="theme-section">
+        <div class="theme-title">테마</div>
+        <div class="skin-options" role="radiogroup" aria-label="테마">
+          <!-- data-skin을 버튼에 붙이면 그 버튼 안에서만 해당 스킨이 적용돼 미리보기가 된다 -->
+          <button
+            v-for="option in SKINS"
+            :key="option.id"
+            type="button"
+            role="radio"
+            :data-skin="option.id"
+            :aria-checked="skin === option.id"
+            @click="chooseSkin(option.id)"
+          >
+            <span class="skin-sample" aria-hidden="true">
+              <span class="skin-sample-avatar"></span>
+              <span class="skin-sample-line"></span>
+              <span class="skin-sample-button"></span>
+            </span>
+            <span class="skin-name">
+              {{ option.name }}
+              <Check v-if="skin === option.id" :size="15" />
+            </span>
+            <span class="skin-description">{{ option.description }}</span>
           </button>
         </div>
         <p class="theme-description">이 기기에만 적용되며, 선택하는 즉시 바뀝니다.</p>
@@ -356,7 +393,7 @@ onMounted(() => {
   width: 38px;
   height: 38px;
   border: 0;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text);
   display: grid;
@@ -369,8 +406,9 @@ onMounted(() => {
   margin: 32px auto 0;
   background: var(--color-surface);
   padding: 28px 22px;
-  border-radius: 20px;
-  border: 1px solid var(--color-border);
+  border-radius: calc(20px * var(--radius-scale));
+  box-shadow: var(--shadow-surface);
+  border: var(--border-width) var(--border-style) var(--color-border);
 }
 
 .profile-section {
@@ -378,7 +416,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   padding-bottom: 30px;
-  border-bottom: 1px solid var(--color-divider);
+  border-bottom: var(--border-width) var(--border-style) var(--color-divider);
 }
 
 .profile-image-wrapper {
@@ -391,12 +429,12 @@ onMounted(() => {
 .default-profile {
   width: 112px;
   height: 112px;
-  border-radius: 50%;
+  border-radius: var(--radius-avatar);
 }
 
 .profile-image {
   object-fit: cover;
-  border: 1px solid var(--color-border);
+  border: var(--border-width) var(--border-style) var(--color-border);
 }
 
 .default-profile {
@@ -433,7 +471,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   border: 0;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--radius-scale));
   padding: 9px 13px;
   font-size: 13px;
   cursor: pointer;
@@ -459,8 +497,8 @@ onMounted(() => {
 .sensitive-settings {
   margin-top: 6px;
   padding: 16px;
-  border: 1px solid var(--color-warning-soft-border);
-  border-radius: 12px;
+  border: var(--border-width) var(--border-style) var(--color-warning-soft-border);
+  border-radius: calc(12px * var(--radius-scale));
   background: var(--color-warning-soft);
 }
 
@@ -511,8 +549,8 @@ onMounted(() => {
   justify-content: center;
   gap: 6px;
   padding: 10px 8px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 10px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text-secondary);
   font: inherit;
@@ -525,6 +563,77 @@ onMounted(() => {
   background: var(--color-primary-soft);
   color: var(--color-link);
   font-weight: 700;
+}
+
+.skin-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.skin-options button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 0;
+  border-radius: calc(12px * var(--radius-scale));
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.skin-options button[aria-checked='true'] {
+  box-shadow: 0 0 0 3px var(--color-primary);
+}
+
+.skin-sample {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding: 10px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(15px * var(--radius-scale));
+  background: var(--color-surface);
+  box-shadow: var(--shadow-surface);
+}
+
+.skin-sample-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-avatar);
+  background: var(--color-primary-soft-border);
+}
+
+.skin-sample-line {
+  flex: 1;
+  height: 5px;
+  background: var(--color-text-subtle);
+}
+
+.skin-sample-button {
+  width: 30px;
+  height: 18px;
+  border-radius: calc(8px * var(--radius-scale));
+  background: var(--color-primary);
+}
+
+.skin-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.skin-description {
+  color: var(--color-text-muted);
+  font-size: 12px;
 }
 
 .font-options {
@@ -540,8 +649,8 @@ onMounted(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 10px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 15px;
@@ -580,8 +689,8 @@ onMounted(() => {
 .form-section input {
   width: 100%;
   height: 46px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 10px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(10px * var(--radius-scale));
   padding: 0 13px;
   outline: none;
   font-size: 14px;
@@ -623,7 +732,7 @@ onMounted(() => {
   height: 48px;
   margin-top: 24px;
   border: 0;
-  border-radius: 11px;
+  border-radius: calc(11px * var(--radius-scale));
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-size: 14px;

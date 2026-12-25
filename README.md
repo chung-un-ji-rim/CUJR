@@ -89,6 +89,7 @@ npm run dev
 | 글자 수·태그 개수·이미지 크기 제한 | `backend/post_settings.json`의 `limits` |
 | 백엔드 주소 (프론트) | `frontend/src/config.js` (`VITE_API_URL`) |
 | 색과 다크 모드 | `frontend/src/assets/theme.css` |
+| 꾸미기 테마(스킨) 추가 | `frontend/src/skins/` (방법은 그 안의 `README.md`) |
 
 `post_settings.json`을 고친 뒤에는 백엔드가 자동으로 재시작됩니다(`python app.py`로 실행 중일 때). 화면은 새로고침하면 반영됩니다.
 

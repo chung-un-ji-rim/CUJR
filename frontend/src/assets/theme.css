@@ -39,10 +39,25 @@
  *   #facc15                         --color-star
  *   rgba(15, 23, 42, 0.45)          --color-overlay
  *   rgba(37, 99, 235, 0.18)         --color-focus-ring
+ *
+ * 스킨(꾸미기 테마)은 src/skins/*.css가 이 값들을 덮어쓴다. 아래 선택자의 [data-skin]은
+ * 스킨 미리보기 카드처럼 화면 일부에만 스킨을 입힐 때 기본값부터 다시 시작하게 한다.
+ * 스킨이 이길 수 있도록 선택자 우선순위를 모두 (0,1,0)으로 맞췄으니 :where()를 지우지 말 것.
  */
 
+/* 형태: 색과 무관해서 라이트/다크 공통. 기본값은 원래 화면과 같다 */
 :root,
-[data-theme="light"] {
+[data-skin] {
+  --radius-scale: 1; /* 모든 모서리에 곱하는 배율. 0 = 각지게, 1.5 = 더 둥글게 */
+  --radius-avatar: 50%; /* 프로필 사진 모양 */
+  --border-width: 1px;
+  --border-style: solid;
+  --shadow-surface: none; /* 글 카드·본문 상자의 그림자 */
+}
+
+:root,
+[data-theme="light"],
+[data-skin] {
   color-scheme: light;
 
   /* 배경 */
@@ -100,7 +115,8 @@
 }
 
 /* 다크 값: 한 번만 정의하고 아래 두 곳(명시적 선택 / OS 설정)에서 같이 쓴다 */
-[data-theme="dark"] {
+[data-theme="dark"],
+:where([data-theme="dark"]) [data-skin] {
   color-scheme: dark;
 
   --color-bg: #0f1420;
@@ -154,7 +170,8 @@
 
 /* data-theme을 지정하지 않았고 OS가 다크 모드일 때 → 다크 값과 동일 */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:where(:not([data-theme="light"])),
+  :where(:root:not([data-theme="light"])) [data-skin] {
     color-scheme: dark;
 
     --color-bg: #0f1420;

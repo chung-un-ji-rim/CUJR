@@ -463,7 +463,7 @@ onMounted(async () => {
   height: 66px;
   padding: 0 22px;
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--border-width) var(--border-style) var(--color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -495,7 +495,7 @@ onMounted(async () => {
 .user-info:focus-visible {
   outline: 2px solid var(--color-primary-soft-border);
   outline-offset: 4px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
 }
 
 .user-text {
@@ -517,7 +517,7 @@ onMounted(async () => {
 .avatar {
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: var(--radius-avatar);
   object-fit: cover;
 }
 
@@ -533,7 +533,7 @@ onMounted(async () => {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-surface-muted);
   display: grid;
   place-items: center;
@@ -547,8 +547,8 @@ onMounted(async () => {
   top: 45px;
   width: 165px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(12px * var(--radius-scale));
   padding: 6px;
   box-shadow: 0 8px 25px #0f172a18;
 }
@@ -561,7 +561,7 @@ onMounted(async () => {
   gap: 9px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: transparent;
   cursor: pointer;
   text-align: left;
@@ -612,8 +612,8 @@ onMounted(async () => {
   position: relative;
   width: 40px;
   height: 40px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 9px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(9px * var(--radius-scale));
   background: var(--color-surface);
   color: var(--color-link);
   padding: 0;
@@ -636,7 +636,7 @@ onMounted(async () => {
 }
 .load-more-button {
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   background: var(--color-primary-soft);
   color: var(--color-link);
   padding: 8px 12px;
@@ -676,7 +676,7 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   border: 0;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--radius-scale));
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-weight: 700;
@@ -697,10 +697,10 @@ onMounted(async () => {
 
 .topic-list button {
   flex-shrink: 0;
-  border: 1px solid var(--color-border);
+  border: var(--border-width) var(--border-style) var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-muted);
-  border-radius: 20px;
+  border-radius: calc(20px * var(--radius-scale));
   padding: 8px 13px;
   font-size: 12px;
   cursor: pointer;
@@ -721,8 +721,8 @@ onMounted(async () => {
 
 .notice-card {
   min-height: 54px;
-  border: 1px solid var(--color-primary-soft-border);
-  border-radius: 12px;
+  border: var(--border-width) var(--border-style) var(--color-primary-soft-border);
+  border-radius: calc(12px * var(--radius-scale));
   background: var(--color-primary-soft);
   display: flex;
   align-items: center;
@@ -737,7 +737,7 @@ onMounted(async () => {
 
 .notice-topic {
   flex-shrink: 0;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: var(--color-primary-soft);
   color: var(--color-link);
   padding: 5px 8px;
@@ -757,8 +757,8 @@ onMounted(async () => {
 .sensitive-badge {
   color: var(--color-warning);
   background: var(--color-warning-soft);
-  border: 1px solid var(--color-warning-soft-border);
-  border-radius: 999px;
+  border: var(--border-width) var(--border-style) var(--color-warning-soft-border);
+  border-radius: calc(999px * var(--radius-scale));
   padding: 3px 8px;
   font-size: 11px;
   font-weight: 700;
@@ -789,8 +789,9 @@ onMounted(async () => {
 
 .post-card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 15px;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(15px * var(--radius-scale));
+  box-shadow: var(--shadow-surface);
   padding: 18px;
   cursor: pointer;
   transition:
@@ -818,7 +819,7 @@ onMounted(async () => {
 
 .topic-badge {
   padding: 5px 9px;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--radius-scale));
   background: var(--color-primary-soft);
   color: var(--color-link);
   font-size: 11px;
@@ -865,7 +866,7 @@ onMounted(async () => {
 .mini-avatar {
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: var(--radius-avatar);
   object-fit: cover;
 }
 
@@ -910,7 +911,7 @@ onMounted(async () => {
   background: var(--color-primary-soft);
   color: var(--color-link);
   padding: 9px 14px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--radius-scale));
   cursor: pointer;
 }
 
