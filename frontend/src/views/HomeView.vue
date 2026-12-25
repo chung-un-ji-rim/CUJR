@@ -22,6 +22,7 @@ import {
   TreeDeciduous,
   Gamepad2,
   Palette,
+  Newspaper,
   Search,
   X,
 } from 'lucide-vue-next'
@@ -350,6 +351,12 @@ onMounted(async () => {
 
           <!-- 아직 페이지가 없는 항목 -->
           <button disabled>
+            <Newspaper :size="16" />
+            Weekly 모음
+            <span class="coming-soon">준비 중</span>
+          </button>
+
+          <button disabled>
             <TreeDeciduous :size="16" />
             지림
             <span class="coming-soon">준비 중</span>
@@ -671,7 +678,7 @@ onMounted(async () => {
   z-index: 5;
   right: 0;
   top: 45px;
-  width: 165px;
+  width: 185px;
   background: var(--color-surface);
   border: var(--border-width) var(--border-style) var(--color-border);
   border-radius: calc(12px * var(--radius-scale));
@@ -693,6 +700,7 @@ onMounted(async () => {
   text-align: left;
   font-size: 13px;
   color: var(--color-text);
+  white-space: nowrap;
 }
 
 .settings-menu button:hover {
