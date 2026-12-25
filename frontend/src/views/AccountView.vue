@@ -10,6 +10,7 @@ import InstallAppButton from '../components/InstallAppButton.vue'
 import { isInstalled } from '../install'
 import { sensitiveOptions, limits, loadPostSettings } from '../post_settings'
 import { API_URL, profileImageSrc } from '../config'
+import { clearMe } from '../me'
 
 const router = useRouter()
 
@@ -172,6 +173,7 @@ async function saveProfile() {
         hidden_sensitive_types: hiddenSensitiveTypes.value,
       }),
     })
+    clearMe()
 
     const data = await response.json()
 

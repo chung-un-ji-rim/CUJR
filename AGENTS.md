@@ -84,6 +84,7 @@ npm run dev        # 빌드: npm run build, 포맷: npm run format
 ### PWA (앱 설치)
 
 - `vite-plugin-pwa`가 manifest와 서비스 워커를 만듭니다. **서비스 워커와 설치는 빌드 결과(`npm run preview`)에서만 동작합니다.** `npm run dev`에서는 확인할 수 없습니다.
+- 첫 방문자는 서비스 워커가 미리 받는 파일 수만큼 요청을 보냅니다(ngrok 무료 플랜은 월 20,000건). `workbox.globPatterns`에는 꼭 필요한 화면 코드만 넣고, 캐시 헤더는 `assetCacheHeaders`가 붙입니다.
 - `src/install.js`가 `beforeinstallprompt`를 받아 둡니다. 이 이벤트는 화면이 뜨기 전에 올 수 있어서 `main.js`에서 **가장 먼저** import합니다. 순서를 바꾸지 마세요.
 - 설치 버튼은 `components/InstallAppButton.vue`입니다 (로그인 화면, 계정 설정). iOS Safari는 설치 API가 없어서 "공유 → 홈 화면에 추가" 안내를, 카카오톡 등 앱 내 브라우저는 "다른 브라우저로 열기" 안내를 보여줍니다.
 - 안드로이드에 설치된 앱의 아래쪽 바는 페이지의 `theme-color`가 아니라 manifest 색을 따릅니다. 그래서 빌드할 때 `manifests/<스킨>-<밝기>.webmanifest`를 만들고(`vite.config.js`의 `skinManifests`) `theme.js`가 연결합니다. manifest의 `id`를 바꾸면 다른 앱으로 취급되니 바꾸지 마세요.
@@ -135,6 +136,7 @@ frontend/src/
   components/         여러 화면에서 쓰는 컴포넌트 (AppLogo, RichEditor, InstallAppButton)
   router/index.js     라우트
   config.js           API_URL(백엔드 주소)과 profileImageSrc(프로필 사진 주소)를 정의하는 유일한 곳. 다른 파일은 여기서 import
+  me.js               내 정보(fetchMe). 1분 동안 기억하므로 로그아웃·프로필 변경·401 뒤에는 clearMe()를 부를 것
   install.js          PWA 설치 상태 (main.js에서 가장 먼저 import)
   post_settings.js    글 설정을 서버에서 받아 두는 곳. 대분야·글 유형·민감 유형 목록과 글자 수 제한(limits)을 화면에 직접 적지 말고 여기서 꺼내 쓸 것
   theme.js            테마·글꼴 설정 (localStorage)

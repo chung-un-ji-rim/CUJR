@@ -24,7 +24,8 @@ import {
   Palette,
 } from 'lucide-vue-next'
 import { API_URL, profileImageSrc } from '../config'
-import { loadInventory } from '../inventory'
+import { fetchMe, clearMe } from '../me'
+import { checkEquippedSkin } from '../inventory'
 
 const router = useRouter()
 
@@ -52,16 +53,12 @@ const loadingMore = ref(false)
 const selectedDate = ref('')
 
 async function fetchUser() {
-  const response = await fetch(`${API_URL}/api/me`, {
-    credentials: 'include',
-  })
+  const data = await fetchMe().catch(() => null)
 
-  if (!response.ok) {
+  if (!data) {
     router.replace('/')
     return false
   }
-
-  const data = await response.json()
 
   email.value = data.email
   name.value = data.name || data.email.split('@')[0]
@@ -90,6 +87,7 @@ async function fetchPosts(append = false) {
     })
 
     if (response.status === 401) {
+      clearMe()
       router.replace('/')
       return
     }
@@ -176,6 +174,7 @@ async function logout() {
     credentials: 'include',
   })
 
+  clearMe()
   router.replace('/')
 }
 
@@ -208,7 +207,7 @@ onMounted(async () => {
   const authenticated = await fetchUser()
 
   if (authenticated) {
-    loadInventory().catch(() => {}) // 회수된 테마를 쓰고 있으면 기본 테마로 되돌린다
+    checkEquippedSkin() // 회수된 테마를 쓰고 있으면 기본 테마로 되돌린다
     await fetchPosts()
   }
 })

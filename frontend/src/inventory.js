@@ -26,3 +26,16 @@ export async function loadInventory() {
   setSkin('default')
   return { skins, unequipped: current.name }
 }
+
+// 회수된 테마를 쓰고 있으면 기본 테마로 되돌린다. 앱을 열 때 한 번이면 충분하고, 실패하면 다음에 다시 확인한다.
+let checked = false
+
+export async function checkEquippedSkin() {
+  if (checked) return
+  checked = true
+  try {
+    await loadInventory()
+  } catch {
+    checked = false
+  }
+}
