@@ -78,7 +78,7 @@ npm run dev        # 빌드: npm run build, 포맷: npm run format
 4. 저장소 루트에서 `powershell -ExecutionPolicy Bypass -File .\start-ngrok.ps1`을 실행합니다. 프론트를 빌드한 뒤, 백엔드·프리뷰·ngrok을 각각 새 창에서 켭니다. 프론트를 안 바꿨으면 `-SkipBuild`를 붙이세요.
 
 - 로컬 개발로 돌아갈 때는 `.env`의 세 값을 `http://localhost:5173`, `false`, `false`로 되돌리고 백엔드를 재시작하세요. 안 그러면 localhost 로그인이 실패합니다.
-- `app.py`는 `debug=True`로 실행됩니다. 외부에 오래 열어 둘 때는 디버그를 끄세요 (오류 화면에 코드가 노출될 수 있음).
+- 공개용 백엔드는 `python serve.py`(waitress)로 실행합니다. `python app.py`는 `debug=True`라 오류 화면에 코드가 노출되고 접속이 몰리면 연결을 거부하니 외부에 공개하지 마세요. `serve.py`는 자동 재시작이 없어서 **코드, `.env`, `post_settings.json`을 바꾸면 직접 재시작**해야 합니다.
 - **문서·설명에 `<도메인>` 같은 자리표시자를 쓸 때, 그 값을 그대로 빌드나 `.env`에 넣지 마세요.** 실제로 `https://<ngrok-domain>`이 빌드에 들어가 로그인 버튼이 멈춘 적이 있습니다.
 
 ### PWA (앱 설치)
@@ -93,7 +93,7 @@ npm run dev        # 빌드: npm run build, 포맷: npm run format
 
 자동 테스트와 린트 설정은 없습니다. 변경한 뒤에는 최소한 아래를 확인하세요.
 
-- 백엔드: `python -m pyflakes backend/api backend/database backend/app.py`, 그리고 바꾼 API를 직접 호출
+- 백엔드: `python -m pyflakes backend/api backend/database backend/app.py backend/serve.py`, 그리고 바꾼 API를 직접 호출
 - 프론트: `npm run build`가 성공하는지
 
 **테스트에서 실제 `sessions.db`를 건드리지 마세요.** 임시 DB를 쓰려면 `database.core.DB_PATH`를 바꿔야 합니다. `app.py`는 import하는 순간 `init_db()`를 실행하므로, **앱을 import하기 전에** 경로를 바꾸세요.
@@ -110,7 +110,8 @@ from app import app   # 이 다음에 import
 
 ```text
 backend/
-  app.py              Flask 앱, CORS, 구글 OAuth, register_api(app), init_db()
+  app.py              Flask 앱, CORS, 구글 OAuth, register_api(app), init_db(). 직접 실행하면 개발 서버
+  serve.py            외부 공개용 실행 (waitress, 127.0.0.1:5000)
   api/                HTTP 라우트 (기능별 블루프린트)
     common.py         상수, require_login / require_admin, validate_text, get_post_offset
     auth.py account.py admin.py posts.py drafts.py comments.py evaluations.py
