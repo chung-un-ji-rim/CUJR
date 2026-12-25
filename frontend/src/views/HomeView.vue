@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import PostTypeLabel from '../components/PostTypeLabel.vue'
 import { previewTopics } from '../topics'
 import { toPlainText } from '../markdown'
@@ -22,12 +22,15 @@ import {
   TreeDeciduous,
   Gamepad2,
   Palette,
+  Search,
+  X,
 } from 'lucide-vue-next'
 import { API_URL, profileImageSrc } from '../config'
 import { fetchMe, clearMe } from '../me'
 import { checkEquippedSkin } from '../inventory'
 
 const router = useRouter()
+const route = useRoute()
 
 const email = ref('')
 const name = ref('')
@@ -51,6 +54,21 @@ const menuOpen = ref(false)
 const hasMore = ref(false)
 const loadingMore = ref(false)
 const selectedDate = ref('')
+const totalCount = ref(0)
+let latestRequest = 0
+
+// 검색어와 범위는 주소(?q=검색어&in=title)에 남겨, 글을 보고 뒤로 와도 결과가 유지되게 한다
+const SEARCH_FIELDS = [
+  { value: '', label: '전체' },
+  { value: 'title', label: '제목' },
+  { value: 'content', label: '내용' },
+  { value: 'author', label: '작성자' },
+  { value: 'tag', label: '태그' },
+]
+const searchQuery = computed(() => String(route.query.q || '').trim())
+const searchField = computed(() => String(route.query.in || ''))
+const searchInput = ref(searchQuery.value)
+const searchFieldInput = ref(searchField.value)
 
 async function fetchUser() {
   const data = await fetchMe().catch(() => null)
@@ -71,6 +89,7 @@ async function fetchUser() {
 }
 
 async function fetchPosts(append = false) {
+  const requestId = ++latestRequest
   if (append) loadingMore.value = true
   else loading.value = true
   errorMessage.value = ''
@@ -79,6 +98,10 @@ async function fetchPosts(append = false) {
     const params = new URLSearchParams()
     if (selectedTopic.value) params.set('topic', selectedTopic.value)
     if (selectedDate.value) params.set('at', selectedDate.value)
+    if (searchQuery.value) {
+      params.set('q', searchQuery.value)
+      if (searchField.value) params.set('in', searchField.value)
+    }
     if (append) params.set('offset', posts.value.length)
     const query = params.toString() ? `?${params.toString()}` : ''
 
@@ -93,6 +116,8 @@ async function fetchPosts(append = false) {
     }
 
     const data = await response.json()
+    // 그 사이 검색어나 주제를 바꿨으면 늦게 온 응답은 버린다
+    if (requestId !== latestRequest) return
 
     if (!response.ok) {
       throw new Error(data.error || '게시글을 불러오지 못했습니다.')
@@ -101,13 +126,34 @@ async function fetchPosts(append = false) {
     posts.value = append ? [...posts.value, ...data.posts] : data.posts
     topics.value = data.topics
     hasMore.value = data.has_more === true
+    totalCount.value = data.total_count
   } catch (error) {
-    errorMessage.value = error.message
+    if (requestId === latestRequest) errorMessage.value = error.message
   } finally {
-    loading.value = false
-    loadingMore.value = false
+    if (requestId === latestRequest) {
+      loading.value = false
+      loadingMore.value = false
+    }
   }
 }
+
+function submitSearch() {
+  const q = searchInput.value.trim()
+  if (!q) return clearSearch()
+  router.push({ query: { q, ...(searchFieldInput.value && { in: searchFieldInput.value }) } })
+}
+
+function clearSearch() {
+  searchInput.value = ''
+  if (searchQuery.value) router.push({ query: {} })
+}
+
+watch([searchQuery, searchField], () => {
+  if (route.name !== 'home') return // 다른 화면으로 나가는 중
+  searchInput.value = searchQuery.value
+  searchFieldInput.value = searchField.value
+  fetchPosts()
+})
 
 function selectTopic(topic) {
   selectedTopic.value = topic
@@ -356,6 +402,28 @@ onMounted(async () => {
         </button>
       </div>
 
+      <form class="search-box" role="search" @submit.prevent="submitSearch">
+        <select v-model="searchFieldInput" aria-label="검색 범위">
+          <option v-for="field in SEARCH_FIELDS" :key="field.value" :value="field.value">
+            {{ field.label }}
+          </option>
+        </select>
+        <input
+          v-model="searchInput"
+          type="text"
+          enterkeyhint="search"
+          placeholder="글 검색 (#태그)"
+          aria-label="글 검색"
+        />
+        <button v-if="searchInput" type="button" aria-label="검색어 지우기" @click="clearSearch">
+          <X :size="17" />
+        </button>
+        <button type="submit" aria-label="검색"><Search :size="18" /></button>
+      </form>
+
+      <p v-if="searchQuery && !loading && !errorMessage" class="selected-date-info">
+        ‘{{ searchQuery }}’ 검색 결과 {{ totalCount }}개
+      </p>
       <p v-if="selectedDate" class="selected-date-info">{{ selectedDate }}에 작성된 글</p>
 
       <div class="topic-list">
@@ -387,7 +455,14 @@ onMounted(async () => {
 
       <div v-else-if="errorMessage" class="state-message error">
         {{ errorMessage }}
-        <button @click="fetchPosts">다시 시도</button>
+        <button @click="fetchPosts()">다시 시도</button>
+      </div>
+
+      <div v-else-if="posts.length === 0 && searchQuery" class="empty-state">
+        <Search :size="35" />
+        <strong>검색 결과가 없습니다.</strong>
+        <span>낱말을 줄이거나 검색 범위를 바꿔 보세요.</span>
+        <button @click="clearSearch">검색 지우기</button>
       </div>
 
       <div v-else-if="posts.length === 0" class="empty-state">
@@ -704,6 +779,64 @@ onMounted(async () => {
   cursor: pointer;
   border: 0 solid;
   border-image: var(--button-frame);
+}
+
+.search-box {
+  height: 44px;
+  margin-bottom: 14px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  border: var(--border-width) var(--border-style) var(--color-border);
+  border-radius: calc(10px * var(--radius-scale));
+  background: var(--color-surface);
+}
+
+.search-box:focus-within {
+  border-color: var(--color-primary);
+}
+
+.search-box select,
+.search-box input,
+.search-box button {
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.search-box select {
+  padding: 0 4px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.search-box option {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.search-box button {
+  width: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.search-box select:focus-visible,
+.search-box button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -4px;
 }
 
 .topic-list {

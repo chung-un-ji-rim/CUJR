@@ -122,6 +122,11 @@ async function loadData() {
   }
 }
 
+// #은 똑같은 태그만 찾지만 띄어쓰기에서 끊기므로, 띄어쓴 태그는 태그 범위로 찾는다
+function tagQuery(tag) {
+  return /\s/.test(tag) ? { q: tag, in: 'tag' } : { q: `#${tag}` }
+}
+
 function isMyPost() {
   return post.value?.author_hash === currentUserHash.value
 }
@@ -650,7 +655,9 @@ onMounted(() => {
         </div>
 
         <div v-if="post.tags?.length" class="post-tags">
-          <span v-for="tag in post.tags" :key="tag">#{{ tag }}</span>
+          <RouterLink v-for="tag in post.tags" :key="tag" :to="{ path: '/home', query: tagQuery(tag) }"
+            >#{{ tag }}</RouterLink
+          >
         </div>
 
         <div class="engagement-panel">
@@ -1142,7 +1149,8 @@ onMounted(() => {
   gap: 8px;
 }
 
-.post-tags span {
+.post-tags a {
+  text-decoration: none;
   padding: 6px 10px;
   border-radius: calc(12px * var(--radius-scale));
   background: var(--color-tag-soft);
