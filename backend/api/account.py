@@ -1,7 +1,11 @@
 """계정 설정"""
+import base64
+import binascii
+
 from flask import Blueprint, request, jsonify
 
 from post_settings import SENSITIVE_TYPES, LIMITS, megabytes
+from image_convert import to_webp
 from database.users import create_user, update_user_profile
 from api.common import (
     require_login,
@@ -43,6 +47,14 @@ def update_account():
         "data:image/gif;base64,"
     )):
         return jsonify({"error": "지원하지 않는 이미지 형식입니다."}), 400
+
+    if profile_image:
+        try:
+            image_data, mime_type = to_webp(base64.b64decode(profile_image.split(",", 1)[1], validate=True))
+        except ValueError as e:
+            message = "사진 형식이 올바르지 않습니다." if isinstance(e, binascii.Error) else str(e)
+            return jsonify({"error": message}), 400
+        profile_image = f"data:{mime_type};base64,{base64.b64encode(image_data).decode()}"
 
     create_user(email)
     update_user_profile(email, name.strip(), profile_image, hidden_sensitive_types)

@@ -5,6 +5,7 @@ from werkzeug.utils import secure_filename
 from flask import Blueprint, request, jsonify, Response
 
 from post_settings import LIMITS, megabytes
+from image_convert import EXTENSIONS, to_webp
 from database.users import generate_user_hash
 from database.images import register_post_image, get_post_images, get_post_image, delete_post_image
 from api.common import (
@@ -45,15 +46,20 @@ def api_upload_post_image():
     if not draft_key:
         return jsonify({"error": "글 작성 세션 정보가 필요합니다."}), 400
 
-    filename = f"{unique_name}{extension}"
     image_data = file.read()
     if len(image_data) > megabytes(LIMITS["post_image_mb"]):
         return jsonify({"error": f"이미지는 {LIMITS['post_image_mb']}MB 이하만 업로드할 수 있습니다."}), 413
 
+    try:
+        image_data, mime_type = to_webp(image_data)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    filename = f"{unique_name}{EXTENSIONS[mime_type]}"
+
     uploader_hash = generate_user_hash(email)
     post_id = int(post_id_text) if post_id_text.isdigit() else None
     if not register_post_image(
-        unique_name, filename, file.mimetype, image_data,
+        unique_name, filename, mime_type, image_data,
         uploader_hash,
         draft_key=draft_key if post_id is None else "",
         post_id=post_id

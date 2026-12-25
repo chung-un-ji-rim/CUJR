@@ -124,6 +124,7 @@ backend/
     __init__.py       비어 있음. 이름을 다시 내보내지 않으니 `from database.<모듈> import X`로 쓸 것
   post_settings.json  글 설정(대분야·대분야 최대 개수·글 유형·민감 유형과 이름·입력 제한 limits)의 유일한 원본. 화면은 /api/post-options로 받음
   post_settings.py    post_settings.json을 읽어 POST_TOPICS·MAX_POST_TOPICS·POST_TYPES·SENSITIVE_TYPES·LIMITS로 내보냄 (DB와 무관한 설정이라 database 밖에 둠)
+  image_convert.py    업로드한 이미지를 WebP로 변환 (to_webp)
   add_local_admin.py  로컬 개발용 계정 등록 매크로
 start-ngrok.ps1       ngrok 공개용 실행 스크립트 (빌드 + 서버 3개)
 frontend/src/
@@ -156,6 +157,7 @@ frontend/src/
 - 모듈 의존은 한 방향입니다 (`core` ← `settings` ← `posts` ← `drafts` 등). 순환 import를 만들지 마세요.
 - `database/` 모듈은 `post_settings`를 import하지 않습니다. 글 설정 검증은 API(`api/`)에서 합니다.
 - 글자 수·개수·이미지 크기 제한은 숫자로 적지 말고 `post_settings.LIMITS["title"]`처럼 씁니다. 값을 바꿀 때는 `post_settings.json`의 `limits`만 고치면 서버 검사와 화면 입력칸이 같이 바뀝니다.
+- 사용자가 올린 이미지는 저장하기 전에 `image_convert.to_webp()`를 거칩니다. JPG·PNG·GIF(움직이는 것 포함)를 WebP로 바꾸고, 작아지지 않으면 원본을 돌려주므로 MIME은 반드시 돌려받은 값을 쓰세요. 용량 제한은 변환 전 원본에 적용합니다.
 - `with get_db() as conn:` 블록은 정상 종료 시 commit, 예외 시 rollback합니다. 직접 commit하지 않습니다.
 - SQL에는 항상 `?` 자리표시자를 씁니다. 문자열로 값을 끼워 넣지 마세요.
 - **컬럼을 추가할 때는 두 곳을 같이 고칩니다.** `schema.py`의 `CREATE TABLE`과, 그 아래 마이그레이션 블록(`PRAGMA table_info` → `ALTER TABLE ... ADD COLUMN`)입니다. 두 곳의 타입과 기본값이 같아야 합니다. `CREATE TABLE IF NOT EXISTS`는 이미 있는 테이블을 바꾸지 않기 때문에, 마이그레이션 블록이 없으면 기존 DB에는 컬럼이 생기지 않습니다.
