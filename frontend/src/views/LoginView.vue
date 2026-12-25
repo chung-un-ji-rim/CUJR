@@ -10,11 +10,21 @@ import CloudIntro from '../intro/CloudIntro.vue'
 
 const router = useRouter()
 
-// 구름 연출은 기본 테마의 로그인 화면에만 나온다. 화면을 누르면 건너뛴다.
+// 구름 연출은 기본 테마의 로그인 화면에만 나온다. 움직임을 끈 기기에서는 가라앉은 모습만 보여준다.
 // 로그인에 실패해 돌아왔을 때는 오류 문구가 바로 보이도록 가라앉은 모습에서 시작한다
 const showIntro = getSkin() === 'default'
-const introPlaying = ref(showIntro && !new URLSearchParams(window.location.search).has('error'))
+const introPlaying = ref(
+  showIntro &&
+    !new URLSearchParams(window.location.search).has('error') &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+)
 const cloudIntro = ref(null)
+
+// 연출 중에는 버튼이 아직 안 보이므로 누를 수 없다(inert). 화면을 누르면 끊지 않고 빠르게 넘긴다
+function speedUpIntro() {
+  if (!introPlaying.value) return
+  document.getAnimations().forEach((animation) => (animation.playbackRate = 2.5))
+}
 
 // 구름이 화면을 다 덮을 때까지 기다린다. 다른 테마에서는 바로 끝난다
 function coverWithClouds() {
@@ -84,6 +94,8 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', handlePageShow))
 
 onMounted(() => {
   window.addEventListener('pageshow', handlePageShow)
+  // 연출이 끝났다는 신호가 오지 않아도 버튼은 쓸 수 있게 한다
+  setTimeout(() => (introPlaying.value = false), 5000)
   loadAuthOptions()
 
   const params = new URLSearchParams(window.location.search)
@@ -105,7 +117,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="home" :class="{ 'intro-playing': introPlaying }" @pointerdown="introPlaying = false">
+  <main class="home" :class="{ 'intro-playing': introPlaying }" @pointerdown="speedUpIntro">
     <CloudIntro v-if="showIntro" ref="cloudIntro" :playing="introPlaying" @done="introPlaying = false" />
     <div class="content">
       <h1 class="logo"><AppLogo height="120px" /></h1>
@@ -115,7 +127,7 @@ onMounted(() => {
       </p>
 
       <!-- 버튼끼리는 로고와의 간격(32px)보다 좁게 -->
-      <div class="login-actions">
+      <div class="login-actions" :inert="introPlaying">
         <button
           v-if="previewLogin"
           class="preview-login"
@@ -188,12 +200,6 @@ onMounted(() => {
   from {
     opacity: 0;
     transform: translateY(12px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .intro-playing .login-actions {
-    animation: none;
   }
 }
 
