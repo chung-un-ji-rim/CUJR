@@ -248,6 +248,8 @@ defineExpose({ insertImage })
   justify-content: center;
   gap: 4px;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .rich-toolbar :deep(button:hover),
@@ -303,6 +305,8 @@ defineExpose({ insertImage })
   cursor: pointer;
   font: inherit;
   font-size: 13px;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .link-bar button:hover {

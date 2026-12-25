@@ -86,6 +86,7 @@ npm run dev        # 빌드: npm run build, 포맷: npm run format
 - `vite-plugin-pwa`가 manifest와 서비스 워커를 만듭니다. **서비스 워커와 설치는 빌드 결과(`npm run preview`)에서만 동작합니다.** `npm run dev`에서는 확인할 수 없습니다.
 - `src/install.js`가 `beforeinstallprompt`를 받아 둡니다. 이 이벤트는 화면이 뜨기 전에 올 수 있어서 `main.js`에서 **가장 먼저** import합니다. 순서를 바꾸지 마세요.
 - 설치 버튼은 `components/InstallAppButton.vue`입니다 (로그인 화면, 계정 설정). iOS Safari는 설치 API가 없어서 "공유 → 홈 화면에 추가" 안내를, 카카오톡 등 앱 내 브라우저는 "다른 브라우저로 열기" 안내를 보여줍니다.
+- 안드로이드에 설치된 앱의 아래쪽 바는 페이지의 `theme-color`가 아니라 manifest 색을 따릅니다. 그래서 빌드할 때 `manifests/<스킨>-<밝기>.webmanifest`를 만들고(`vite.config.js`의 `skinManifests`) `theme.js`가 연결합니다. manifest의 `id`를 바꾸면 다른 앱으로 취급되니 바꾸지 마세요.
 - `vite.config.js`의 `useCredentials: true`를 지우지 마세요. ngrok 무료 플랜은 경고 화면을 통과한 쿠키가 없는 요청에 경고 HTML(`ERR_NGROK_6024`)을 돌려주는데, manifest는 기본적으로 쿠키 없이 요청돼서 설치가 안 됩니다.
 
 ### 테스트와 린트
@@ -170,7 +171,7 @@ frontend/src/
 
 - 요청은 `fetch(`${API_URL}/api/...`, { credentials: 'include' })` 형식입니다. 쿠키 인증이라 `credentials`를 빼면 안 됩니다.
 - **색은 hex로 쓰지 말고 `var(--color-...)`를 씁니다.** 토큰과 의미는 `assets/theme.css` 맨 위에 있습니다. 다크 모드 값은 파일 안에 두 번 들어 있습니다(직접 선택 / OS 설정). 색을 고칠 때는 두 곳을 같이 고치세요.
-- **모서리와 테두리도 변수를 씁니다.** `border-radius: calc(10px * var(--radius-scale))`, `border: var(--border-width) var(--border-style) var(--color-border)`, 프로필 사진은 `var(--radius-avatar)`, 카드 그림자는 `var(--shadow-surface)`입니다. px로 적으면 스킨을 바꿔도 그 부분만 그대로 남습니다.
+- **모서리와 테두리도 변수를 씁니다.** `border-radius: calc(10px * var(--radius-scale))`, `border: var(--border-width) var(--border-style) var(--color-border)`, 프로필 사진은 `var(--radius-avatar)`, 카드 그림자는 `var(--shadow-surface)`입니다. 카드 상자에는 규칙 **맨 끝에** `border-image: var(--frame); background-image: var(--surface-image);`도 넣습니다(이미지 스킨용). 버튼·분류표·프로필·구분선·상단바용 변수는 `theme.css`의 "이미지 스킨" 아래에 있습니다. `border` 단축 속성은 `border-image`를 지우니 항상 그 앞에 적습니다. 화면 최상위 요소의 배경은 `transparent`로 둡니다. px로 적으면 스킨을 바꿔도 그 부분만 그대로 남습니다.
 - 버튼 위 글자색은 배경에 맞는 `--color-on-primary`, `--color-on-danger`, `--color-on-accent`를 씁니다. 다크 모드에서는 이 값이 흰색이 아닐 수 있습니다.
 - 테마·글꼴 설정은 `theme.js`에 있고 `localStorage`의 `cj-theme`(밝기), `cj-skin`(스킨), `cj-font`에 저장됩니다. 같은 키를 `index.html`의 인라인 스크립트도 읽습니다(첫 화면 깜빡임 방지). 키나 값을 바꾸면 두 곳을 같이 바꾸세요.
 - 글꼴 CSS는 선택했을 때만 동적으로 불러옵니다 (`theme.js`의 `FONT_LOADERS`). `main.js`에서 글꼴 CSS를 정적으로 import하지 마세요. 한글 글꼴 선언만으로도 수백 KB가 늘어납니다.

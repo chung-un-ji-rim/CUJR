@@ -144,7 +144,7 @@ onMounted(loadPosts)
 <style scoped>
 .curator-page {
   min-height: 100dvh;
-  background: var(--color-bg);
+  background: transparent;
   color: var(--color-text);
 }
 .topbar {
@@ -168,6 +168,8 @@ onMounted(loadPosts)
   display: grid;
   place-items: center;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 .content {
   max-width: 760px;
@@ -184,6 +186,8 @@ onMounted(loadPosts)
   display: flex;
   justify-content: space-between;
   gap: 16px;
+  border-image: var(--frame);
+  background-image: var(--surface-image);
 }
 .topic {
   color: var(--color-link);
@@ -211,6 +215,8 @@ onMounted(loadPosts)
   gap: 6px;
   padding: 0 10px;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 .clear {
   background: var(--color-success-soft);

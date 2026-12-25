@@ -422,6 +422,7 @@ onMounted(() => {
   gap: 14px;
   background: var(--color-surface);
   border-bottom: var(--border-width) var(--border-style) var(--color-border);
+  border-image: var(--topbar-frame);
 }
 
 .back-button {
@@ -435,6 +436,8 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .back-button:hover {
@@ -483,6 +486,8 @@ onMounted(() => {
   border-radius: calc(12px * var(--radius-scale));
   box-shadow: var(--shadow-surface);
   margin-bottom: 20px;
+  border-image: var(--frame);
+  background-image: var(--surface-image);
 }
 
 .curator-section {
@@ -556,6 +561,8 @@ onMounted(() => {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .add-button:disabled {
@@ -690,6 +697,8 @@ onMounted(() => {
   background: transparent;
   color: var(--color-danger);
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .delete-button:hover {
@@ -744,6 +753,8 @@ onMounted(() => {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .toggle-button:hover {
@@ -758,6 +769,8 @@ onMounted(() => {
   padding: 8px 10px;
   cursor: pointer;
   white-space: nowrap;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .curator-toggle.active {

@@ -416,7 +416,7 @@ onMounted(() => {
 }
 .my-page {
   min-height: 100vh;
-  background: var(--color-bg);
+  background: transparent;
   color: var(--color-text);
 }
 .topbar {
@@ -427,6 +427,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+  border-image: var(--topbar-frame);
 }
 .topbar h1 {
   font-size: 18px;
@@ -440,6 +441,8 @@ onMounted(() => {
   display: grid;
   place-items: center;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 .page-content {
   max-width: 850px;
@@ -503,6 +506,7 @@ onMounted(() => {
   display: grid;
   place-items: center;
   cursor: pointer;
+  border-image: var(--small-button-frame);
 }
 .calendar-week-controls button:disabled {
   color: var(--color-text-subtle);
@@ -586,6 +590,7 @@ onMounted(() => {
   padding: 8px 13px;
   font-size: 12px;
   cursor: pointer;
+  border-image: var(--small-button-frame);
 }
 .topic-list button.active {
   background: var(--color-text);
@@ -608,6 +613,8 @@ onMounted(() => {
   padding: 9px 14px;
   cursor: pointer;
   font-size: 12px;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 .load-more-button:disabled {
   opacity: .6;
@@ -626,6 +633,8 @@ onMounted(() => {
   transition:
     border-color 0.15s,
     transform 0.15s;
+  border-image: var(--frame);
+  background-image: var(--surface-image);
 }
 .post-card:hover {
   border-color: var(--color-primary-soft-border);
@@ -664,6 +673,8 @@ onMounted(() => {
   background: var(--color-primary-soft);
   color: var(--color-link);
   font-size: 11px;
+  border: 0 solid;
+  border-image: var(--badge-frame);
 }
 .sensitive-badge {
   padding: 3px 8px;
@@ -710,6 +721,9 @@ onMounted(() => {
   height: 24px;
   border-radius: var(--radius-avatar);
   object-fit: cover;
+  border: 0 solid;
+  border-image: var(--avatar-image) 33.34% fill / 33.34% / calc(24px * var(--avatar-outset)) stretch;
+  box-shadow: 0 0 0 calc(24px * var(--avatar-outset)) transparent;
 }
 .mini-avatar {
   display: grid;
@@ -746,6 +760,8 @@ onMounted(() => {
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 .edit-button {
   background: var(--color-primary-soft);
@@ -777,6 +793,8 @@ onMounted(() => {
   padding: 9px 14px;
   border-radius: calc(8px * var(--radius-scale));
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 .error {
   color: var(--color-danger);
@@ -811,6 +829,8 @@ onMounted(() => {
   display: grid;
   place-items: center;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 .modal-icon {
   color: var(--color-danger);
@@ -838,6 +858,8 @@ onMounted(() => {
   border-radius: calc(10px * var(--radius-scale));
   font-weight: 700;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 .cancel-button {
   background: var(--color-surface-muted);

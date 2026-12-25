@@ -614,7 +614,7 @@ onBeforeUnmount(() => {
 
 .write-page {
   min-height: 100vh;
-  background: var(--color-bg);
+  background: transparent;
   color: var(--color-text);
   padding: 0 18px 50px;
 }
@@ -641,6 +641,8 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .form {
@@ -654,6 +656,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 11px;
+  border-image: var(--frame);
+  background-image: var(--surface-image);
 }
 
 .form label {
@@ -711,6 +715,8 @@ onBeforeUnmount(() => {
   color: var(--color-link);
   font-weight: 700;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .tag-count {
@@ -733,6 +739,8 @@ onBeforeUnmount(() => {
   padding: 7px 10px;
   cursor: pointer;
   font-size: 12px;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .tag-chip:hover {
@@ -748,6 +756,8 @@ onBeforeUnmount(() => {
   color: var(--color-on-primary);
   font-weight: 700;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--button-frame);
 }
 
 .submit-button:disabled {
@@ -836,6 +846,8 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   font-size: 12px;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .file-name {
@@ -891,6 +903,8 @@ onBeforeUnmount(() => {
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--button-frame);
 }
 
 .image-upload-button:hover {
@@ -977,6 +991,8 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .delete-image-button:hover {
@@ -1026,6 +1042,7 @@ onBeforeUnmount(() => {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  border-image: var(--small-button-frame);
 }
 
 .post-type-options button.active {
@@ -1064,6 +1081,7 @@ onBeforeUnmount(() => {
   color: var(--color-text-secondary);
   font-size: 12px;
   cursor: pointer;
+  border-image: var(--small-button-frame);
 }
 
 .topic-options input {

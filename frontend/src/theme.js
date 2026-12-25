@@ -5,6 +5,7 @@
 //  - 글꼴: assets/fonts.css
 
 import { SKINS } from './skins'
+import { loadSkinImages } from './skins/images'
 
 const THEME_KEY = 'cj-theme'
 const SKIN_KEY = 'cj-skin'
@@ -40,12 +41,37 @@ function applySetting(key, attribute, value, defaultValue) {
   }
 }
 
+// 휴대폰의 상태 표시줄(시간·알림)과 아래쪽 바를 지금 테마의 상단바 색으로 맞춘다
+export function syncBrowserColor() {
+  // light-dark()가 섞인 변수라 실제 요소에 칠해서 계산된 색을 읽는다
+  const probe = document.createElement('div')
+  probe.style.backgroundColor = 'var(--color-surface)'
+  document.documentElement.append(probe)
+  const color = getComputedStyle(probe).backgroundColor
+  probe.remove()
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = color
+
+  // 아래쪽 바(홈·뒤로가기)는 앱 정보(manifest)의 색을 따른다. 설치된 앱에는 Chrome이 앱 정보를
+  // 갱신한 뒤 다시 열 때 반영된다. 스킨별 파일은 vite.config.js가 빌드할 때만 만든다
+  const link = document.querySelector('link[rel="manifest"]')
+  if (import.meta.env.PROD && link) {
+    const mode =
+      getComputedStyle(document.documentElement).colorScheme === 'dark' ? 'dark' : 'light'
+    const href = `/manifests/${getSkin()}-${mode}.webmanifest`
+    if (link.getAttribute('href') !== href) link.setAttribute('href', href)
+  }
+}
+
+// "시스템 설정"일 때 휴대폰의 다크 모드가 바뀌면 같이 바꾼다
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncBrowserColor)
+
 export function getTheme() {
   return readSetting(THEME_KEY, THEMES, 'system')
 }
 
 export function setTheme(theme) {
   applySetting(THEME_KEY, 'data-theme', THEMES.includes(theme) ? theme : 'system', 'system')
+  syncBrowserColor()
 }
 
 const SKIN_IDS = SKINS.map((skin) => skin.id)
@@ -55,7 +81,9 @@ export function getSkin() {
 }
 
 export function setSkin(skin) {
+  loadSkinImages(skin)
   applySetting(SKIN_KEY, 'data-skin', SKIN_IDS.includes(skin) ? skin : 'default', 'default')
+  syncBrowserColor()
 }
 
 // 글꼴 CSS는 필요할 때만 불러온다. 한글 글꼴은 @font-face 선언만으로도 수백 KB라서

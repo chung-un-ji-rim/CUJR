@@ -38,4 +38,14 @@
   --border-width: 1px; /* 테두리 굵기: 1px ~ 3px 권장 */
   --border-style: solid; /* solid, dashed, dotted, double(굵기 3px부터 보임) */
   --shadow-surface: none; /* 카드 그림자. 예: 0 4px 14px #0000001f */
+
+  /* 이미지 액자를 쓸 때만 (README.md의 "이미지로 꾸미기") */
+  --frame-size: 16px; /* 화면에 그릴 모서리 크기. 18px보다 크면 카드 내용과 겹칠 수 있다 */
+  --frame-outset: 0px; /* 액자를 카드 바깥으로 내미는 정도. 4px 이하 권장 */
+  --button-size: 12px; /* 버튼 그림의 모서리 크기 */
+  --small-button-size: 9px; /* 작은 버튼 그림의 모서리 크기 */
+  --badge-size: 7px; /* 분류표 그림의 모서리 크기 */
+  --avatar-outset: 0.18; /* 프로필 액자가 사진 밖으로 나가는 비율 */
+  --divider-size: 8px; /* 구분선 그림의 높이 */
+  --topbar-size: 12px; /* 상단바 장식의 높이 */
 }

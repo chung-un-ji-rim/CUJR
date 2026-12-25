@@ -53,6 +53,44 @@
   --border-width: 1px;
   --border-style: solid;
   --shadow-surface: none; /* 글 카드·본문 상자의 그림자 */
+
+  /* 이미지 스킨: 그림 주소는 src/skins/images.js가 채운다. 없으면 위의 일반 테두리가 보인다 */
+  --frame-image: none;
+  --frame-slice: 1;
+  --frame-size: 16px; /* 화면에 그릴 모서리 크기. 배치(여백)에는 영향이 없다 */
+  --frame-outset: 0px; /* 액자를 카드 바깥으로 내미는 정도 */
+  --frame: var(--frame-image) var(--frame-slice) / var(--frame-size) / var(--frame-outset) round;
+  --surface-image: none; /* 카드 바탕 무늬 */
+  --bg-image: none; /* 페이지 바탕 무늬 */
+
+  /* 버튼·분류표: 가로세로 3등분해서 모서리는 그대로, 가운데만 늘린다. size는 화면에 그릴 모서리 크기 */
+  /* 일부 버튼에서 그림을 뺄 때는 border-image-source: none을 쓸 것.
+     border-image: none은 빌드할 때 빈 값으로 압축돼 사라진다 (Lightning CSS) */
+  --button-image: none;
+  --button-size: 12px;
+  --button-frame: var(--button-image) 33.34% fill / var(--button-size) stretch;
+  /* 작은 버튼: 선택됨·삭제 같은 상태를 색으로 보여주므로 가운데는 그리지 않는다 (fill 없음) */
+  --small-button-image: none;
+  --small-button-size: 9px;
+  --small-button-frame: var(--small-button-image) 33.34% / var(--small-button-size) stretch;
+  --badge-image: none;
+  --badge-size: 7px;
+  --badge-frame: var(--badge-image) 33.34% fill / var(--badge-size) stretch;
+
+  /* 프로필 액자: 그림 전체를 사진 둘레에 씌운다. outset은 사진 크기에 대한 비율.
+     쓰는 곳에 투명한 box-shadow를 같이 둔다: 없으면 Chrome이 사진 밖 액자를 일부 안 그린다 */
+  --avatar-image: none;
+  --avatar-outset: 0.18;
+  --avatar-room: 0; /* 액자 그림이 있으면 images.js가 1로 바꾼다 */
+
+  /* 구분선·상단바 장식: 한 토막을 가로로 반복한다. size는 화면에 그릴 높이 */
+  --divider-image: none;
+  --divider-size: 8px;
+  --divider-top: var(--divider-image) 100% 0 0 / var(--divider-size) 0 0 round;
+  --divider-bottom: var(--divider-image) 0 0 100% / 0 0 var(--divider-size) round;
+  --topbar-image: none;
+  --topbar-size: 12px;
+  --topbar-frame: var(--topbar-image) 0 0 100% / 0 0 var(--topbar-size) / 0 0 var(--topbar-size) round;
 }
 
 :root,
@@ -224,8 +262,14 @@
 }
 
 /* 페이지 바깥(스크롤 끝, 화면이 짧을 때)도 테마 배경을 따르게 */
-html,
+html {
+  background: var(--color-bg) var(--bg-image);
+  color: var(--color-text);
+}
+
+/* 바탕 무늬가 끊기지 않게 바탕은 html에만 칠한다. 각 화면의 최상위 요소도 투명하게 둘 것 */
 body {
-  background: var(--color-bg);
+  margin: 0; /* 브라우저 기본 여백(8px)을 없애 화면 끝까지 채운다 */
+  background: transparent;
   color: var(--color-text);
 }

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, Camera, Trash2, Save, User, Monitor, Sun, Moon, Check } from 'lucide-vue-next'
 import { getTheme, setTheme, getSkin, setSkin, getFont, setFont, loadAllFonts } from '../theme'
 import { SKINS } from '../skins'
+import { loadAllSkinImages } from '../skins/images'
 import InstallAppButton from '../components/InstallAppButton.vue'
 import { isInstalled } from '../install'
 import { sensitiveOptions, limits, loadPostSettings } from '../post_settings'
@@ -31,6 +32,9 @@ function chooseSkin(id) {
   skin.value = id
   setSkin(id)
 }
+
+// 미리보기 카드에 이미지 스킨도 보이게 한다
+loadAllSkinImages()
 
 // 글꼴: 테마와 마찬가지로 이 기기에만 저장되고 즉시 적용
 // family는 버튼에 그 글꼴로 미리보기를 보여주기 위한 것 (assets/fonts.css와 같은 이름)
@@ -370,7 +374,7 @@ onMounted(() => {
 
 .account-page {
   min-height: 100vh;
-  background: var(--color-bg);
+  background: transparent;
   color: var(--color-text);
   padding: 0 20px 40px;
 }
@@ -399,6 +403,8 @@ onMounted(() => {
   display: grid;
   place-items: center;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .content {
@@ -409,6 +415,8 @@ onMounted(() => {
   border-radius: calc(20px * var(--radius-scale));
   box-shadow: var(--shadow-surface);
   border: var(--border-width) var(--border-style) var(--color-border);
+  border-image: var(--frame);
+  background-image: var(--surface-image);
 }
 
 .profile-section {
@@ -417,12 +425,14 @@ onMounted(() => {
   align-items: center;
   padding-bottom: 30px;
   border-bottom: var(--border-width) var(--border-style) var(--color-divider);
+  border-image: var(--divider-bottom);
 }
 
 .profile-image-wrapper {
   position: relative;
   width: 112px;
   height: 112px;
+  margin-bottom: calc(112px * var(--avatar-outset) * var(--avatar-room)); /* 액자가 아래 버튼과 겹치지 않게 */
 }
 
 .profile-image,
@@ -430,11 +440,16 @@ onMounted(() => {
   width: 112px;
   height: 112px;
   border-radius: var(--radius-avatar);
+  border: 0 solid;
+  border-image: var(--avatar-image) 33.34% fill / 33.34% / calc(112px * var(--avatar-outset)) stretch;
+  box-shadow: 0 0 0 calc(112px * var(--avatar-outset)) transparent;
 }
 
 .profile-image {
   object-fit: cover;
-  border: var(--border-width) var(--border-style) var(--color-border);
+  border-width: var(--border-width);
+  border-style: var(--border-style);
+  border-color: var(--color-border);
 }
 
 .default-profile {
@@ -475,6 +490,8 @@ onMounted(() => {
   padding: 9px 13px;
   font-size: 13px;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--small-button-frame);
 }
 
 .change-image {
@@ -556,6 +573,7 @@ onMounted(() => {
   font: inherit;
   font-size: 13px;
   cursor: pointer;
+  border-image: var(--small-button-frame);
 }
 
 .theme-options button.active {
@@ -579,7 +597,7 @@ onMounted(() => {
   padding: 12px;
   border: 0;
   border-radius: calc(12px * var(--radius-scale));
-  background: var(--color-bg);
+  background: var(--color-bg) var(--bg-image);
   color: var(--color-text);
   box-shadow: 0 0 0 1px var(--color-border-strong);
   font: inherit;
@@ -601,6 +619,9 @@ onMounted(() => {
   border-radius: calc(15px * var(--radius-scale));
   background: var(--color-surface);
   box-shadow: var(--shadow-surface);
+  border-image: var(--frame);
+  border-image-width: calc(var(--frame-size) * 0.6); /* 작은 미리보기에 맞춤 */
+  background-image: var(--surface-image);
 }
 
 .skin-sample-avatar {
@@ -608,6 +629,9 @@ onMounted(() => {
   height: 20px;
   border-radius: var(--radius-avatar);
   background: var(--color-primary-soft-border);
+  border: 0 solid;
+  border-image: var(--avatar-image) 33.34% fill / 33.34% / calc(20px * var(--avatar-outset)) stretch;
+  box-shadow: 0 0 0 calc(20px * var(--avatar-outset)) transparent;
 }
 
 .skin-sample-line {
@@ -621,6 +645,8 @@ onMounted(() => {
   height: 18px;
   border-radius: calc(8px * var(--radius-scale));
   background: var(--color-primary);
+  border: 0 solid;
+  border-image: var(--button-frame);
 }
 
 .skin-name {
@@ -656,6 +682,7 @@ onMounted(() => {
   font-size: 15px;
   text-align: left;
   cursor: pointer;
+  border-image: var(--small-button-frame);
 }
 
 .font-options button.active {
@@ -742,6 +769,8 @@ onMounted(() => {
   justify-content: center;
   gap: 8px;
   cursor: pointer;
+  border: 0 solid;
+  border-image: var(--button-frame);
 }
 
 .save-button:disabled {
