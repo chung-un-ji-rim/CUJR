@@ -11,6 +11,8 @@ MAX_PIXELS = 60_000_000
 # PNG를 무손실로도 바꿔 비교하는 최대 픽셀 수
 MAX_LOSSLESS_PIXELS = 4_000_000
 
+THUMBNAIL_SIDE = 256  # 짧은 변. 프로필 사진은 화면에서 최대 112px로 보인다 (고해상도 화면은 2배 이상 필요)
+
 MIME_TYPES = {
     "JPEG": "image/jpeg",
     "MPO": "image/jpeg",  # 일부 휴대폰이 찍는, 사진이 여러 장 든 JPEG
@@ -38,6 +40,25 @@ def to_webp(data):
     if converted and len(converted) < len(data):
         return converted, "image/webp"
     return data, mime_type
+
+
+def to_thumbnail(data, mime_type):
+    """저장된 이미지를 작게 줄여 (이미지 데이터, MIME)으로 돌려준다. 움직이거나 줄일 수 없으면 원본 그대로."""
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            if getattr(image, "is_animated", False) or image.width * image.height > MAX_PIXELS:
+                return data, mime_type
+            icc_profile = None if image.mode == "CMYK" else image.info.get("icc_profile")
+            image = ImageOps.exif_transpose(image)
+            image = image.convert("RGBA" if image.has_transparency_data else "RGB")
+            # 화면에서 가운데를 정사각형으로 잘라 보여주므로 짧은 변을 기준으로 줄인다
+            scale = THUMBNAIL_SIDE / min(image.size)
+            if scale < 1:
+                image = image.resize([round(side * scale) for side in image.size], Image.Resampling.LANCZOS)
+            thumbnail = _save(image, quality=QUALITY, icc_profile=icc_profile)
+    except (Image.DecompressionBombError, OSError, SyntaxError, ValueError, EOFError):
+        return data, mime_type
+    return (thumbnail, "image/webp") if len(thumbnail) < len(data) else (data, mime_type)
 
 
 def _convert(image):

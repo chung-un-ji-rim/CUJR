@@ -18,7 +18,7 @@ import {
 
 import { renderMarkdown } from '../markdown'
 import { sensitiveTypeLabel, limits, loadPostSettings } from '../post_settings'
-import { API_URL } from '../config'
+import { API_URL, profileImageSrc } from '../config'
 const router = useRouter()
 const route = useRoute()
 
@@ -631,7 +631,7 @@ onMounted(() => {
             class="profile-link"
             @click="openAuthorProfile(post.author_hash, post.author_email)"
           >
-            <img v-if="post.author_image" :src="post.author_image" alt="" />
+            <img v-if="post.author_image" :src="profileImageSrc(post.author_image)" alt="" />
             <div v-else class="avatar-placeholder">
               <UserRound :size="18" />
             </div>
@@ -761,7 +761,7 @@ onMounted(() => {
               class="comment-profile-link"
               @click="openAuthorProfile(comment.author_hash, comment.author_email)"
             >
-              <img v-if="comment.author_image" :src="comment.author_image" alt="" />
+              <img v-if="comment.author_image" :src="profileImageSrc(comment.author_image)" alt="" />
               <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
               <strong>{{
                 comment.author_name || comment.author_email?.split('@')[0] || '사용자'
@@ -814,7 +814,7 @@ onMounted(() => {
                   class="comment-profile-link"
                   @click="openAuthorProfile(reply.author_hash, reply.author_email)"
                 >
-                  <img v-if="reply.author_image" :src="reply.author_image" alt="" />
+                  <img v-if="reply.author_image" :src="profileImageSrc(reply.author_image)" alt="" />
                   <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
                   <strong>{{
                     reply.author_name || reply.author_email?.split('@')[0] || '사용자'
@@ -878,7 +878,7 @@ onMounted(() => {
                   class="comment-profile-link"
                   @click="openAuthorProfile(appendage.author_hash, appendage.author_email)"
                 >
-                  <img v-if="appendage.author_image" :src="appendage.author_image" alt="" />
+                  <img v-if="appendage.author_image" :src="profileImageSrc(appendage.author_image)" alt="" />
                   <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
                   <strong>{{
                     appendage.author_name || appendage.author_email?.split('@')[0] || '사용자'
@@ -924,7 +924,7 @@ onMounted(() => {
                       class="comment-profile-link"
                       @click="openAuthorProfile(comment.author_hash, comment.author_email)"
                     >
-                      <img v-if="comment.author_image" :src="comment.author_image" alt="" />
+                      <img v-if="comment.author_image" :src="profileImageSrc(comment.author_image)" alt="" />
                       <div v-else class="mini-placeholder"><UserRound :size="14" /></div>
                       <strong>{{
                         comment.author_name || comment.author_email?.split('@')[0] || '사용자'

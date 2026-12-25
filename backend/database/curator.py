@@ -1,5 +1,6 @@
 """큐레이터 지정과 신고 심사 투표"""
 from database.core import now, get_db
+from database.profile_images import profile_image_sql
 from database.users import create_user
 from database.settings import get_setting
 
@@ -29,8 +30,8 @@ def is_curator(email):
 
 def get_curator_candidates():
     with get_db() as conn:
-        rows = conn.execute("""
-            SELECT user_hash, email, name, profile_image, is_curator
+        rows = conn.execute(f"""
+            SELECT user_hash, email, name, {profile_image_sql("users")} AS profile_image, is_curator
             FROM users ORDER BY name, email
         """).fetchall()
 

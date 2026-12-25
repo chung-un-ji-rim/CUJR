@@ -59,6 +59,8 @@ if TRUST_PROXY:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 app.config["SECRET_KEY"] = FLASK_SECRET_KEY
+# 한글을 \uXXXX(글자당 6바이트) 대신 UTF-8(3바이트)로 보내 응답 크기를 줄인다
+app.json.ensure_ascii = False
 app.config["FRONTEND_URL"] = FRONTEND_URL
 app.config["COOKIE_SECURE"] = COOKIE_SECURE
 # 요청 전체 크기 상한: post_settings.json의 이미지 제한보다 커야 한다 (프로필 사진은 base64라 약 4/3배) + 여유 1MB

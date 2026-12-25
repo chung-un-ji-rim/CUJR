@@ -5,7 +5,7 @@ import PostTypeLabel from '../components/PostTypeLabel.vue'
 import { previewTopics } from '../topics'
 import { toPlainText } from '../markdown'
 import { ArrowLeft, Eye, MessageCircle, UserRound, ChevronRight } from 'lucide-vue-next'
-import { API_URL } from '../config'
+import { API_URL, profileImageSrc } from '../config'
 
 const route = useRoute()
 const router = useRouter()
@@ -95,7 +95,7 @@ onMounted(fetchProfile)
 
     <section v-else-if="profile" class="profile-content">
       <div class="profile-header">
-        <img v-if="profile.profile_image" :src="profile.profile_image" class="profile-image" alt="프로필 사진" />
+        <img v-if="profile.profile_image" :src="profileImageSrc(profile.profile_image)" class="profile-image" alt="프로필 사진" />
         <div v-else class="profile-image default-profile"><UserRound :size="46" /></div>
         <h2>{{ profile.name || profile.email?.split('@')[0] || '사용자' }}</h2>
         <p>
@@ -159,7 +159,7 @@ onMounted(fetchProfile)
           <p v-if="!post.sensitive_types?.length" class="post-preview">{{ toPlainText(post.content) }}</p>
           <div class="post-bottom">
             <div class="author">
-              <img v-if="profile.profile_image" :src="profile.profile_image" alt="" />
+              <img v-if="profile.profile_image" :src="profileImageSrc(profile.profile_image)" alt="" />
               <div v-else class="mini-avatar"><UserRound :size="14" /></div>
               <span>{{ profile.name || profile.email?.split('@')[0] || '사용자' }}</span>
             </div>

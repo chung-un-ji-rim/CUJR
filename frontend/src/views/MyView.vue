@@ -18,7 +18,7 @@ import {
   Bookmark,
   BookmarkX,
 } from 'lucide-vue-next'
-import { API_URL } from '../config'
+import { API_URL, profileImageSrc } from '../config'
 
 const router = useRouter()
 const route = useRoute()
@@ -373,7 +373,7 @@ onMounted(() => {
 
             <div class="post-bottom">
               <div class="author">
-                <img v-if="post.author_image" :src="post.author_image" alt="" />
+                <img v-if="post.author_image" :src="profileImageSrc(post.author_image)" alt="" />
                 <div v-else class="mini-avatar"><UserRound :size="14" /></div>
                 <span>{{ post.author_name || post.author_email?.split('@')[0] || '사용자' }}</span>
               </div>

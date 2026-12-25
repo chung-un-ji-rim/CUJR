@@ -7,3 +7,9 @@
 // - 화면과 API의 주소가 다르게 배포할 때만 VITE_API_URL로 지정한다.
 export const API_URL =
   import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000' : '')
+
+// 서버가 준 프로필 사진 값을 <img> 주소로 바꾼다.
+// 서버에 저장된 사진은 /api/...로 오므로 백엔드 주소를 붙이고, 외부 주소와 방금 고른 사진(data:)은 그대로 쓴다.
+export function profileImageSrc(image) {
+  return image?.startsWith('/api/') ? API_URL + image : image
+}

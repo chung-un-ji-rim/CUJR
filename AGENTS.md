@@ -120,19 +120,20 @@ backend/
     core.py           DB 연결(get_db, DB_PATH)과 시각 도우미(now, local_date, local_today)만
     recognition.py    일지 인정 규칙 (3명 이상이고 30% 이상이면 미인정, 1주만 집계). 리스폰스 작성 기간(1주)도 여기. 기준값은 여기에만 둘 것
     schema.py         init_db: CREATE TABLE + 마이그레이션
+    profile_images.py 프로필 사진 주소(profile_image_sql)와 원본 조회
     users.py sessions.py address_list.py settings.py posts.py drafts.py comments.py
     appendages.py evaluations.py bookmarks.py reports.py curator.py activity.py images.py inventory.py
     __init__.py       비어 있음. 이름을 다시 내보내지 않으니 `from database.<모듈> import X`로 쓸 것
   post_settings.json  글 설정(대분야·대분야 최대 개수·글 유형·민감 유형과 이름·입력 제한 limits)의 유일한 원본. 화면은 /api/post-options로 받음
   post_settings.py    post_settings.json을 읽어 POST_TOPICS·MAX_POST_TOPICS·POST_TYPES·SENSITIVE_TYPES·LIMITS로 내보냄 (DB와 무관한 설정이라 database 밖에 둠)
-  image_convert.py    업로드한 이미지를 WebP로 변환 (to_webp)
+  image_convert.py    업로드한 이미지를 WebP로 변환 (to_webp), 프로필 사진 축소 (to_thumbnail)
   add_local_admin.py  로컬 개발용 계정 등록 매크로
 start-ngrok.ps1       ngrok 공개용 실행 스크립트 (빌드 + 서버 3개)
 frontend/src/
   views/              화면 (라우트 하나당 파일 하나)
   components/         여러 화면에서 쓰는 컴포넌트 (AppLogo, RichEditor, InstallAppButton)
   router/index.js     라우트
-  config.js           API_URL(백엔드 주소)을 정의하는 유일한 곳. 다른 파일은 여기서 import
+  config.js           API_URL(백엔드 주소)과 profileImageSrc(프로필 사진 주소)를 정의하는 유일한 곳. 다른 파일은 여기서 import
   install.js          PWA 설치 상태 (main.js에서 가장 먼저 import)
   post_settings.js    글 설정을 서버에서 받아 두는 곳. 대분야·글 유형·민감 유형 목록과 글자 수 제한(limits)을 화면에 직접 적지 말고 여기서 꺼내 쓸 것
   theme.js            테마·글꼴 설정 (localStorage)
@@ -159,6 +160,8 @@ frontend/src/
 - `database/` 모듈은 `post_settings`를 import하지 않습니다. 글 설정 검증은 API(`api/`)에서 합니다.
 - 글자 수·개수·이미지 크기 제한은 숫자로 적지 말고 `post_settings.LIMITS["title"]`처럼 씁니다. 값을 바꿀 때는 `post_settings.json`의 `limits`만 고치면 서버 검사와 화면 입력칸이 같이 바뀝니다.
 - 사용자가 올린 이미지는 저장하기 전에 `image_convert.to_webp()`를 거칩니다. JPG·PNG·GIF(움직이는 것 포함)를 WebP로 바꾸고, 작아지지 않으면 원본을 돌려주므로 MIME은 반드시 돌려받은 값을 쓰세요. 용량 제한은 변환 전 원본에 적용합니다.
+- **글 목록은 `database/posts.py`의 `find_posts()`로 조회합니다.** 거르기와 페이지 나누기를 SQL에서 끝냅니다. 전체 글을 읽은 뒤 파이썬에서 거르지 마세요. 목록의 `content`는 미리보기용 앞부분(`LIST_CONTENT_LENGTH`)뿐이니 전문은 `get_post()`로 받습니다.
+- **응답에 `users.profile_image`를 그대로 넣지 마세요.** 사진 원본(data URL)이라 수백 KB입니다. SQL에서 `profile_image_sql("u")`로 주소(`/api/profile-images/<해시>?v=<버전>`)를 만들고, 화면에서는 `profileImageSrc()`로 감쌉니다. 사진을 저장하는 코드는 `profile_image_version`도 `image_version()`으로 같이 저장해야 합니다.
 - `with get_db() as conn:` 블록은 정상 종료 시 commit, 예외 시 rollback합니다. 직접 commit하지 않습니다.
 - SQL에는 항상 `?` 자리표시자를 씁니다. 문자열로 값을 끼워 넣지 마세요.
 - **컬럼을 추가할 때는 두 곳을 같이 고칩니다.** `schema.py`의 `CREATE TABLE`과, 그 아래 마이그레이션 블록(`PRAGMA table_info` → `ALTER TABLE ... ADD COLUMN`)입니다. 두 곳의 타입과 기본값이 같아야 합니다. `CREATE TABLE IF NOT EXISTS`는 이미 있는 테이블을 바꾸지 않기 때문에, 마이그레이션 블록이 없으면 기존 DB에는 컬럼이 생기지 않습니다.

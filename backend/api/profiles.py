@@ -4,9 +4,8 @@ from datetime import date
 from flask import Blueprint, request, jsonify
 
 from post_settings import POST_TOPICS
-from database.core import local_date
 from database.users import get_public_profile, get_public_profile_by_slug, get_user_profile, generate_user_hash
-from database.posts import get_posts_by_author
+from database.posts import find_posts
 from database.activity import get_activity
 from api.common import (
     require_login,
@@ -50,17 +49,11 @@ def api_get_public_profile(user_hash):
         except ValueError:
             return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
-    posts = get_posts_by_author(user_hash)
     viewer_hash = generate_user_hash(email)
-    hidden = set((get_user_profile(email) or {}).get("hidden_sensitive_types", []))
-    if user_hash != viewer_hash:
-        posts = [post for post in posts if not hidden.intersection(post.get("sensitive_types", []))]
-    if at:
-        posts = [post for post in posts if local_date(post["created_at"]) == at]
-    if topic:
-        posts = [post for post in posts if post["topic"] == topic]
-    total_count = len(posts)
-    posts = posts[offset:offset + POST_LIST_LIMIT]
+    hidden = (get_user_profile(email) or {}).get("hidden_sensitive_types", [])
+    posts, total_count = find_posts(
+        POST_LIST_LIMIT, offset, viewer_hash, hidden_types=hidden, author_hash=user_hash, topic=topic, day=at
+    )
 
     profile["is_me"] = profile["user_hash"] == generate_user_hash(email)
     return jsonify({"profile": profile, "posts": posts, "topics": POST_TOPICS, "has_more": offset + len(posts) < total_count, "total_count": total_count})
@@ -89,17 +82,11 @@ def api_get_public_profile_by_slug(slug):
         except ValueError:
             return jsonify({"error": "기준 날짜 형식이 올바르지 않습니다."}), 400
 
-    posts = get_posts_by_author(profile["user_hash"])
     viewer_hash = generate_user_hash(email)
-    hidden = set((get_user_profile(email) or {}).get("hidden_sensitive_types", []))
-    if profile["user_hash"] != viewer_hash:
-        posts = [post for post in posts if not hidden.intersection(post.get("sensitive_types", []))]
-    if at:
-        posts = [post for post in posts if local_date(post["created_at"]) == at]
-    if topic:
-        posts = [post for post in posts if post["topic"] == topic]
-    total_count = len(posts)
-    posts = posts[offset:offset + POST_LIST_LIMIT]
+    hidden = (get_user_profile(email) or {}).get("hidden_sensitive_types", [])
+    posts, total_count = find_posts(
+        POST_LIST_LIMIT, offset, viewer_hash, hidden_types=hidden, author_hash=profile["user_hash"], topic=topic, day=at
+    )
 
     profile["is_me"] = profile["user_hash"] == generate_user_hash(email)
     return jsonify({"profile": profile, "posts": posts, "topics": POST_TOPICS, "has_more": offset + len(posts) < total_count, "total_count": total_count})

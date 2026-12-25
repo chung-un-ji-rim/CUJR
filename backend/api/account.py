@@ -6,7 +6,8 @@ from flask import Blueprint, request, jsonify
 
 from post_settings import SENSITIVE_TYPES, LIMITS, megabytes
 from image_convert import to_webp
-from database.users import create_user, update_user_profile
+from database.users import create_user, get_user_profile, update_user_profile
+from database.profile_images import PROFILE_IMAGE_PATH
 from api.common import (
     require_login,
     validate_text,
@@ -36,8 +37,13 @@ def update_account():
         return jsonify({"error": "민감 콘텐츠 설정이 올바르지 않습니다."}), 400
     hidden_sensitive_types = list(dict.fromkeys(hidden_sensitive_types))
 
+    # 사진을 바꾸지 않으면 화면은 /api/me에서 받은 주소를 그대로 보낸다
+    current_image = (get_user_profile(email) or {}).get("profile_image")
+    if profile_image and (profile_image == current_image or profile_image.startswith(PROFILE_IMAGE_PATH)):
+        profile_image = None
+
     # 사진은 base64 문자열로 오므로 원본보다 약 4/3배 길다 (+ "data:image/...;base64," 머리글)
-    if len(profile_image) > megabytes(LIMITS["profile_image_mb"]) * 4 // 3 + 100:
+    if profile_image and len(profile_image) > megabytes(LIMITS["profile_image_mb"]) * 4 // 3 + 100:
         return jsonify({"error": f"사진은 {LIMITS['profile_image_mb']}MB 이하만 사용할 수 있습니다."}), 413
 
     if profile_image and not profile_image.startswith((
