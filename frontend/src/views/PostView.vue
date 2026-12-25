@@ -19,6 +19,7 @@ import {
 import { renderMarkdown } from '../markdown'
 import { sensitiveTypeLabel, limits, loadPostSettings } from '../post_settings'
 import { API_URL, profileImageSrc } from '../config'
+import { fetchMe, clearMe } from '../me'
 const router = useRouter()
 const route = useRoute()
 
@@ -79,14 +80,15 @@ async function loadData() {
   errorMessage.value = ''
 
   try {
-    const [meResponse, postResponse, commentResponse, appendageResponse] = await Promise.all([
-      fetch(`${API_URL}/api/me`, { credentials: 'include' }),
+    const [me, postResponse, commentResponse, appendageResponse] = await Promise.all([
+      fetchMe(),
       fetch(`${API_URL}/api/posts/${postId.value}`, { credentials: 'include' }),
       fetch(`${API_URL}/api/posts/${postId.value}/comments`, { credentials: 'include' }),
       fetch(`${API_URL}/api/posts/${postId.value}/appendages`, { credentials: 'include' }),
     ])
 
-    if (meResponse.status === 401) {
+    if (!me || postResponse.status === 401) {
+      clearMe()
       router.replace('/')
       return
     }
@@ -95,7 +97,6 @@ async function loadData() {
       throw new Error('게시글을 찾을 수 없습니다.')
     }
 
-    const me = await meResponse.json()
     const postData = await postResponse.json()
     const commentData = await commentResponse.json()
     const appendageData = await appendageResponse.json()
@@ -108,15 +109,8 @@ async function loadData() {
     const loadedAppendages = appendageData.appendages || []
     loadedAppendages.forEach((appendage) => {
       appendage.recognized = Number(appendage.recognized) === 0 ? 0 : 1
+      appendage.comments = appendage.comments || []
     })
-    await Promise.all(
-      loadedAppendages.map(async (appendage) => {
-        const response = await fetch(`${API_URL}/api/appendages/${appendage.id}/comments`, {
-          credentials: 'include',
-        })
-        appendage.comments = response.ok ? (await response.json()).comments || [] : []
-      }),
-    )
     appendages.value = loadedAppendages
     currentRating.value = postData.actions?.rating ?? null
     recommended.value = postData.actions?.recommended ?? false

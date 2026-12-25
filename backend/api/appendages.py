@@ -4,7 +4,7 @@ from flask import Blueprint, request, jsonify
 from post_settings import LIMITS, POST_TOPICS
 from database.users import get_user_profile, generate_user_hash
 from database.posts import get_post
-from database.comments import create_comment, get_comments, get_comment
+from database.comments import create_comment, get_appendage_comments, get_comments, get_comment
 from database.appendages import get_appendages, create_appendage, update_appendage, delete_appendage, get_appendage, get_responded_posts, toggle_appendage_recognition
 from api.common import (
     require_login,
@@ -25,7 +25,10 @@ def api_get_appendages(post_id):
     if not get_post(post_id):
         return jsonify({"error": "게시글을 찾을 수 없습니다."}), 404
 
-    return jsonify({"appendages": get_appendages(post_id)})
+    # 화면이 리스폰스마다 따로 요청하지 않도록 댓글을 함께 보낸다
+    comments = get_appendage_comments(post_id)
+    appendages = [{**item, "comments": comments.get(item["id"], [])} for item in get_appendages(post_id)]
+    return jsonify({"appendages": appendages})
 
 
 @appendages_bp.route("/api/posts/<int:post_id>/appendages", methods=["POST"])

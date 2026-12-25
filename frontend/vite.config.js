@@ -73,23 +73,60 @@ function skinManifests() {
   }
 }
 
+// 프리뷰 서버는 모든 파일에 no-cache를 붙여서, 바뀌지 않은 파일도 열 때마다 다시 확인하는 요청이 나간다.
+// 이름에 해시가 붙은 파일은 내용이 바뀌면 이름도 바뀌므로 계속, 아이콘과 manifest는 하루 동안 캐시한다.
+// index.html과 sw.js는 새 버전을 알아채야 하므로 건드리지 않는다.
+function assetCacheHeaders() {
+  return {
+    name: 'asset-cache-headers',
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = req.url.split('?')[0]
+        const value = path.startsWith('/assets/')
+          ? 'public, max-age=31536000, immutable'
+          : /^\/(manifests\/.+\.webmanifest|[\w-]+\.(png|ico|webmanifest))$/.test(path)
+            ? 'public, max-age=86400'
+            : ''
+        if (value) {
+          const writeHead = res.writeHead
+          res.writeHead = function (status, ...args) {
+            const headers = args.find((arg) => arg && typeof arg === 'object')
+            const type = String(headers?.['Content-Type'] || res.getHeader('Content-Type') || '')
+            // 없는 파일에는 index.html이 200으로 나가므로 HTML은 캐시하지 않는다
+            if ((status === 200 || status === 304) && !type.includes('html')) {
+              if (headers) headers['Cache-Control'] = value
+              else res.setHeader('Cache-Control', value)
+            }
+            return writeHead.call(this, status, ...args)
+          }
+        }
+        next()
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     vue(),
     vueDevTools(),
     skinManifests(),
+    assetCacheHeaders(),
     // PWA: 휴대폰 홈 화면에 설치되는 앱. 서비스 워커는 빌드 결과(dist)에서만 동작한다.
     VitePWA({
+      injectRegister: 'inline', // 등록 코드를 index.html에 넣어 요청 하나를 줄인다
       registerType: 'autoUpdate', // 새 버전을 배포하면 다음 방문 때 자동으로 갱신
       // manifest를 쿠키와 함께 요청한다. ngrok 무료 경고 화면을 통과한 쿠키가 없으면
       // manifest 대신 경고 화면 HTML이 와서 앱 설치가 안 된다.
       useCredentials: true,
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
+      includeManifestIcons: false, // 아이콘은 설치할 때 브라우저가 받는다
       manifest,
       workbox: {
-        // 화면 코드만 미리 저장. 글꼴(1000개 이상, 약 28MB)은 쓸 때 받아서 저장한다.
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        // 화면 코드만 미리 저장. 글꼴 파일(1000개 이상, 약 28MB)과 글꼴 CSS는 고른 사람만 쓸 때 받는다.
+        // 방문자마다 여기 있는 파일 수만큼 요청이 나가니 꼭 필요한 것만 넣는다.
+        globPatterns: ['index.html', 'assets/*.{js,css,png,svg}'],
+        globIgnores: ['assets/{400,700,800,noto-sans-kr,pretendard}*.css'],
         navigateFallback: '/index.html',
         // 화면과 API가 같은 주소라서, 로그인 이동(/auth/google)이 앱 화면으로 바뀌지 않게
         navigateFallbackDenylist: [/^\/api\//, /^\/auth\//],
@@ -111,6 +148,8 @@ export default defineConfig({
   // 빌드 결과를 확인하는 서버(`npm run preview`).
   // 화면과 API를 한 주소로 묶는다 (로그인 쿠키가 SameSite=Lax라 같은 주소여야 전달됨)
   preview: {
+    // 화면과 API가 같은 주소라 CORS가 필요 없다. 켜 두면 Vary: Origin이 붙어 서비스 워커가 캐시를 못 쓰고 다시 요청한다
+    cors: false,
     // changeOrigin: false → Host(접속한 주소)를 그대로 넘겨야 Flask가 구글 콜백 주소를 그 주소로 만든다
     proxy: {
       '/api': backendProxy,
