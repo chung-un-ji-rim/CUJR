@@ -71,10 +71,10 @@ npm run dev
 
 1. ngrok 고정 도메인을 받고, 구글 OAuth 리디렉션 URI에 `https://<도메인>/auth/google/callback`을 추가합니다.
 2. `backend/.env`에 `FRONTEND_URL=https://<도메인>`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`를 넣습니다.
-3. 저장소 루트에서 실행합니다. 빌드 후 백엔드·프리뷰·ngrok을 각각 새 창에서 켭니다.
+3. 저장소 루트에서 실행합니다. 빌드 후 백엔드·프리뷰·ngrok을 창 하나에서 켭니다. 이미 켜져 있으면 끄고 다시 켭니다.
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\start-ngrok.ps1   # 프론트를 안 바꿨으면 -SkipBuild
+   powershell -ExecutionPolicy Bypass -File .\start-ngrok.ps1   # 프론트를 안 바꿨으면 -SkipBuild, 백엔드를 app.py로 켜려면 -Dev
    ```
 
 로컬 개발로 돌아갈 때는 `.env`의 세 값을 원래대로 되돌리고 백엔드를 재시작하세요.
@@ -91,7 +91,7 @@ npm run dev
 | 색과 다크 모드 | `frontend/src/assets/theme.css` |
 | 꾸미기 테마(스킨) 추가 | `frontend/src/skins/` (방법은 그 안의 `README.md`) |
 
-`post_settings.json`을 고친 뒤에는 백엔드가 자동으로 재시작됩니다(`python app.py`로 실행 중일 때). `start-ngrok.ps1`(`python serve.py`)로 실행 중이면 백엔드 창을 닫고 다시 켜야 합니다. 화면은 새로고침하면 반영됩니다.
+`post_settings.json`을 고친 뒤에는 백엔드가 자동으로 재시작됩니다(`python app.py`로 실행 중일 때). `start-ngrok.ps1`(`python serve.py`)로 실행 중이면 스크립트를 다시 실행해야 합니다. 화면은 새로고침하면 반영됩니다.
 
 ## 폴더 구조
 
