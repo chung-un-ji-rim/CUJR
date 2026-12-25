@@ -34,6 +34,17 @@ def init_db():
             )
         """)
 
+        # 회원이 받은 꾸미기 아이템. 모두가 가진 기본 테마는 저장하지 않는다
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS user_items (
+                user_hash TEXT NOT NULL,
+                item_type TEXT NOT NULL,
+                item_id TEXT NOT NULL,
+                acquired_at TEXT NOT NULL,
+                PRIMARY KEY(user_hash, item_type, item_id)
+            )
+        """)
+
         conn.execute("""
             CREATE TABLE IF NOT EXISTS posts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,

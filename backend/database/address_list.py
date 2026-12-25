@@ -68,6 +68,7 @@ def delete_address(user_hash):
         conn.execute("DELETE FROM comments WHERE author_hash = ?", (user_hash,))
         conn.execute("DELETE FROM appendages WHERE author_hash = ?", (user_hash,))
         conn.execute("DELETE FROM post_images WHERE uploaded_by = ?", (user_hash,))
+        conn.execute("DELETE FROM user_items WHERE user_hash = ?", (user_hash,))
         cursor = conn.execute("DELETE FROM users WHERE user_hash = ?", (user_hash,))
 
     return cursor.rowcount > 0

@@ -10,6 +10,7 @@ const PostWriteView = () => import('../views/PostWriteView.vue')
 import CuratorView from '../views/CuratorView.vue'
 import MyView from '../views/MyView.vue'
 import ProfileView from '../views/ProfileView.vue'
+import InventoryView from '../views/InventoryView.vue'
 
 const routes = [
   {
@@ -56,6 +57,11 @@ const routes = [
     path: '/my',
     name: 'my',
     component: MyView,
+  },
+  {
+    path: '/inventory',
+    name: 'inventory',
+    component: InventoryView,
   },
   {
     path: '/profile/:profileSlug',

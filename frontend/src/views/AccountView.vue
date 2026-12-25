@@ -1,10 +1,11 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Camera, Trash2, Save, User, Monitor, Sun, Moon, Check } from 'lucide-vue-next'
-import { getTheme, setTheme, getSkin, setSkin, getFont, setFont, loadAllFonts } from '../theme'
+import { ArrowLeft, Camera, Trash2, Save, User, Monitor, Sun, Moon, Backpack } from 'lucide-vue-next'
+import { getTheme, setTheme, getSkin, getFont, setFont, loadAllFonts } from '../theme'
 import { SKINS } from '../skins'
-import { loadAllSkinImages } from '../skins/images'
+import { loadSkinImages } from '../skins/images'
+import SkinPreview from '../components/SkinPreview.vue'
 import InstallAppButton from '../components/InstallAppButton.vue'
 import { isInstalled } from '../install'
 import { sensitiveOptions, limits, loadPostSettings } from '../post_settings'
@@ -25,16 +26,9 @@ function chooseTheme(value) {
   setTheme(value)
 }
 
-// 스킨: 색·테두리·모서리를 바꾸는 꾸미기 테마. 라이트/다크와 따로 고른다
-const skin = ref(getSkin())
-
-function chooseSkin(id) {
-  skin.value = id
-  setSkin(id)
-}
-
-// 미리보기 카드에 이미지 스킨도 보이게 한다
-loadAllSkinImages()
+// 스킨(꾸미기 테마)은 보관함에서 바꾼다. 여기서는 장착한 것만 보여준다
+const equippedSkin = SKINS.find((skin) => skin.id === getSkin())
+loadSkinImages(equippedSkin.id)
 
 // 글꼴: 테마와 마찬가지로 이 기기에만 저장되고 즉시 적용
 // family는 버튼에 그 글꼴로 미리보기를 보여주기 위한 것 (assets/fonts.css와 같은 이름)
@@ -299,30 +293,17 @@ onMounted(() => {
 
       <div class="theme-section">
         <div class="theme-title">테마</div>
-        <div class="skin-options" role="radiogroup" aria-label="테마">
-          <!-- data-skin을 버튼에 붙이면 그 버튼 안에서만 해당 스킨이 적용돼 미리보기가 된다 -->
-          <button
-            v-for="option in SKINS"
-            :key="option.id"
-            type="button"
-            role="radio"
-            :data-skin="option.id"
-            :aria-checked="skin === option.id"
-            @click="chooseSkin(option.id)"
-          >
-            <span class="skin-sample" aria-hidden="true">
-              <span class="skin-sample-avatar"></span>
-              <span class="skin-sample-line"></span>
-              <span class="skin-sample-button"></span>
-            </span>
-            <span class="skin-name">
-              {{ option.name }}
-              <Check v-if="skin === option.id" :size="15" />
-            </span>
-            <span class="skin-description">{{ option.description }}</span>
-          </button>
+        <div class="equipped-skin">
+          <SkinPreview :skin="equippedSkin.id" />
+          <div>
+            <strong>{{ equippedSkin.name }}</strong>
+            <span>{{ equippedSkin.description }}</span>
+          </div>
         </div>
-        <p class="theme-description">이 기기에만 적용되며, 선택하는 즉시 바뀝니다.</p>
+        <button type="button" class="inventory-button" @click="router.push('/inventory')">
+          <Backpack :size="16" />
+          보관함에서 바꾸기
+        </button>
       </div>
 
       <div class="theme-section">
@@ -583,83 +564,40 @@ onMounted(() => {
   font-weight: 700;
 }
 
-.skin-options {
+.equipped-skin {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
   margin-top: 8px;
 }
 
-.skin-options button {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px;
-  border: 0;
-  border-radius: calc(12px * var(--radius-scale));
-  background: var(--color-bg) var(--bg-image);
-  color: var(--color-text);
-  box-shadow: 0 0 0 1px var(--color-border-strong);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.skin-options button[aria-checked='true'] {
-  box-shadow: 0 0 0 3px var(--color-primary);
-}
-
-.skin-sample {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-  padding: 10px;
-  border: var(--border-width) var(--border-style) var(--color-border);
-  border-radius: calc(15px * var(--radius-scale));
-  background: var(--color-surface);
-  box-shadow: var(--shadow-surface);
-  border-image: var(--frame);
-  border-image-width: calc(var(--frame-size) * 0.6); /* 작은 미리보기에 맞춤 */
-  background-image: var(--surface-image);
-}
-
-.skin-sample-avatar {
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-avatar);
-  background: var(--color-primary-soft-border);
-  border: 0 solid;
-  border-image: var(--avatar-image) 33.34% fill / 33.34% / calc(20px * var(--avatar-outset)) stretch;
-  box-shadow: 0 0 0 calc(20px * var(--avatar-outset)) transparent;
-}
-
-.skin-sample-line {
-  flex: 1;
-  height: 5px;
-  background: var(--color-text-subtle);
-}
-
-.skin-sample-button {
-  width: 30px;
-  height: 18px;
-  border-radius: calc(8px * var(--radius-scale));
-  background: var(--color-primary);
-  border: 0 solid;
-  border-image: var(--button-frame);
-}
-
-.skin-name {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.equipped-skin strong {
+  display: block;
   font-size: 14px;
-  font-weight: 700;
 }
 
-.skin-description {
+.equipped-skin span {
   color: var(--color-text-muted);
   font-size: 12px;
+}
+
+.inventory-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 10px;
+  border: var(--border-width) var(--border-style) var(--color-border-strong);
+  border-radius: calc(10px * var(--radius-scale));
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  border-image: var(--small-button-frame);
 }
 
 .font-options {
