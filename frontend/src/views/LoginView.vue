@@ -10,12 +10,13 @@ import CloudIntro from '../intro/CloudIntro.vue'
 
 const router = useRouter()
 
-// 구름 연출은 기본 테마의 로그인 화면에만 나온다.
+// 구름 연출은 청운(기본)과 클래식 테마의 로그인 화면에만 나온다.
 // 로그인에 실패해 돌아왔을 때는 오류 문구가 바로 보이도록 가라앉은 모습에서 시작한다
-const showIntro = getSkin() === 'default'
+const showIntro = ['cheongun', 'default'].includes(getSkin())
 const introPlaying = ref(
   showIntro && !new URLSearchParams(window.location.search).has('error'),
 )
+const withIntro = introPlaying.value // 연출이 끝나도 바꾸지 않는다: 중간에 빼면 남은 움직임이 끊긴다
 const cloudIntro = ref(null)
 
 // 연출 중에는 버튼이 아직 안 보이므로 누를 수 없다(inert). 화면을 누르면 끊지 않고 빠르게 넘긴다
@@ -115,7 +116,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="home" :class="{ 'intro-playing': introPlaying }" @pointerdown="speedUpIntro">
+  <main class="home" :class="{ 'with-intro': withIntro }" @pointerdown="speedUpIntro">
     <CloudIntro v-if="showIntro" ref="cloudIntro" :playing="introPlaying" @done="introPlaying = false" />
     <div class="content">
       <h1 class="logo"><AppLogo height="120px" /></h1>
@@ -162,13 +163,18 @@ onMounted(() => {
   min-height: 100dvh;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
   background: var(--color-surface);
   padding: 24px;
   box-sizing: border-box;
 }
 
 .content {
+  /* 버튼은 서버 응답을 받고 나타난다. 가운데 정렬로 두면 그때마다 로고가 밀리므로,
+     버튼까지 다 보일 때의 높이(--content-height)로 위치를 미리 정한다.
+     svh: 휴대폰 주소창이 접혀도 움직이지 않는다 */
+  --content-height: 266px;
+  margin-top: max(0px, calc(50svh - 24px - var(--content-height) / 2));
   width: 100%;
   max-width: 360px;
   display: flex;
@@ -190,7 +196,7 @@ onMounted(() => {
   z-index: 2;
 }
 
-.intro-playing .login-actions {
+.with-intro .login-actions {
   animation: actions-in 0.4s ease-out 1.35s backwards;
 }
 
