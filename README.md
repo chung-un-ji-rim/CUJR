@@ -44,6 +44,7 @@ FLASK_SECRET_KEY=아무도-모르는-긴-문자열
 | `FRONTEND_URL` | | 로그인 후 돌아갈 주소. 기본값 `http://localhost:5173` |
 | `COOKIE_SECURE` | | `true`면 HTTPS에서만 쿠키 전송 |
 | `TRUST_PROXY` | | `true`면 프록시의 `X-Forwarded-*` 헤더를 믿음 (HTTPS 프록시 뒤에서만) |
+| `SERVE_FRONTEND` | | `true`면 백엔드가 `frontend/dist`의 화면도 내보냄. `FRONTEND_URL`이 이 서버의 공개 주소여야 함 (PythonAnywhere용) |
 | `LOCAL_ADMIN_EMAILS` | | 로컬 전용 관리자 이메일 (쉼표로 구분) |
 | `PREVIEW_LOGIN` | | `true`면 구글 없이 공용 게스트 계정으로 둘러볼 수 있음. **미리보기 서버에서만 켜세요** |
 | `PREVIEW_EMAIL` | | 게스트 계정 이메일. 기본값 `preview@chungunjirim.local` |
@@ -79,6 +80,10 @@ npm run dev
    ```
 
 로컬 개발로 돌아갈 때는 `.env`의 세 값을 원래대로 되돌리고 백엔드를 재시작하세요.
+
+## PythonAnywhere에 올리기
+
+[deploy/README.md](deploy/README.md)를 순서대로 따라 하세요.
 
 ## 설정 바꾸기
 

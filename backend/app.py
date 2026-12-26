@@ -11,6 +11,7 @@ from authlib.integrations.flask_client import OAuth
 from database.schema import init_db
 from post_settings import LIMITS, megabytes
 from api import register_api
+from frontend_files import register_frontend
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -34,6 +35,11 @@ COOKIE_SECURE = (
 # 프록시 없이 직접 노출된 서버에서 켜면 요청자가 헤더로 주소를 속일 수 있으니 주의.
 TRUST_PROXY = (
     os.getenv("TRUST_PROXY", "false").lower() == "true"
+)
+
+# 화면(frontend/dist)도 이 서버가 내보낸다. 이때 FRONTEND_URL은 이 서버의 공개 주소여야 한다 (deploy/README.md)
+SERVE_FRONTEND = (
+    os.getenv("SERVE_FRONTEND", "false").lower() == "true"
 )
 
 # 미리보기용: 구글 로그인 없이 공용 게스트 계정으로 들어갈 수 있게 한다 (POST /auth/preview).
@@ -63,6 +69,7 @@ app.config["SECRET_KEY"] = FLASK_SECRET_KEY
 app.json.ensure_ascii = False
 app.config["FRONTEND_URL"] = FRONTEND_URL
 app.config["COOKIE_SECURE"] = COOKIE_SECURE
+app.config["SERVE_FRONTEND"] = SERVE_FRONTEND
 # 요청 전체 크기 상한: post_settings.json의 이미지 제한보다 커야 한다 (프로필 사진은 base64라 약 4/3배) + 여유 1MB
 app.config["MAX_CONTENT_LENGTH"] = max(
     megabytes(LIMITS["post_image_mb"]),
@@ -76,15 +83,17 @@ if PREVIEW_LOGIN:
         "PREVIEW_LOGIN이 켜져 있습니다: 누구나 %s 계정으로 로그인할 수 있습니다.", PREVIEW_EMAIL
     )
 
-CORS(
-    app,
-    supports_credentials=True,
-    origins=list({
-        FRONTEND_URL,
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    })
-)
+# 화면과 API가 같은 주소면 필요 없다. 켜 두면 Vary: Origin이 붙어 서비스 워커가 캐시를 못 쓴다
+if not SERVE_FRONTEND:
+    CORS(
+        app,
+        supports_credentials=True,
+        origins=list({
+            FRONTEND_URL,
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        })
+    )
 
 oauth = OAuth(app)
 
@@ -107,12 +116,15 @@ register_api(app)
 init_db()
 
 
-@app.route("/")
-def index():
-    return {
-        "message": "Chungun Jirim Backend",
-        "status": "running"
-    }
+if SERVE_FRONTEND:
+    register_frontend(app)
+else:
+    @app.route("/")
+    def index():
+        return {
+            "message": "Chungun Jirim Backend",
+            "status": "running"
+        }
 
 
 if __name__ == "__main__":

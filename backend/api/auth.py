@@ -78,7 +78,11 @@ def google_login():
         return redirect(current_app.config["FRONTEND_URL"] + "/?error=login_failed")
     if should_login_on_frontend_url():
         return redirect(current_app.config["FRONTEND_URL"].rstrip("/") + "/auth/google")
-    redirect_uri = url_for("auth.google_callback", _external=True)
+    if current_app.config["SERVE_FRONTEND"]:
+        # 화면과 API가 같은 주소다. 호스팅의 프록시 헤더에 기대지 않고 공개 주소로 만든다
+        redirect_uri = current_app.config["FRONTEND_URL"].rstrip("/") + url_for("auth.google_callback")
+    else:
+        redirect_uri = url_for("auth.google_callback", _external=True)
     # select_account: 매번 구글 계정 선택 화면을 띄운다.
     # 없으면 구글이 마지막 계정으로 자동 로그인해서, 허용되지 않은 계정으로 실패한 뒤 다른 계정을 고를 수 없다.
     return google.authorize_redirect(redirect_uri, prompt="select_account")
