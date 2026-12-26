@@ -23,8 +23,8 @@ const manifest = {
   scope: '/',
   display: 'standalone',
   // 앱이 뜨는 동안의 색이자 안드로이드 아래쪽 바의 색. 실제로는 아래 skinManifests가 만든 스킨별 값을 쓴다
-  background_color: '#ffffff',
-  theme_color: '#ffffff',
+  background_color: '#e0eafb',
+  theme_color: '#e0eafb',
   icons: [
     { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -34,7 +34,7 @@ const manifest = {
 
 // 안드로이드는 설치된 앱의 아래쪽 바(홈·뒤로가기)를 페이지가 아니라 manifest의 색으로 칠한다.
 // 그래서 스킨·밝기마다 상단바 색을 넣은 manifest를 만들고, src/theme.js가 고른 스킨의 것을 연결한다.
-// 색은 스킨 CSS의 --color-surface에서 읽으므로 스킨을 추가할 때 따로 할 일은 없다.
+// 색은 스킨 CSS의 --color-browser-bar(없으면 --color-surface)에서 읽으므로 스킨을 추가할 때 따로 할 일은 없다.
 function skinManifests() {
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
   return {
@@ -49,9 +49,10 @@ function skinManifests() {
 
       for (const file of readdirSync(new URL('./src/skins/', import.meta.url))) {
         if (!file.endsWith('.css') || file.startsWith('_')) continue
-        const match = read(`./src/skins/${file}`).match(
-          /--color-surface:\s*light-dark\(\s*(#\w+)\s*,\s*(#\w+)\s*\)/,
-        )
+        const css = read(`./src/skins/${file}`).replace(/\/\*[\s\S]*?\*\//g, '') // 주석 속 예시는 빼고
+        const match =
+          css.match(/--color-browser-bar:\s*light-dark\(\s*(#\w+)\s*,\s*(#\w+)\s*\)/) ??
+          css.match(/--color-surface:\s*light-dark\(\s*(#\w+)\s*,\s*(#\w+)\s*\)/)
         if (!match) this.warn(`${file}: --color-surface를 읽지 못해 아래쪽 바는 기본 색을 씁니다`)
         colors[file.slice(0, -4)] = match ? match.slice(1) : [light, dark]
       }

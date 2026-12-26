@@ -22,7 +22,7 @@ const ownedCount = computed(() => skins.value.filter((skin) => skin.owned).lengt
 
 const selectedStatus = computed(() => {
   if (!selected.value.owned) return '아직 받지 않은 테마입니다.'
-  if (selected.value.id === 'default') return '모두에게 기본으로 지급된 테마입니다.'
+  if (selected.value.free) return '모두에게 기본으로 지급된 테마입니다.'
   if (!selected.value.acquiredAt) return '완장 권한으로 쓸 수 있는 테마입니다.'
   return `${new Date(selected.value.acquiredAt).toLocaleDateString('ko-KR')}에 받았습니다.`
 })

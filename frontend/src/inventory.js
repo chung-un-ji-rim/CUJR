@@ -1,5 +1,5 @@
 // 꾸미기 화면: 어떤 테마(스킨)를 쓸 수 있는지 서버에 물어본다. 장착한 테마는 theme.js가 기기에 저장한다.
-import { SKINS } from './skins'
+import { SKINS, DEFAULT_SKIN } from './skins'
 import { getSkin, setSkin } from './theme'
 import { API_URL } from './config'
 
@@ -17,13 +17,13 @@ export async function loadInventory() {
   const acquired = new Map(data.skins.map((skin) => [skin.id, skin.acquired_at]))
   const skins = SKINS.map((skin) => ({
     ...skin,
-    owned: skin.id === 'default' || data.owns_all || acquired.has(skin.id),
+    owned: skin.free || data.owns_all || acquired.has(skin.id),
     acquiredAt: acquired.get(skin.id) || '',
   }))
 
   const current = skins.find((skin) => skin.id === getSkin())
   if (current.owned) return { skins, unequipped: '' }
-  setSkin('default')
+  setSkin(DEFAULT_SKIN)
   return { skins, unequipped: current.name }
 }
 

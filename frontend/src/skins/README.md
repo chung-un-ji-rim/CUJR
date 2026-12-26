@@ -3,12 +3,22 @@
 스킨은 배치는 그대로 두고 채우는 색, 테두리, 모서리, 그림자를 바꿉니다. 원하면 이미지로 액자와 바탕 무늬도 넣을 수 있습니다. 메뉴의 "꾸미기"에서 장착합니다.
 
 1. `_template.css`를 `<id>.css`로 복사합니다. id는 영어 소문자와 `-`만 씁니다 (예: `night-sky.css`).
-2. 파일 안의 `[data-skin='여기에-id']`를 `[data-skin='night-sky']`로 바꾸고 값을 고칩니다.
+2. 파일 안의 `여기에-id`를 **모두** `night-sky`로 바꾸고 값을 고칩니다. 1~4번(색과 형태)만 고쳐도 됩니다. 5번부터는 선택 장식이니 필요한 묶음만 주석을 풀고 나머지는 지웁니다.
 3. `index.js`의 `SKINS`에 한 줄을 추가합니다.
 
    ```js
    { id: 'night-sky', name: '밤하늘', description: '남색 바탕, 둥근 모서리' },
    ```
+
+   모두에게 열어 줄 스킨이면 `free: true`를 붙이고 `backend/api/inventory.py`의 `FREE_SKINS`에도 id를 넣습니다.
+
+## 어떤 방법으로 꾸밀까
+
+| 하고 싶은 것 | 방법 | 예제 |
+| --- | --- | --- |
+| 색과 모서리만 바꾸기 | 템플릿 1~4번 | `forest.css`, `hanji.css` |
+| 카드 둘레에 그림 액자 두르기 | 아래 "이미지로 꾸미기" | `dancheong.css`, `dancheong/` |
+| 바탕, 카드 구석, 캘린더, 로그인에 그림 놓기 | 아래 "그림 장식 놓기", 템플릿 5번부터 | `cheongun.css`, `cheongun/art/` |
 
 ## 이미지로 꾸미기 (선택)
 
@@ -61,11 +71,48 @@
 - 앱을 설치하면 모든 스킨의 이미지를 미리 받습니다. 한 장에 200KB 이하로 줄여 주세요.
 - 액자가 없거나 두 장 중 하나가 빠지면 이미지는 모두 무시되고 CSS 테두리만 보입니다. 브라우저 콘솔에 빠진 파일이 나옵니다. 선택 이미지는 원하는 것만 넣으면 됩니다.
 
+## 그림 장식 놓기 (선택)
+
+액자 없이 원하는 자리에 그림을 놓는 방법입니다. 템플릿 5번부터 자리별 예시가 있습니다.
+
+- **그림은 `<id>/art/` 폴더에 둡니다.** `<id>/` 바로 아래의 PNG·WebP는 액자용으로 보기 때문에, 액자가 없으면 콘솔에 경고가 나옵니다.
+- 선과 단순한 도형은 SVG, 명암이 있는 그림은 WebP로 넣습니다. WebP는 화면에 보일 크기의 2~3배로 그리고, 바탕은 투명하게 둡니다.
+- 선택자는 `:root[data-skin='<id>']`로 시작합니다. `:root`가 없으면 화면의 원래 스타일에 지거나 꾸미기 화면의 미리보기까지 바뀝니다.
+- 라이트와 다크에서 같은 그림이 나옵니다. 흰 구름처럼 밝은 그림은 어두운 바탕에서 튀니, 반투명하게 그리거나 `cheongun.css`처럼 두 밝기의 색을 같게 두세요.
+- 그림이 글자나 버튼 밑에 깔리지 않게 여백을 먼저 확보합니다. 장식은 화면마다 한두 군데면 충분합니다.
+- 책 모양 캘린더, 구름이 올라오는 로그인처럼 복잡한 장식은 `cheongun.css`에서 해당 묶음을 복사해 고치세요.
+- 로그인 화면의 구름 연출은 `LoginView.vue`의 `showIntro` 목록에 있는 스킨에만 나옵니다. 목록에 id를 넣으면 구름 색은 스킨의 로고 색과 카드 색을 섞어 정해집니다.
+
+화면마다 붙은 클래스 이름입니다.
+
+| 화면 | 전체 | 자주 꾸미는 부분 |
+| --- | --- | --- |
+| 로그인 | `.home` | `.logo`, `.login-actions`, `.google-login` |
+| 홈 | `.home-page` | `.page-heading`, `.write-button`, `.search-box`, `.topic-list`, `.post-card` |
+| 글 | `.post-page` | `.post-content`, `.source-section`, `.engagement-panel`, `.comments-section`, `.appendages-section`(리스폰스) |
+| 글쓰기 | `.write-page` | `.form`, `.topic-options`, `.selected-topic-chip` |
+| 마이페이지 | `.my-page` | `.view-tabs`, `.activity-calendar`, `.calendar-day`, `.post-card` |
+| 프로필 | `.profile-page` | `.profile-header`, `.post-card` |
+| 계정 설정 | `.account-page` | `.content`, `.form-section`, `.sensitive-settings` |
+| 꾸미기 | `.inventory-page` | `.content`, `.slot` |
+| 완장 | `.wanjang-page` | `.page-heading`, `.add-section`, `.list-section` |
+| 큐레이터 | `.curator-page` | `.report-card` |
+
+상단바는 `.topbar`(완장만 `.header`), 뒤로가기는 `.back-button`, 홈의 설정·메뉴 버튼은 `.settings-button`입니다.
+
+## 다 만든 뒤 확인
+
+- 라이트와 다크, 휴대폰(너비 390px)과 PC에서 위 표의 화면을 한 번씩 엽니다.
+- 휴대폰 너비에서 화면이 옆으로 밀리지 않는지 봅니다.
+- 로그인 화면을 새로고침해 버튼이 나타날 때 로고가 움직이지 않는지 봅니다. 움직이면 `--content-height`를 고칩니다.
+- 삭제(빨강), 민감 콘텐츠(주황), 캘린더에서 기준을 못 채운 주가 여전히 구분되는지 봅니다.
+- `npm run build`에서 스킨 관련 경고가 없는지 봅니다.
+
 ## 참고
 
 CSS 불러오기, 꾸미기 화면의 칸과 미리보기, 저장은 자동으로 됩니다. 새 스킨은 완장 권한이 있는 계정만 바로 쓸 수 있고, 다른 회원에게는 잠긴 채로 보입니다.
 
-- `--color-surface`는 휴대폰의 상태 표시줄과 아래쪽 바 색으로도 쓰입니다. `light-dark(#라이트, #다크)`처럼 hex로 적어 주세요.
+- `--color-surface`는 휴대폰의 상태 표시줄과 아래쪽 바 색으로도 쓰입니다. `light-dark(#라이트, #다크)`처럼 hex로 적어 주세요. 상단바가 투명한 스킨은 같은 형식의 `--color-browser-bar`로 이 색만 따로 정할 수 있습니다 (`cheongun.css` 참고).
 - 색은 라이트와 다크를 모두 정하고, 두 밝기에서 글자가 잘 읽히는지 확인하세요 (글자와 배경의 명암비 4.5 이상 권장).
 - 공개한 스킨의 id는 바꾸지 마세요. 사용자가 고른 스킨이 id로 저장됩니다.
 - 코드에서 적용할 때는 `theme.js`의 `setSkin('night-sky')`, 화면 일부에만 입힐 때는 그 요소에 `data-skin="night-sky"`를 붙입니다.

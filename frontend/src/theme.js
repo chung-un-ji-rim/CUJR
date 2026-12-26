@@ -4,7 +4,7 @@
 //  - 스킨(꾸미기 테마): skins/ (추가 방법은 skins/README.md)
 //  - 글꼴: assets/fonts.css
 
-import { SKINS } from './skins'
+import { SKINS, DEFAULT_SKIN } from './skins'
 import { loadSkinImages } from './skins/images'
 
 const THEME_KEY = 'cj-theme'
@@ -41,11 +41,12 @@ function applySetting(key, attribute, value, defaultValue) {
   }
 }
 
-// 휴대폰의 상태 표시줄(시간·알림)과 아래쪽 바를 지금 테마의 상단바 색으로 맞춘다
+// 휴대폰의 상태 표시줄(시간·알림)과 아래쪽 바를 지금 테마의 상단바 색으로 맞춘다.
+// 상단바가 투명한 스킨은 --color-browser-bar로 따로 정한다
 export function syncBrowserColor() {
   // light-dark()가 섞인 변수라 실제 요소에 칠해서 계산된 색을 읽는다
   const probe = document.createElement('div')
-  probe.style.backgroundColor = 'var(--color-surface)'
+  probe.style.backgroundColor = 'var(--color-browser-bar, var(--color-surface))'
   document.documentElement.append(probe)
   const color = getComputedStyle(probe).backgroundColor
   probe.remove()
@@ -77,12 +78,19 @@ export function setTheme(theme) {
 const SKIN_IDS = SKINS.map((skin) => skin.id)
 
 export function getSkin() {
-  return readSetting(SKIN_KEY, SKIN_IDS, 'default')
+  return readSetting(SKIN_KEY, SKIN_IDS, DEFAULT_SKIN)
+}
+
+// 기본 테마도 CSS가 [data-skin]으로 적용되므로 다른 설정과 달리 속성을 항상 붙인다
+export function applySkinAttribute(skin = getSkin()) {
+  document.documentElement.setAttribute('data-skin', skin)
 }
 
 export function setSkin(skin) {
+  skin = SKIN_IDS.includes(skin) ? skin : DEFAULT_SKIN
   loadSkinImages(skin)
-  applySetting(SKIN_KEY, 'data-skin', SKIN_IDS.includes(skin) ? skin : 'default', 'default')
+  applySetting(SKIN_KEY, 'data-skin', skin, DEFAULT_SKIN)
+  applySkinAttribute(skin)
   syncBrowserColor()
 }
 
