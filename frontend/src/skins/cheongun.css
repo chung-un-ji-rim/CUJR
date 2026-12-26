@@ -1,69 +1,112 @@
 /*
  * 청운: 하늘색 바탕에 구름, 대나무, 책장 캘린더 (운영진 시안).
  *
- * - 다크 모드도 일단 라이트와 같은 색이다. 다크 색을 따로 정하면 color-scheme 줄을 지우고
- *   색을 light-dark(라이트, 다크)로 바꾼다.
+ * - 다크 모드는 같은 풍경의 밤이다. 색은 light-dark(라이트, 다크)로, 흰 그림은 아래 "밤 그림"에서
+ *   -dark 파일로 바꾼다 (light-dark()는 색에만 쓸 수 있다).
  * - 액자를 쓰지 않는 그림이라 cheongun/art/에 두고 아래 규칙에서 직접 붙인다
  *   (cheongun/ 바로 아래에 두면 images.js가 액자 스킨으로 본다).
  * - 화면의 scoped 스타일을 이기고 미리보기에는 새지 않도록 선택자는 :root[data-skin='cheongun']로 시작한다.
  */
 [data-skin='cheongun'] {
-  color-scheme: light;
-
-  --color-bg: #e0eafb;
-  --color-surface: #fefeff;
-  --color-surface-muted: #edf3fd;
+  --color-bg: light-dark(#e0eafb, #0f1833);
+  --color-surface: light-dark(#fefeff, #182344);
+  --color-surface-muted: light-dark(#edf3fd, #222f58);
   /* 상단바가 투명해서 휴대폰의 상태 표시줄과 아래쪽 바도 바탕색으로. vite.config.js가 이 형식으로 읽는다 */
-  --color-browser-bar: light-dark(#e0eafb, #e0eafb);
+  --color-browser-bar: light-dark(#e0eafb, #0f1833);
 
-  --color-text: #23346b;
-  --color-text-secondary: #43537f;
-  --color-text-muted: #5a6991;
-  --color-text-subtle: #5a6991;
+  --color-text: light-dark(#23346b, #e4ebfb);
+  --color-text-secondary: light-dark(#43537f, #b9c6e6);
+  --color-text-muted: light-dark(#5a6991, #96a6cf);
+  --color-text-subtle: light-dark(#5a6991, #96a6cf);
 
-  --color-border: #c9d8f4;
-  --color-border-strong: #8499c8;
-  --color-divider: #dfe8f8;
+  --color-border: light-dark(#c9d8f4, #2d3c68);
+  --color-border-strong: light-dark(#8499c8, #5a70ab);
+  --color-divider: light-dark(#dfe8f8, #263360);
 
-  --color-primary: #4d6bb4;
-  --color-primary-hover: #4262ab;
+  --color-primary: light-dark(#4d6bb4, #4d6bb4);
+  --color-primary-hover: light-dark(#4262ab, #4262ab);
   --color-on-primary: #ffffff;
-  --color-link: #4262ab;
-  --color-logo: #3453a0;
-  --color-primary-soft: #dce7fb;
-  --color-primary-soft-border: #b9cbee;
+  --color-link: light-dark(#4262ab, #9db8f5);
+  --color-logo: light-dark(#3453a0, #a9c2f7);
+  --color-primary-soft: light-dark(#dce7fb, #26376a);
+  --color-primary-soft-border: light-dark(#b9cbee, #40558f);
 
-  --color-danger: #bf3a50;
-  --color-on-danger: #ffffff;
-  --color-danger-soft: #fce8ee;
-  --color-danger-soft-border: #f0c3cf;
+  --color-danger: light-dark(#bf3a50, #ff9aa8);
+  --color-on-danger: light-dark(#ffffff, #3a0d18);
+  --color-danger-soft: light-dark(#fce8ee, #3d2140);
+  --color-danger-soft-border: light-dark(#f0c3cf, #7a3f5c);
 
-  --color-warning: #8a5200;
-  --color-warning-soft: #fff3dc;
-  --color-warning-soft-border: #e2b667;
+  --color-warning: light-dark(#8a5200, #f5c67a);
+  --color-warning-soft: light-dark(#fff3dc, #3a3040);
+  --color-warning-soft-border: light-dark(#e2b667, #80653f);
 
-  --color-success: #2f6645;
-  --color-success-soft: #eef6f0;
+  --color-success: light-dark(#2f6645, #93d3ab);
+  --color-success-soft: light-dark(#eef6f0, #1b3547);
 
-  --color-accent: #4262ab;
-  --color-on-accent: #ffffff;
-  --color-accent-soft: #e6eefc;
+  --color-accent: light-dark(#4262ab, #9db8f5);
+  --color-on-accent: light-dark(#ffffff, #14204a);
+  --color-accent-soft: light-dark(#e6eefc, #26376a);
 
-  --color-tag: #3d5ca3;
-  --color-tag-soft: #e6eefc;
+  --color-tag: light-dark(#3d5ca3, #a9c2f7);
+  --color-tag-soft: light-dark(#e6eefc, #26376a);
 
   --color-star: #f2b93b;
 
-  --color-overlay: rgba(35, 52, 107, 0.45);
-  --color-focus-ring: rgba(66, 98, 171, 0.25);
-  --shadow-card: 0 1px 3px rgba(35, 52, 107, 0.08);
-  --shadow-popover: 0 12px 32px rgba(35, 52, 107, 0.24);
+  --color-overlay: light-dark(rgba(35, 52, 107, 0.45), rgba(4, 8, 22, 0.65));
+  --color-focus-ring: light-dark(rgba(66, 98, 171, 0.25), rgba(157, 184, 245, 0.35));
+  --shadow-card: 0 1px 3px light-dark(rgba(35, 52, 107, 0.08), rgba(4, 8, 22, 0.4));
+  --shadow-popover: 0 12px 32px light-dark(rgba(35, 52, 107, 0.24), rgba(4, 8, 22, 0.6));
 
   --radius-scale: 1.1;
   --border-width: 1.5px;
 
+  /* 책장의 책과 선반 / 로그인 화면 아래의 구름 */
+  --book-line: light-dark(#4262ab, #7f9be0);
+  --shelf: light-dark(#9db5e4, #4a5f9c);
+  --bank-color: light-dark(#fefeff, #1d2a54);
+
   --cloud: url('./cheongun/art/cloud-line.svg');
   --cloud-flip: url('./cheongun/art/cloud-line-flip.svg');
+  --cloud-bank: url('./cheongun/art/cloud-bank.svg');
+  --cloud-left: url('./cheongun/art/cloud-left.webp');
+  --cloud-right: url('./cheongun/art/cloud-right.webp');
+  --cloud-sea: url('./cheongun/art/cloud-sea.webp');
+  --books: url('./cheongun/art/books.webp');
+  --star: url('./cheongun/art/star.svg');
+  --moon: none; /* 달과 별은 밤에만 로그인 화면에 뜬다 */
+  --night-star: none;
+}
+
+/* ---------- 밤 그림 ----------
+   다크로 고른 경우와 "시스템 설정"에서 기기가 다크인 경우. 두 묶음은 항상 같게 고칠 것 */
+
+[data-theme='dark'][data-skin='cheongun'],
+[data-theme='dark'] [data-skin='cheongun'] {
+  --cloud: url('./cheongun/art/cloud-line-dark.svg');
+  --cloud-flip: url('./cheongun/art/cloud-line-flip-dark.svg');
+  --cloud-bank: url('./cheongun/art/cloud-bank-dark.svg');
+  --cloud-left: url('./cheongun/art/cloud-left-dark.webp');
+  --cloud-right: url('./cheongun/art/cloud-right-dark.webp');
+  --cloud-sea: url('./cheongun/art/cloud-sea-dark.webp');
+  --books: url('./cheongun/art/books-dark.webp');
+  --star: url('./cheongun/art/star-dark.svg');
+  --moon: url('./cheongun/art/moon.svg');
+  --night-star: url('./cheongun/art/star-dark.svg');
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])[data-skin='cheongun'],
+  :root:not([data-theme='light']) [data-skin='cheongun'] {
+    --cloud: url('./cheongun/art/cloud-line-dark.svg');
+    --cloud-flip: url('./cheongun/art/cloud-line-flip-dark.svg');
+    --cloud-bank: url('./cheongun/art/cloud-bank-dark.svg');
+    --cloud-left: url('./cheongun/art/cloud-left-dark.webp');
+    --cloud-right: url('./cheongun/art/cloud-right-dark.webp');
+    --cloud-sea: url('./cheongun/art/cloud-sea-dark.webp');
+    --books: url('./cheongun/art/books-dark.webp');
+    --star: url('./cheongun/art/star-dark.svg');
+    --moon: url('./cheongun/art/moon.svg');
+    --night-star: url('./cheongun/art/star-dark.svg');
+  }
 }
 
 /* 꾸미기 화면의 미리보기: 구름 한 조각 */
@@ -88,6 +131,11 @@
 /* 기본 프로필이 바탕색에 묻히지 않게 */
 :root[data-skin='cheongun'] .topbar .default-avatar {
   background: var(--color-surface);
+}
+
+/* 입력창 안내 문구: 브라우저 기본 회색은 밤 바탕에서 흐리다 (라이트 값은 기본 회색 그대로) */
+:root[data-skin='cheongun'] ::placeholder {
+  color: light-dark(#757575, var(--color-text-muted));
 }
 
 /* ---------- 바탕의 구름 ---------- */
@@ -137,6 +185,9 @@
 :root[data-skin='cheongun'] .home {
   overflow: hidden;
   background:
+    var(--moon) left calc(50% + 96px) top 58px / 46px no-repeat,
+    var(--night-star) left calc(50% - 40px) top 48px / 15px no-repeat,
+    var(--night-star) left calc(50% - 150px) top 168px / 11px no-repeat,
     var(--cloud) left max(0px, calc(50% - 420px)) top 35px / 178px auto no-repeat,
     var(--cloud-flip) right max(-4px, calc(50% - 420px)) top 185px / 178px auto no-repeat;
 }
@@ -171,8 +222,8 @@
   width: 100vw;
   height: 160vh; /* 연출에서 위로 올려도 밑이 비지 않게 화면보다 길다 */
   background:
-    url('./cheongun/art/cloud-bank.svg') center top / 440px 80px repeat-x,
-    linear-gradient(var(--color-surface) 0 0) 0 79px / 100% 100% no-repeat;
+    var(--cloud-bank) center top / 440px 80px repeat-x,
+    linear-gradient(var(--bank-color) 0 0) 0 79px / 100% 100% no-repeat;
 }
 :root[data-skin='cheongun'] .home .login-actions button {
   border-radius: 999px;
@@ -187,13 +238,13 @@
    흰 구름은 제자리까지만 내려오고 하늘색 구름은 그 뒤로 사라져 시안과 같은 모습만 남는다 */
 :root[data-skin='cheongun'] .home .cloud {
   --rest: 100dvh !important; /* CloudIntro가 style 속성으로 넣는 값을 이긴다 */
-  --cloud-color: #bdd1f3;
+  --cloud-color: light-dark(#bdd1f3, #32447c);
 }
 :root[data-skin='cheongun'] .home .cloud:nth-child(2) {
-  --cloud-color: #d3e1f9;
+  --cloud-color: light-dark(#d3e1f9, #2a3a6c);
 }
 :root[data-skin='cheongun'] .home .cloud:nth-child(3) {
-  --cloud-color: #eef4fe;
+  --cloud-color: light-dark(#eef4fe, #233161);
 }
 /* 로그인할 때는 흰 구름과 오류 문구까지 덮는다 */
 :root[data-skin='cheongun'] .home .clouds.leaving {
@@ -237,17 +288,22 @@
 /* ---------- 글 목록과 글 ---------- */
 
 :root[data-skin='cheongun'] .topic-list button.active {
-  border-color: var(--color-link);
-  background: var(--color-link);
+  border-color: light-dark(var(--color-link), var(--color-primary));
+  background: light-dark(var(--color-link), var(--color-primary));
   color: var(--color-on-primary);
 }
 
 :root[data-skin='cheongun'] .source-section {
-  border-color: #afd2bb;
+  border-color: light-dark(#afd2bb, #3d6a63);
 }
 
 :root[data-skin='cheongun'] .engagement-panel .rating-stars button {
   color: var(--color-border-strong);
+}
+
+/* 댓글 입력칸은 바탕색이 정해져 있지 않아 밤에는 브라우저 기본 회색으로 뜬다 */
+:root[data-skin='cheongun'] .post-page textarea {
+  background: light-dark(#ffffff, var(--color-surface));
 }
 
 /* 리스폰스 상자 오른쪽 아래의 대나무 */
@@ -263,10 +319,10 @@
 
 :root[data-skin='cheongun'] .write-page {
   background:
-    url('./cheongun/art/star.svg') left calc(50% + 34px) top 18px / 23px no-repeat,
-    url('./cheongun/art/star.svg') 50% 63px / 16px no-repeat,
-    url('./cheongun/art/cloud-right.webp') right top 25px / 127px auto no-repeat,
-    url('./cheongun/art/cloud-left.webp') left top 50px / 67px auto no-repeat;
+    var(--star) left calc(50% + 34px) top 18px / 23px no-repeat,
+    var(--star) 50% 63px / 16px no-repeat,
+    var(--cloud-right) right top 25px / 127px auto no-repeat,
+    var(--cloud-left) left top 50px / 67px auto no-repeat;
 }
 /* 화면 아래에 고정된 구름 바다. 좌우로 뒤집어 이어 붙인 그림이라 넓은 화면에서도 이어진다 */
 :root[data-skin='cheongun'] .write-page::before {
@@ -275,11 +331,11 @@
   z-index: -1;
   inset: auto 0 0;
   height: 156px;
-  background: url('./cheongun/art/cloud-sea.webp') left bottom / auto 100% repeat-x;
+  background: var(--cloud-sea) left bottom / auto 100% repeat-x;
 }
 
 :root[data-skin='cheongun'] .write-page .topic-options {
-  background: #f0f5fe;
+  background: light-dark(#f0f5fe, #1d2a50);
 }
 :root[data-skin='cheongun'] .write-page .topic-options label {
   color: var(--color-text);
@@ -295,10 +351,10 @@
 /* ---------- 설정과 완장 ---------- */
 
 :root[data-skin='cheongun'] :is(.sensitive-settings, .sensitive-fieldset) {
-  background: #fff8ea;
+  background: light-dark(#fff8ea, #2b2838);
 }
 :root[data-skin='cheongun'] .sensitive-settings p {
-  color: #6b4a14;
+  color: light-dark(#6b4a14, #e6cfa3);
 }
 
 /* 진한 테두리는 쓸 수 있는 입력창에만 쓰고 나머지는 옅게 */
@@ -342,7 +398,7 @@
 }
 
 :root[data-skin='cheongun'] .my-page .calendar-day {
-  --book: var(--color-link);
+  --book: var(--book-line);
   --page: var(--color-surface-muted);
   position: relative;
   min-height: 80px;
@@ -362,7 +418,7 @@
   --page: var(--color-primary-soft);
 }
 :root[data-skin='cheongun'] .my-page .calendar-day.incomplete {
-  --book: var(--color-danger);
+  --book: light-dark(var(--color-danger), #d9768c);
   --page: var(--color-danger-soft);
 }
 :root[data-skin='cheongun'] .my-page .calendar-day strong {
@@ -378,15 +434,15 @@
   left: -8px;
   height: 4px;
   border-radius: 2px;
-  background: #9db5e4;
+  background: var(--shelf);
 }
 :root[data-skin='cheongun'] .my-page .calendar-days::after {
   content: '';
   min-height: 80px;
   margin: 0 -8px -6px;
   background:
-    linear-gradient(#9db5e4 0 0) left bottom / 100% 4px no-repeat,
-    url('./cheongun/art/books.webp') center bottom 4px / auto min(100% - 4px, 84px) no-repeat;
+    linear-gradient(var(--shelf) 0 0) left bottom / 100% 4px no-repeat,
+    var(--books) center bottom 4px / auto min(100% - 4px, 84px) no-repeat;
   border-radius: 0 0 2px 2px;
 }
 
