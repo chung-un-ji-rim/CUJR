@@ -41,6 +41,7 @@ python app.py
 | `FRONTEND_URL` | | 로그인 후 돌아갈 주소. 기본값 `http://localhost:5173` |
 | `COOKIE_SECURE` | | `true`면 HTTPS 전용 쿠키 |
 | `TRUST_PROXY` | | `true`면 프록시의 `X-Forwarded-*` 헤더를 믿음 (HTTPS 프록시 뒤에서만) |
+| `SERVE_FRONTEND` | | `true`면 백엔드가 `frontend/dist`의 화면도 내보냄. `FRONTEND_URL`이 이 서버의 공개 주소여야 함 (PythonAnywhere용) |
 | `LOCAL_ADMIN_EMAILS` | | 로컬 전용 관리자 이메일 (쉼표 구분) |
 | `PREVIEW_LOGIN` | | `true`면 로그인 화면에 "로그인 없이 둘러보기"가 생기고, 누구나 공용 게스트 계정으로 로그인됨. **미리보기 서버에서만 켜세요** |
 | `PREVIEW_EMAIL` | | 게스트 계정 이메일. 기본값 `preview@chungunjirim.local` (관리자 아님. 완장 화면까지 보려면 `LOCAL_ADMIN_EMAILS`에 추가) |
@@ -80,6 +81,10 @@ npm run dev        # 빌드: npm run build, 포맷: npm run format
 - 로컬 개발로 돌아갈 때는 `.env`의 세 값을 `http://localhost:5173`, `false`, `false`로 되돌리고 백엔드를 재시작하세요. 안 그러면 localhost 로그인이 실패합니다.
 - 공개용 백엔드는 `python serve.py`(waitress)로 실행합니다. `start-ngrok.ps1`의 기본값이고, `-Dev`를 붙이면 `app.py`로 켭니다(휴대폰으로 확인하며 고칠 때만 잠깐). `python app.py`는 `debug=True`라 오류 화면에 코드가 노출되고 접속이 몰리면 연결을 거부하니 외부에 공개하지 마세요. `serve.py`는 자동 재시작이 없어서 **코드, `.env`, `post_settings.json`을 바꾸면 직접 재시작**해야 합니다.
 - **문서·설명에 `<도메인>` 같은 자리표시자를 쓸 때, 그 값을 그대로 빌드나 `.env`에 넣지 마세요.** 실제로 `https://<ngrok-domain>`이 빌드에 들어가 로그인 버튼이 멈춘 적이 있습니다.
+
+### PythonAnywhere 배포
+
+서버를 하나만 켤 수 있어서 Flask가 화면까지 내보냅니다(`SERVE_FRONTEND=true`, `backend/frontend_files.py`). 캐시 규칙은 `vite.config.js`의 `assetCacheHeaders`와 같게 유지하세요. 순서는 [deploy/README.md](deploy/README.md)에 있습니다.
 
 ### PWA (앱 설치)
 

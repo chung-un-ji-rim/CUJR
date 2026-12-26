@@ -46,6 +46,7 @@ __pycache__/
 *.py[cod]
 .venv/
 /backend/*.db
+/deploy/out/
 
 /frontend/.env
 /frontend/.env.*
