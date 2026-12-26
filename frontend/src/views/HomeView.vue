@@ -16,7 +16,6 @@ import {
   CalendarDays,
   ChevronRight,
   Menu,
-  House,
   Megaphone,
   FolderOpen,
   TreeDeciduous,
@@ -218,11 +217,6 @@ function toggleSettings() {
   menuOpen.value = false
 }
 
-function openHome() {
-  menuOpen.value = false
-  router.push('/home')
-}
-
 function openMyPage() {
   menuOpen.value = false
   router.push('/my')
@@ -320,6 +314,10 @@ onMounted(async () => {
           </div>
         </div>
 
+        <button class="settings-button" @click="toggleSettings" aria-label="설정">
+          <Settings :size="20" />
+        </button>
+
         <button
           class="settings-button"
           aria-label="메뉴"
@@ -329,16 +327,7 @@ onMounted(async () => {
           <Menu :size="20" />
         </button>
 
-        <button class="settings-button" @click="toggleSettings" aria-label="설정">
-          <Settings :size="20" />
-        </button>
-
         <div v-if="menuOpen" class="settings-menu">
-          <button @click="openHome">
-            <House :size="16" />
-            홈
-          </button>
-
           <button @click="openMyPage">
             <UserRound :size="16" />
             마이페이지

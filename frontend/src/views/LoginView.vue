@@ -10,13 +10,11 @@ import CloudIntro from '../intro/CloudIntro.vue'
 
 const router = useRouter()
 
-// 구름 연출은 기본 테마의 로그인 화면에만 나온다. 움직임을 끈 기기에서는 가라앉은 모습만 보여준다.
+// 구름 연출은 기본 테마의 로그인 화면에만 나온다.
 // 로그인에 실패해 돌아왔을 때는 오류 문구가 바로 보이도록 가라앉은 모습에서 시작한다
 const showIntro = getSkin() === 'default'
 const introPlaying = ref(
-  showIntro &&
-    !new URLSearchParams(window.location.search).has('error') &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  showIntro && !new URLSearchParams(window.location.search).has('error'),
 )
 const cloudIntro = ref(null)
 

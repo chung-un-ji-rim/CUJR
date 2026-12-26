@@ -1,5 +1,6 @@
 <script setup>
 // 기본 테마의 로그인 화면 구름 연출: 구름이 올라와 로고를 덮었다가 아래로 가라앉는다.
+// 움직임 줄이기를 켠 기기에서도 똑같이 재생한다 (운영진 결정).
 // 로그인 버튼을 누르면 cover()로 다시 올라와 화면 전체를 덮는다.
 // 그림은 clouds/의 SVG를 같은 이름으로 바꾸면 된다. 색은 테마에 맞춰 칠하므로 그림에는 색(fill)을 넣지 않는다.
 // 그림은 좌우가 이어지는 1600x900 크기여야 한다. 넓은 화면에서는 옆으로 이어 붙인다.
@@ -26,22 +27,14 @@ const LEAVE_STAGGER = 0.07
 const LEAVE_HOLD = 0.12 // 다 덮은 모습을 잠깐 보여준다
 const TILES = 3
 
-// 움직임 줄이기를 켠 기기에서는 움직이는 대신 제자리에서 이 시간(초) 동안 짙어지며 덮는다.
-// 맨 뒤 구름이 화면을 다 채우고, 앞 구름은 모양이 보이도록 낮게 둔다
-const FADE_DURATION = 0.4
-const FADE_TOPS = ['-32dvh', '10dvh', '42dvh']
-
-const leaving = ref(false) // 올라와 덮는 중
-const fading = ref(false) // 제자리에서 짙어지며 덮는 중
+const leaving = ref(false)
 let handleCovered = null
 
 // 구름이 화면을 다 덮으면 끝나는 Promise
 function cover() {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduced) fading.value = true
-  else leaving.value = true
+  leaving.value = true
   return new Promise((resolve) => {
-    // 느린 휴대폰에서도 중간에 끊기지 않게, 시간이 아니라 구름이 멈춘 것을 보고 끝낸다
+    // 느린 휴대폰에서도 중간에 끊기지 않게, 시간이 아니라 맨 앞 구름이 멈춘 것을 보고 끝낸다
     handleCovered = () => setTimeout(resolve, LEAVE_HOLD * 1000)
     setTimeout(resolve, 3000) // 끝났다는 신호가 오지 않아도 로그인은 되게 한다
   })
@@ -50,17 +43,13 @@ function cover() {
 // 로그인에 실패했거나 뒤로 가기로 돌아왔을 때 다시 가라앉힌다
 function uncover() {
   leaving.value = false
-  fading.value = false
-  handleCovered = null
-}
-
-function finishCover() {
-  handleCovered?.()
   handleCovered = null
 }
 
 function handleTransitionEnd(index) {
-  if (leaving.value && index === LAYERS.length - 1) finishCover()
+  if (!leaving.value || index !== LAYERS.length - 1) return
+  handleCovered?.()
+  handleCovered = null
 }
 
 defineExpose({ cover, uncover })
@@ -77,7 +66,7 @@ const layerStyle = ({ delay, cover, rest, tint }, index) => ({
 </script>
 
 <template>
-  <div class="clouds" :class="{ playing, leaving, covering: leaving || fading }" aria-hidden="true">
+  <div class="clouds" :class="{ playing, leaving }" aria-hidden="true">
     <div
       v-for="(layer, index) in LAYERS"
       :key="index"
@@ -88,22 +77,6 @@ const layerStyle = ({ delay, cover, rest, tint }, index) => ({
     >
       <!-- 저장소에 있는 그림만 넣는다 -->
       <div v-for="tile in TILES" :key="tile" class="tile" v-html="layer.image"></div>
-    </div>
-
-    <div
-      v-if="fading"
-      class="fade"
-      :style="{ '--fade-duration': `${FADE_DURATION}s` }"
-      @animationend="finishCover"
-    >
-      <div
-        v-for="(layer, index) in LAYERS"
-        :key="index"
-        class="cloud"
-        :style="layerStyle({ ...layer, rest: FADE_TOPS[index] }, index)"
-      >
-        <div v-for="tile in TILES" :key="tile" class="tile" v-html="layer.image"></div>
-      </div>
     </div>
   </div>
 </template>
@@ -118,7 +91,7 @@ const layerStyle = ({ delay, cover, rest, tint }, index) => ({
 }
 
 /* 떠날 때는 버튼까지 덮고, 덮는 동안 다시 누르지 못하게 한다 */
-.clouds.covering {
+.clouds.leaving {
   z-index: 3;
   pointer-events: auto;
 }
@@ -153,18 +126,6 @@ const layerStyle = ({ delay, cover, rest, tint }, index) => ({
   fill: var(--cloud-color);
 }
 
-.fade {
-  position: absolute;
-  inset: 0;
-  animation: cloud-fade var(--fade-duration) ease-out;
-}
-
-@keyframes cloud-fade {
-  from {
-    opacity: 0;
-  }
-}
-
 .leaving .cloud {
   transform: translateY(-32dvh);
   transition-delay: var(--leave-delay);
@@ -185,12 +146,6 @@ const layerStyle = ({ delay, cover, rest, tint }, index) => ({
   58% {
     transform: translateY(var(--cover));
     animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .playing .cloud {
-    animation: none;
   }
 }
 </style>
