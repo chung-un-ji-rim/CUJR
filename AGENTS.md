@@ -52,7 +52,7 @@ python app.py
 **로컬에서 내 계정으로 로그인하기**: 로그인은 주소록(`address_list`)에 있는 이메일만 됩니다.
 
 ```bash
-python backend/add_local_admin.py 내이메일@gmail.com --hcu 22 --jirim 1    # 관리자 권한 제외: --no-admin
+python backend/add_local_admin.py 내이메일@gmail.com --name 홍길동 --hcu 22    # 관리자 권한 제외: --no-admin
 ```
 
 ### 프론트엔드 (<http://localhost:5173>)

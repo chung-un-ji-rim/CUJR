@@ -53,7 +53,7 @@ DB(`backend/sessions.db`)는 서버를 처음 켤 때 자동으로 만들어집�
 **내 계정으로 로그인하기**: 로그인은 주소록에 있는 이메일만 되므로 먼저 등록합니다.
 
 ```bash
-python backend/add_local_admin.py 내이메일@gmail.com --hcu 22 --jirim 1   # 관리자 권한 없이: --no-admin
+python backend/add_local_admin.py 내이메일@gmail.com --name 홍길동 --hcu 22   # 관리자 권한 없이: --no-admin
 ```
 
 ### 2. 프론트엔드 (<http://localhost:5173>)

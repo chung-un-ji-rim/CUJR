@@ -99,7 +99,7 @@ onMounted(fetchProfile)
         <div v-else class="profile-image default-profile"><UserRound :size="46" /></div>
         <h2>{{ profile.name || profile.email?.split('@')[0] || '사용자' }}</h2>
         <p>
-          HCU {{ profile.hcu_generation || '-' }}기 · 청운지림 {{ profile.jirim_generation || '-' }}기
+          HCU {{ profile.hcu_generation || '-' }}기
         </p>
       </div>
 

@@ -104,7 +104,8 @@ def google_callback():
         if not is_allowed_email(email):
             return redirect(current_app.config["FRONTEND_URL"] + "/?error=not_allowed")
 
-        create_user(email, userinfo.get("picture", ""), userinfo.get("name", ""))
+        # 이름은 본명만 쓰므로 구글 표시 이름(별명일 수 있음)으로 채우지 않는다
+        create_user(email, userinfo.get("picture", ""))
 
         return start_session(redirect(current_app.config["FRONTEND_URL"] + "/home"), email)
 

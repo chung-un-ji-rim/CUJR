@@ -1,12 +1,14 @@
 """관리자(완장): 주소록, 큐레이터 지정, 앱 설정"""
 from flask import Blueprint, request, jsonify
 
+from post_settings import LIMITS
 from database.address_list import get_address_list, add_address, delete_address
 from database.settings import get_setting, set_app_setting
 from database.curator import MAX_CURATORS, set_curator, get_curator_candidates, get_curator_names
 from database.users import generate_user_hash
 from api.common import (
     require_admin,
+    validate_text,
     ADMIN_EMAILS,
 )
 
@@ -28,13 +30,17 @@ def admin_add_address():
         return error
 
     data = request.get_json(silent=True) or {}
-    required = [data.get("email"), data.get("hcu_generation"), data.get("jirim_generation")]
+    name = data.get("name")
+    required = [data.get("email"), data.get("hcu_generation")]
 
-    if not all(isinstance(v, str) and v.strip() for v in required):
+    if not all(isinstance(v, str) and v.strip() for v in [*required, name]):
         return jsonify({"error": "모든 항목을 입력해주세요."}), 400
 
+    if not validate_text(name, LIMITS["name"]):
+        return jsonify({"error": f"이름은 1~{LIMITS['name']}자로 입력해주세요."}), 400
+
     try:
-        address_id = add_address(*required, name=data.get("name", ""))
+        address_id = add_address(*required, name=name)
         return jsonify({"message": "등록되었습니다.", "id": address_id}), 201
     except ValueError as e:
         return jsonify({"error": str(e)}), 409

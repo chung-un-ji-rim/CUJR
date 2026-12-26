@@ -153,11 +153,6 @@ async function saveProfile() {
   errorMessage.value = ''
   successMessage.value = ''
 
-  if (!name.value.trim()) {
-    errorMessage.value = '이름을 입력해주세요.'
-    return
-  }
-
   saving.value = true
 
   try {
@@ -168,7 +163,6 @@ async function saveProfile() {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        name: name.value.trim(),
         profile_image: profileImage.value,
         hidden_sensitive_types: hiddenSensitiveTypes.value,
       }),
@@ -246,13 +240,7 @@ onMounted(() => {
         <input id="email" :value="email" type="email" disabled />
 
         <label for="name">이름</label>
-        <input
-          id="name"
-          v-model="name"
-          type="text"
-          :maxlength="limits.name"
-          placeholder="사용할 이름을 입력하세요"
-        />
+        <input id="name" :value="name" type="text" disabled />
 
         <label for="joined-at">가입일</label>
         <input id="joined-at" :value="joinedAt" type="text" disabled />
@@ -260,7 +248,7 @@ onMounted(() => {
         <label for="member-status">회원 상태</label>
         <input id="member-status" :value="formatMemberStatus(memberStatus)" type="text" disabled />
 
-        <p class="description">설정한 이름과 프로필 사진은 다른 기기에서도 동일하게 표시됩니다.</p>
+        <p class="description">이름은 본명을 사용하며 직접 바꿀 수 없습니다. 고쳐야 하면 운영진에게 알려주세요.</p>
       </div>
 
       <div class="sensitive-section">

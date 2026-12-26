@@ -32,7 +32,7 @@ def init_db():
                 is_curator INTEGER NOT NULL DEFAULT 0,
                 hidden_sensitive_types TEXT NOT NULL DEFAULT '[]',
                 hcu_generation TEXT NOT NULL DEFAULT '',
-                jirim_generation TEXT NOT NULL DEFAULT ''
+                jirim_generation TEXT NOT NULL DEFAULT '' -- 폐지됨. 기존 DB와 맞추려고 남겨 두며 쓰지 않는다
             )
         """)
 

@@ -8,10 +8,7 @@ from post_settings import SENSITIVE_TYPES, LIMITS, megabytes
 from image_convert import to_webp
 from database.users import create_user, get_user_profile, update_user_profile
 from database.profile_images import PROFILE_IMAGE_PATH
-from api.common import (
-    require_login,
-    validate_text,
-)
+from api.common import require_login
 
 account_bp = Blueprint("account", __name__)
 
@@ -23,12 +20,8 @@ def update_account():
         return error
 
     data = request.get_json(silent=True) or {}
-    name = data.get("name")
     profile_image = data.get("profile_image", "")
     hidden_sensitive_types = data.get("hidden_sensitive_types", [])
-
-    if not validate_text(name, LIMITS["name"]):
-        return jsonify({"error": f"이름은 1~{LIMITS['name']}자로 입력해주세요."}), 400
 
     if not isinstance(profile_image, str):
         return jsonify({"error": "사진 형식이 올바르지 않습니다."}), 400
@@ -63,6 +56,6 @@ def update_account():
         profile_image = f"data:{mime_type};base64,{base64.b64encode(image_data).decode()}"
 
     create_user(email)
-    update_user_profile(email, name.strip(), profile_image, hidden_sensitive_types)
+    update_user_profile(email, profile_image, hidden_sensitive_types)
 
     return jsonify({"message": "프로필이 저장되었습니다."})

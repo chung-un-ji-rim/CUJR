@@ -14,7 +14,6 @@ const saving = ref(false)
 const newEmail = ref('')
 const newName = ref('')
 const newHcuGeneration = ref('')
-const newJirimGeneration = ref('')
 
 const errorMessage = ref('')
 const reportTriggerCount = ref(2)
@@ -77,10 +76,10 @@ async function loadAddressList() {
 
 async function addAddress() {
   const email = newEmail.value.trim().toLowerCase()
+  const name = newName.value.trim()
   const hcu = newHcuGeneration.value.trim()
-  const jirim = newJirimGeneration.value.trim()
 
-  if (!email || !hcu || !jirim) {
+  if (!email || !name || !hcu) {
     errorMessage.value = '모든 항목을 입력해주세요.'
     return
   }
@@ -102,9 +101,8 @@ async function addAddress() {
       },
       body: JSON.stringify({
         email,
-        name: newName.value.trim(),
+        name,
         hcu_generation: hcu,
-        jirim_generation: jirim,
       }),
     })
 
@@ -117,7 +115,6 @@ async function addAddress() {
     newEmail.value = ''
     newName.value = ''
     newHcuGeneration.value = ''
-    newJirimGeneration.value = ''
 
     await loadAddressList()
   } catch (error) {
@@ -244,7 +241,7 @@ onMounted(() => {
           </div>
 
           <div class="input-group">
-            <label for="name">이름 (선택)</label>
+            <label for="name">이름 (본명)</label>
             <input
               id="name"
               v-model="newName"
@@ -254,16 +251,9 @@ onMounted(() => {
             />
           </div>
 
-          <div class="generation-row">
-            <div class="input-group">
-              <label for="hcu">청운고 기수</label>
-              <input id="hcu" v-model="newHcuGeneration" type="text" placeholder="예: 20" />
-            </div>
-
-            <div class="input-group">
-              <label for="jirim">청운지림 기수</label>
-              <input id="jirim" v-model="newJirimGeneration" type="text" placeholder="예: 1" />
-            </div>
+          <div class="input-group">
+            <label for="hcu">청운고 기수</label>
+            <input id="hcu" v-model="newHcuGeneration" type="text" placeholder="예: 20" />
           </div>
 
           <button class="add-button" type="submit" :disabled="saving">
@@ -318,7 +308,6 @@ onMounted(() => {
 
               <div class="generation-info">
                 <span>청운고 {{ account.hcu_generation }}기</span>
-                <span>청운지림 {{ account.jirim_generation }}기</span>
               </div>
             </div>
 
@@ -535,12 +524,6 @@ onMounted(() => {
 
 .input-group input:focus {
   border-color: var(--color-border-strong);
-}
-
-.generation-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
 }
 
 .add-button {
@@ -773,12 +756,5 @@ onMounted(() => {
 .curator-toggle.active {
   background: var(--color-danger-soft);
   color: var(--color-danger);
-}
-
-@media (max-width: 380px) {
-  .generation-row {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
 }
 </style>
