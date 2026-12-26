@@ -38,6 +38,7 @@ const appendageInput = ref('')
 const editingAppendageId = ref(null)
 const editAppendageContent = ref('')
 const hoverRating = ref(0)
+const STAR_SIZE = 32
 const reported = ref(false)
 const errorMessage = ref('')
 const loading = ref(true)
@@ -336,7 +337,15 @@ async function ratePost(score) {
     post.value.rating_average = data.rating_average
   } catch (error) {
     errorMessage.value = error.message
+  } finally {
+    hoverRating.value = 0 // 터치에서는 손을 떼도 미리보기가 남으므로 저장된 점수로 되돌린다
   }
+}
+
+// 별 하나가 채워진 정도(0, 0.5, 1). 고르는 중이면 그 점수, 아니면 내가 준 점수를 보여준다
+function starFill(star) {
+  const score = hoverRating.value || currentRating.value || 0
+  return Math.min(Math.max(score - star + 1, 0), 1)
 }
 
 async function toggleBookmark() {
@@ -707,21 +716,33 @@ onMounted(() => {
               {{ Number(post.rating_average || 0).toFixed(1) }}점</strong
             >
 
-            <div class="rating-stars" @mouseleave="hoverRating = 0">
-              <button
-                v-for="star in 5"
-                :key="star"
-                type="button"
-                :aria-label="`${star}점 평가${currentRating !== null ? ' 수정' : ''}`"
-                @mouseenter="hoverRating = star"
-                @click="ratePost(star)"
+            <div class="rating-row">
+              <!-- 별점은 0.5점 단위: 별의 왼쪽 반은 0.5점, 오른쪽 반은 1점 -->
+              <div
+                class="rating-stars"
+                role="group"
+                aria-label="별점 주기"
+                @mouseleave="hoverRating = 0"
               >
-                <Star
-                  :size="27"
-                  :fill="star <= (hoverRating || currentRating || 0) ? 'var(--color-star)' : 'none'"
-                  :class="{ selected: star <= (hoverRating || currentRating || 0) }"
-                />
-              </button>
+                <span v-for="star in 5" :key="star" class="rating-star">
+                  <Star :size="STAR_SIZE" aria-hidden="true" />
+                  <span class="star-fill" :style="{ width: `${starFill(star) * STAR_SIZE}px` }">
+                    <Star :size="STAR_SIZE" fill="currentColor" aria-hidden="true" />
+                  </span>
+                  <button
+                    v-for="score in [star - 0.5, star]"
+                    :key="score"
+                    type="button"
+                    :aria-label="`${score}점`"
+                    :aria-pressed="currentRating === score"
+                    @mouseenter="hoverRating = score"
+                    @click="ratePost(score)"
+                  ></button>
+                </span>
+              </div>
+              <span class="my-rating" aria-live="polite">{{
+                currentRating !== null ? `내 별점 ${currentRating.toFixed(1)}점` : ''
+              }}</span>
             </div>
           </div>
         </div>
@@ -1243,44 +1264,55 @@ onMounted(() => {
   gap: 5px;
 }
 
-.rating-stars,
-.rated-stars {
+.rating-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  gap: 4px 10px;
 }
 
-.rating-stars button {
-  border: 0;
-  background: var(--color-surface);
-  box-shadow: none;
-  padding: 2px;
+.rating-stars {
+  display: flex;
+  margin-left: -3px; /* 별 둘레 여백만큼 당겨 글자와 왼쪽을 맞춘다 */
   color: var(--color-text-subtle);
-  cursor: pointer;
 }
 
+.rating-star {
+  position: relative;
+  display: flex;
+  padding: 3px;
+}
+
+.rating-star svg {
+  flex: none;
+}
+
+/* 채운 별을 빈 별 위에 겹치고 점수만큼만 보여준다 */
+.star-fill {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  overflow: hidden;
+  color: var(--color-star);
+}
+
+/* 별 위에 겹친 투명한 버튼 두 개 */
 .engagement-panel .rating-stars button {
-  background: var(--color-surface);
-  color: var(--color-text-subtle);
-  padding: 2px;
+  position: absolute;
+  inset: 0 50% 0 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
   border-radius: 0;
   border-image-source: none;
 }
 
-.engagement-panel .rating-stars button:hover {
-  background: var(--color-surface);
+.engagement-panel .rating-stars button:last-child {
+  inset: 0 0 0 50%;
 }
 
-.rating-stars button:hover,
-.rating-stars button.selected,
-.rated-stars .selected {
-  color: var(--color-star);
-}
-
-.rated-stars span {
-  margin-left: 8px;
+.my-rating {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .engagement-panel button {
