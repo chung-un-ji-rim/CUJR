@@ -1,7 +1,7 @@
 """로컬 개발용: 내 이메일을 로그인 허용 목록과 관리자에 추가한다.
 
 사용법 (저장소 루트나 backend 어디서든):
-    python backend/add_local_admin.py 내이메일@gmail.com --hcu 22 --jirim 1
+    python backend/add_local_admin.py 내이메일@gmail.com --name 홍길동 --hcu 22
 
 하는 일
   1. 로컬 DB(backend/sessions.db)의 address_list에 이메일을 추가한다. 이미 있으면 건너뛴다.
@@ -24,13 +24,13 @@ from database.schema import init_db  # noqa: E402  (경로 설정 뒤에 import)
 from database.address_list import is_allowed_email, add_address  # noqa: E402
 
 
-def add_to_address_list(email, hcu, jirim):
+def add_to_address_list(email, name, hcu):
     init_db()  # 테이블이 없는 새 DB에서도 동작하도록
     if is_allowed_email(email):
         print(f"[허용 목록] 이미 등록됨: {email}")
         return
-    add_address(email, hcu, jirim)
-    print(f"[허용 목록] 추가함: {email} (청운 {hcu}기, 지림 {jirim}기)")
+    add_address(email, hcu, name)
+    print(f"[허용 목록] 추가함: {email} ({name}, 청운고 {hcu}기)")
 
 
 def add_to_local_admins(email):
@@ -57,8 +57,8 @@ def add_to_local_admins(email):
 def main():
     parser = argparse.ArgumentParser(description="로컬 DB 허용 목록과 로컬 관리자에 이메일을 추가합니다.")
     parser.add_argument("email")
-    parser.add_argument("--hcu", required=True, help="청운 기수 (예: 22)")
-    parser.add_argument("--jirim", required=True, help="지림 기수 (예: 1)")
+    parser.add_argument("--name", required=True, help="이름 (본명)")
+    parser.add_argument("--hcu", required=True, help="청운고 기수 (예: 22)")
     parser.add_argument("--no-admin", action="store_true", help="허용 목록에만 추가하고 관리자는 추가하지 않음")
     args = parser.parse_args()
 
@@ -66,7 +66,7 @@ def main():
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         parser.error(f"이메일 형식이 아닙니다: {args.email}")
 
-    add_to_address_list(email, args.hcu, args.jirim)
+    add_to_address_list(email, args.name, args.hcu)
     if not args.no_admin:
         add_to_local_admins(email)
         print("관리자 권한은 백엔드를 재시작해야 적용됩니다.")
