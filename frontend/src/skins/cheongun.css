@@ -297,7 +297,7 @@
   border-color: light-dark(#afd2bb, #3d6a63);
 }
 
-:root[data-skin='cheongun'] .engagement-panel .rating-stars button {
+:root[data-skin='cheongun'] .engagement-panel .rating-stars {
   color: var(--color-border-strong);
 }
 
