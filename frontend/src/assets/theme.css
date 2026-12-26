@@ -83,14 +83,19 @@
   --avatar-outset: 0.18;
   --avatar-room: 0; /* 액자 그림이 있으면 images.js가 1로 바꾼다 */
 
-  /* 구분선·상단바 장식: 한 토막을 가로로 반복한다. size는 화면에 그릴 높이 */
+  /* 구분선·상단바 장식: 한 토막을 가로로 반복한다. size는 화면에 그릴 높이.
+     양 끝이 따로 있는 그림이면 images.js가 cut(그림에서 한쪽 끝의 너비)과 ends(끝의 너비 ÷ 높이)를 채운다 */
   --divider-image: none;
   --divider-size: 8px;
-  --divider-top: var(--divider-image) 100% 0 0 / var(--divider-size) 0 0 round;
-  --divider-bottom: var(--divider-image) 0 0 100% / 0 0 var(--divider-size) round;
+  --divider-cut: 0;
+  --divider-ends: 0;
+  --divider-top: var(--divider-image) 100% var(--divider-cut) 0 / var(--divider-size) calc(var(--divider-size) * var(--divider-ends)) 0 round;
+  --divider-bottom: var(--divider-image) 0 var(--divider-cut) 100% / 0 calc(var(--divider-size) * var(--divider-ends)) var(--divider-size) round;
   --topbar-image: none;
   --topbar-size: 12px;
-  --topbar-frame: var(--topbar-image) 0 0 100% / 0 0 var(--topbar-size) / 0 0 var(--topbar-size) round;
+  --topbar-cut: 0;
+  --topbar-ends: 0;
+  --topbar-frame: var(--topbar-image) 0 var(--topbar-cut) 100% / 0 calc(var(--topbar-size) * var(--topbar-ends)) var(--topbar-size) / 0 0 var(--topbar-size) round;
 }
 
 :root,

@@ -1,10 +1,13 @@
 // 이미지로 꾸미는 스킨 (선택 사항). 넣을 파일과 그리는 방법은 README.md
 //
-// skins/<id>/ 폴더의 모서리·테두리 이미지를 액자 한 장으로 합쳐 CSS 변수로 넘긴다.
+// skins/<id>/ 폴더의 액자 이미지를 9칸으로 나눠 카드 테두리로 쓰도록 CSS 변수로 넘긴다.
+// 액자 대신 모서리·테두리 두 장을 넣으면 뒤집어서 대칭인 액자 한 장으로 합친다.
 // 이미지는 그 스킨을 고르거나 설정 화면에서 미리볼 때만 내려받는다.
 
 // 파일 이름(확장자 제외) → 역할. 영어와 한글 이름을 모두 받는다
 const ROLES = {
+  frame: 'frame',
+  액자: 'frame',
   corner: 'corner',
   모서리: 'corner',
   edge: 'edge',
@@ -23,10 +26,15 @@ const ROLES = {
   프로필: 'avatar',
   divider: 'divider',
   구분선: 'divider',
+  'divider-full': 'dividerFull',
+  구분선전체: 'dividerFull',
   topbar: 'topbar',
   상단바: 'topbar',
+  'topbar-full': 'topbarFull',
+  상단바전체: 'topbarFull',
 }
-const REQUIRED = ['corner', 'edge']
+// 액자가 없을 때 필요한 이미지
+const FRAME_PARTS = ['corner', 'edge']
 // 주소만 넘기면 되는 선택 이미지. 그리는 방식은 assets/theme.css에 있다
 const OPTIONAL_VARIABLES = {
   background: '--bg-image',
@@ -38,6 +46,9 @@ const OPTIONAL_VARIABLES = {
   divider: '--divider-image',
   topbar: '--topbar-image',
 }
+
+// 양 끝까지 그린 그림 → 그 그림이 있으면 쓰지 않는 한 토막 그림
+const FULL_LINES = { dividerFull: 'divider', topbarFull: 'topbar' }
 
 const FILES = import.meta.glob(['./*/*.{png,webp}', '!./_*/**'], {
   eager: true,
@@ -56,9 +67,16 @@ for (const [path, url] of Object.entries(FILES)) {
 }
 
 for (const [id, images] of Object.entries(imagesBySkin)) {
-  const missing = REQUIRED.filter((role) => !images[role])
+  for (const [full, tile] of Object.entries(FULL_LINES)) {
+    if (images[full]) delete images[tile]
+  }
+  if (images.frame) {
+    for (const role of FRAME_PARTS) delete images[role] // 액자가 있으면 쓰지 않으니 받지도 않는다
+    continue
+  }
+  const missing = FRAME_PARTS.filter((role) => !images[role])
   if (missing.length) {
-    console.warn(`[스킨] skins/${id}/에 필수 이미지가 없어 이미지를 적용하지 않습니다: ${missing}`)
+    console.warn(`[스킨] skins/${id}/에 액자 이미지가 없어 이미지를 적용하지 않습니다. frame을 넣거나 빠진 것을 채우세요: ${missing}`)
     delete imagesBySkin[id]
   }
 }
@@ -68,6 +86,23 @@ async function loadImage(url) {
   image.src = url
   await image.decode()
   return image
+}
+
+// 액자 그림을 가로세로 3등분한다. 여덟 칸을 그대로 쓰므로 좌우·상하가 달라도 된다. 가운데 칸은 그리지 않는다.
+function sliceFrame(id, frame, url) {
+  const { naturalWidth: width, naturalHeight: height } = frame
+  if (width !== height) console.warn(`[스킨] skins/${id}/의 액자가 정사각형이 아니라 찌그러져 보일 수 있습니다: ${width}×${height}`)
+  return { url, slice: `${height / 3} ${width / 3}` }
+}
+
+// 가로로 3등분해서 왼쪽 끝 | 반복할 가운데 | 오른쪽 끝으로 쓴다
+function sliceLine(name, line, url) {
+  const end = line.naturalWidth / 3
+  return [
+    `--${name}-image: url("${url}")`,
+    `--${name}-cut: ${end}`,
+    `--${name}-ends: ${end / line.naturalHeight}`,
+  ]
 }
 
 // 왼쪽 위 모서리와 위쪽 테두리로 액자 전체(border-image용 3×3 그림)를 만든다.
@@ -110,13 +145,18 @@ async function applyImages(id, images) {
   await Promise.all(
     Object.entries(images).map(async ([role, url]) => (loaded[role] = await loadImage(url))),
   )
-  const frame = await buildFrame(loaded.corner, loaded.edge)
+  const frame = images.frame
+    ? sliceFrame(id, loaded.frame, images.frame)
+    : await buildFrame(loaded.corner, loaded.edge)
 
   const lines = [`--frame-image: url("${frame.url}")`, `--frame-slice: ${frame.slice}`]
   for (const [role, variable] of Object.entries(OPTIONAL_VARIABLES)) {
     if (images[role]) lines.push(`${variable}: url("${images[role]}")`)
   }
 
+  for (const [full, name] of Object.entries(FULL_LINES)) {
+    if (images[full]) lines.push(...sliceLine(name, loaded[full], images[full]))
+  }
   if (images.avatar) lines.push('--avatar-room: 1')
 
   const style = document.createElement('style')
