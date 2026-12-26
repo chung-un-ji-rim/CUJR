@@ -409,7 +409,6 @@ onMounted(async () => {
       <div class="page-heading">
         <div>
           <h1>게시글</h1>
-          <p>생각과 지식을 자유롭게 나누는 공간</p>
         </div>
 
         <label
@@ -777,7 +776,7 @@ onMounted(async () => {
 
 .page-heading h1 {
   font-size: 25px;
-  margin: 0 0 7px;
+  margin: 0;
 }
 
 .page-heading > div {
@@ -787,12 +786,6 @@ onMounted(async () => {
 
 .page-heading .write-button {
   justify-self: end;
-}
-
-.page-heading p {
-  font-size: 13px;
-  color: var(--color-text-subtle);
-  margin: 0;
 }
 
 .write-button {
